@@ -18,7 +18,7 @@ const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
  */
 const PHOTO_FRAME = [
   "relative overflow-hidden",
-  "h-[max(160px,calc(100svh-var(--site-nav)-var(--site-bar)-540px))]",
+  "h-[max(140px,calc(100svh-var(--site-nav)-var(--site-bar)-560px))]",
   "sm:h-[max(240px,min(50vw,calc(100svh-var(--site-nav)-500px)))]",
   "lg:h-[clamp(320px,calc(100svh-var(--site-nav)-240px),720px)]",
 ].join(" ");
@@ -64,7 +64,7 @@ export const HeroSection = ({ hero, proof }: { hero: HeroModel; proof: ProofMode
       labelledBy="hero-title"
       busy={hero.variant === "loading" || hero.subline === null || proof.status === "loading"}
       // The hero fills the first screen under the sticky header (design.md D-4).
-      className="min-h-[calc(100svh-var(--site-nav))] pt-6 pb-[calc(24px+var(--site-bar))] sm:pt-8 sm:pb-8 lg:pt-12 lg:pb-12"
+      className="min-h-[calc(100svh-var(--site-nav))] pt-4 pb-[calc(24px+var(--site-bar))] sm:pt-8 sm:pb-8 lg:pt-12 lg:pb-12"
     >
       <div className="site-grid gap-y-6 lg:gap-y-8">
         <div
