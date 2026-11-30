@@ -1,1 +1,149 @@
-{}
+{
+  "meta": {
+    "title": "YABAI Nail Studio",
+    "description": "Chăm sóc, thiết kế móng và đặt lịch tại YABAI."
+  },
+  "separator": " · ",
+  "hero": {
+    "kicker": "福岡のネイルサロン",
+    "title": "Nail theo mẫu bạn chọn, ngay tại Fukuoka",
+    "primary": "Đặt lịch",
+    "secondary": "Xem mẫu nail",
+    "subline": {
+      "short": "Chọn kỹ thuật viên và giờ hẹn, đặt lịch không cần tài khoản.",
+      "none": "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
+      "one": "Chi nhánh <name>{branch}</name>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
+      "two": "{count} chi nhánh: <names></names>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
+      "many": "{count} chi nhánh tại {city}. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản."
+    },
+    "notice": {
+      "promotion": "Ưu đãi: <name>{title}</name>",
+      "promotionUntil": "Ưu đãi: <name>{title}</name>, đến {date}"
+    }
+  },
+  "facts": {
+    "title": "Thông tin nhanh về YABAI",
+    "walk": "đi bộ từ <stations></stations>",
+    "hours": "<name>{branch}</name> mở cửa đến",
+    "warranty": {
+      "value": "{days} ngày",
+      "label": "bảo hành cho bộ nail"
+    },
+    "payments": "và <methods></methods>"
+  },
+  "collection": {
+    "kicker": "ネイルデザイン",
+    "title": "Bộ sưu tập nổi bật",
+    "lead": {
+      "range": "{count} mẫu<nowrap> · giá tham khảo {min}–{max}</nowrap>. Chọn mẫu bạn thích rồi đặt lịch.",
+      "from": "{count} mẫu<nowrap> · giá tham khảo từ {min}</nowrap>. Chọn mẫu bạn thích rồi đặt lịch.",
+      "plain": "{count} mẫu. Chọn mẫu bạn thích rồi đặt lịch."
+    },
+    "action": "Xem mẫu nail"
+  },
+  "prices": {
+    "kicker": "メニュー・料金",
+    "title": "Bảng giá dịch vụ",
+    "lead": "Giá tại <name>{branch}</name>. Tùy chọn thêm được tính khi đặt lịch.",
+    "action": "Xem toàn bộ bảng giá",
+    "metaWarranty": "{duration} · bảo hành {days} ngày",
+    "empty": "Chi nhánh này chưa công bố bảng giá trực tuyến.",
+    "emptyAction": "Xem chi nhánh khác",
+    "error": "Không tải được bảng giá."
+  },
+  "why": {
+    "kicker": "YABAIの特長",
+    "title": "Vì sao chọn YABAI",
+    "lead": "Những điều bạn nhận được mỗi lần làm nail tại YABAI.",
+    "pillars": {
+      "design": {
+        "title": "Làm theo mẫu bạn chọn",
+        "body": "Chọn một mẫu trong bộ sưu tập hoặc mang ảnh mẫu bạn thích. Những gì mỗi gói làm được ghi rõ trong bảng giá."
+      },
+      "staff": {
+        "title": "Chọn kỹ thuật viên của bạn",
+        "body": "Khi đặt lịch, bạn chọn kỹ thuật viên mình muốn, hoặc để tiệm xếp người đang rảnh."
+      },
+      "price": {
+        "title": "Giá rõ ràng trước khi đặt",
+        "body": "Giá từng dịch vụ có sẵn trên trang. Tùy chọn thêm được cộng vào tổng trước khi bạn xác nhận."
+      },
+      "warranty": {
+        "title": "Có bảo hành sau khi làm",
+        "body": "Các bộ nail có bảo hành ghi rõ trong bảng giá, tới {days} ngày."
+      }
+    }
+  },
+  "visit": {
+    "kicker": "店舗情報",
+    "title": "Chi nhánh và giờ mở cửa",
+    "lead": "Địa chỉ, giờ mở cửa và số điện thoại của từng chi nhánh.",
+    "action": "Xem tất cả chi nhánh",
+    "actionMany": "Xem tất cả {count} chi nhánh",
+    "moment": "phút đi bộ từ <stations></stations>",
+    "empty": "Chưa có chi nhánh nào nhận đặt lịch trực tuyến.",
+    "error": "Không tải được thông tin chi nhánh."
+  },
+  "reviews": {
+    "kicker": "お客様の声",
+    "title": "Đánh giá của khách",
+    "rating": "{rating}/5 · {date}",
+    "reply": "Phản hồi của YABAI: <name>{reply}</name>"
+  },
+  "promotions": {
+    "kicker": "キャンペーン",
+    "title": "Ưu đãi đang có",
+    "until": "Đến {date}",
+    "action": "Đặt lịch"
+  },
+  "guide": {
+    "kicker": "ご予約の流れ",
+    "title": "Đặt lịch trong ba bước",
+    "lead": "Chọn dịch vụ, chọn kỹ thuật viên và giờ, rồi xác nhận. Không cần tạo tài khoản.",
+    "steps": {
+      "service": {
+        "title": "Chọn dịch vụ",
+        "body": "Xem bảng giá của từng chi nhánh và chọn dịch vụ bạn muốn làm."
+      },
+      "staff": {
+        "title": "Chọn kỹ thuật viên và giờ",
+        "body": "Thêm tùy chọn nếu cần, chọn một kỹ thuật viên hoặc bất kỳ ai đang rảnh, rồi chọn khung giờ còn trống."
+      },
+      "confirm": {
+        "title": "Xác nhận lịch hẹn",
+        "body": "Nhập tên và số điện thoại. Lịch hẹn được ghi nhận ngay, kèm mã lịch hẹn."
+      }
+    },
+    "action": "Đặt lịch",
+    "faqTitle": "Câu hỏi thường gặp",
+    "faqKicker": "よくある質問",
+    "faq": {
+      "account": {
+        "question": "Tôi có cần tài khoản để đặt lịch không?",
+        "answer": "Không. Bạn chỉ cần nhập tên và số điện thoại ở bước cuối."
+      },
+      "duration": {
+        "question": "Làm một bộ nail mất bao lâu?",
+        "answerRange": "Tùy gói, từ {min} đến {max} phút. Thời gian của từng gói ghi rõ trong bảng giá.",
+        "answer": "Thời gian của từng gói ghi rõ trong bảng giá."
+      },
+      "prepare": {
+        "question": "Tôi nên chuẩn bị gì trước khi đến?",
+        "answer": "Lưu sẵn ảnh mẫu bạn thích trong điện thoại và đến sớm vài phút để chọn màu cùng kỹ thuật viên."
+      },
+      "change": {
+        "question": "Tôi muốn đổi hoặc hủy lịch thì làm sao?",
+        "answer": "Hãy gọi cho chi nhánh bạn đã đặt. Số điện thoại có ở mục Chi nhánh."
+      }
+    }
+  },
+  "links": {
+    "allDesigns": "Xem mẫu nail",
+    "allBranches": "Xem tất cả chi nhánh",
+    "book": "Đặt lịch {service}"
+  },
+  "alt": {
+    "service": "Ảnh dịch vụ {name}",
+    "branch": "Chi nhánh {name}"
+  }
+}
