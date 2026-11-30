@@ -56,6 +56,8 @@
     "resend": "Gửi lại mã",
     "errors": {
       "phoneInvalid": "Số điện thoại không hợp lệ. Hãy nhập theo dạng 0912345678.",
+      "otpInvalid": "Mã OTP không đúng hoặc đã hết hạn. Vui lòng kiểm tra rồi nhập lại, hoặc gửi lại mã.",
+      "otpLocked": "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng thử lại sau khoảng 15 phút.",
       "sendLimit": "Bạn đã yêu cầu quá nhiều mã OTP. Vui lòng thử lại sau khoảng một giờ.",
       "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
       "generic": "Không thể đăng nhập. Vui lòng thử lại."

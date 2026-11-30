@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/site/navigation";
 import { isBookingPath } from "@/components/layouts/ShellNav/ActionBar";
+import { SITE_RICH_TAGS } from "@/components/site";
 import { useSiteBranches } from "@/components/site/data";
 import { _ShellFooter, type ShellFooterBranches, type ShellFooterLink } from "./component";
 
@@ -39,7 +40,7 @@ export const ShellFooter = () => {
         brand: "YABAI",
         homeLabel: t("brandHome", { brand: "YABAI" }),
         showClose: !isBookingPath(pathname),
-        closeTitle: t("footer.closeTitle"),
+        closeTitle: t.rich("footer.closeTitle", SITE_RICH_TAGS),
         closeLine: t("footer.closeLine"),
         bookingHref: BOOKING_HREF,
         bookingLabel: t("booking"),

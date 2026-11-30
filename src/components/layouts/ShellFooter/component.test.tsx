@@ -1,3 +1,4 @@
+import { SITE_RICH_TAGS } from "@/components/site";
 import { renderSite } from "@/components/site/test-utils";
 import { createSiteTranslator } from "@/i18n/site/translator";
 import { describe, expect, it } from "vitest";
@@ -96,7 +97,7 @@ describe("customer footer", () => {
         props={{
           ...base,
           homeLabel: t("brandHome", { brand: "YABAI" }),
-          closeTitle: t("footer.closeTitle"),
+          closeTitle: t.rich("footer.closeTitle", SITE_RICH_TAGS),
           closeLine: t("footer.closeLine"),
           bookingLabel: t("booking"),
           description: t("footer.description", { city: common("city") }),
@@ -118,7 +119,10 @@ describe("customer footer", () => {
       />,
       { locale: "ja" },
     );
-    expect(markup).toContain('<h2 class="t-h1 site-close-title">YABAIでネイルのご予約を</h2>');
+    // Phrase spans, so iOS Safari (no auto-phrase) breaks only between phrases.
+    expect(markup).toContain(
+      '<h2 class="t-h1 site-close-title"><span class="site-ph">YABAIで</span><span class="site-ph">ネイルのご予約を</span></h2>',
+    );
     expect(markup).toContain("メニュー・店舗・日時をお選びください。アカウント登録は不要です。");
     expect(markup).toContain("福岡のネイルサロンです。オンラインでご予約いただけます。");
     expect(markup).toContain('aria-label="YABAI トップページ"');

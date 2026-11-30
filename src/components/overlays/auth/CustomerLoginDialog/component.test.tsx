@@ -39,11 +39,32 @@ describe("login dialog error lines", () => {
   });
 
   it("speaks Japanese on ja pages, with a spaced phone example the backend accepts", () => {
-    expect(messageFor(apiError("PHONE_INVALID"), tJa)).toContain("「090 1234 5678」");
+    expect(messageFor(apiError("PHONE_INVALID"), tJa)).toBe(
+      "電話番号が正しくありません。「090 1234 5678」の形式でご入力ください。",
+    );
     expect(messageFor(apiError("PHONE_INVALID"), tJa)).not.toMatch(/\d-\d/);
-    for (const code of ["PHONE_INVALID", "OTP_SEND_LIMIT_REACHED", "NETWORK_ERROR", "OTHER"]) {
-      expect(messageFor(apiError(code), tJa)).not.toMatch(VI_DIACRITICS);
+    for (const code of ["PHONE_INVALID", "OTP_SEND_LIMIT_REACHED", "NETWORK_ERROR", "OTP_INVALID", "OTP_VERIFICATION_LOCKED", "OTHER"]) {
+      expect(messageFor(apiError(code), tJa, "otp")).not.toMatch(VI_DIACRITICS);
     }
+  });
+
+  it("tells a wrong or expired code and a locked number apart from the generic line", () => {
+    // The phone-challenge verify answers a wrong or expired code with VALIDATION_FAILED.
+    expect(messageFor(apiError("VALIDATION_FAILED"), tVi, "otp")).toBe(
+      "Mã OTP không đúng hoặc đã hết hạn. Vui lòng kiểm tra rồi nhập lại, hoặc gửi lại mã.",
+    );
+    expect(messageFor(apiError("VALIDATION_FAILED"), tJa, "otp")).toBe(
+      "認証コードが正しくないか、有効期限が切れています。ご確認のうえもう一度ご入力いただくか、コードを再送信してください。",
+    );
+    expect(messageFor(apiError("OTP_INVALID"), tJa)).toBe(messageFor(apiError("VALIDATION_FAILED"), tJa, "otp"));
+    // The fifth wrong code locks the challenge for 15 minutes.
+    expect(messageFor(apiError("OTP_VERIFICATION_LOCKED"), tVi, "otp")).toBe(
+      "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng thử lại sau khoảng 15 phút.",
+    );
+    expect(messageFor(apiError("OTP_VERIFICATION_LOCKED"), tJa, "otp")).toContain("15分ほどたってから");
+    // On the phone step, VALIDATION_FAILED is not about a code: generic line.
+    expect(messageFor(apiError("VALIDATION_FAILED"), tVi)).toBe("Không thể đăng nhập. Vui lòng thử lại.");
+    expect(messageFor(apiError("VALIDATION_FAILED"), tJa, "phone")).toBe("ログインできませんでした。もう一度お試しください。");
   });
 });
 

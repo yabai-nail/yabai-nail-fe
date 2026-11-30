@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@/i18n/site/navigation";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BranchFacts, ButtonLink, LanguageSwitcher, Skeleton, SiteWrap } from "@/components/site";
@@ -21,7 +22,8 @@ export type ShellFooterData = {
   readonly homeLabel: string;
   /** Row 1, the booking close. Left out on /booking/*. */
   readonly showClose: boolean;
-  readonly closeTitle: string;
+  /** A rich message: the ja value marks its phrases with `<ph>` (plan section 8). */
+  readonly closeTitle: ReactNode;
   readonly closeLine: string;
   readonly bookingHref: string;
   readonly bookingLabel: string;

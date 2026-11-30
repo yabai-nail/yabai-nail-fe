@@ -30,11 +30,29 @@ const secondsUntil = (isoInstant: string | undefined): number => {
  * Catalogue phrasing (site.shell.login.errors) for the error codes this flow
  * can actually produce. The API's own `message` is never shown: any other
  * code gets the generic line.
+ *
+ * `step` says which request failed. On the code step, the phone-challenge
+ * verify endpoint answers a wrong or expired code with `VALIDATION_FAILED`
+ * (422), and the fifth wrong code locks the challenge for 15 minutes with
+ * `OTP_VERIFICATION_LOCKED` (429). `OTP_INVALID` is the same "wrong code" from
+ * the older /auth/otp/verify route.
  */
-export const messageFor = (error: unknown, t: SiteTranslator): string => {
+export const messageFor = (
+  error: unknown,
+  t: SiteTranslator,
+  step: CustomerLoginStep = "phone",
+): string => {
   if (error instanceof ApiClientError) {
     if (error.code === "PHONE_INVALID") {
       return t("errors.phoneInvalid");
+    }
+    if (error.code === "OTP_INVALID" || (step === "otp" && error.code === "VALIDATION_FAILED")) {
+      return t("errors.otpInvalid");
+    }
+    if (error.code === "OTP_VERIFICATION_LOCKED") {
+      // Like the send limit, `retryAfterSeconds` does not survive
+      // `normalizeApiError`, so the copy states the backend's 15-minute lock.
+      return t("errors.otpLocked");
     }
     if (error.code === "OTP_SEND_LIMIT_REACHED") {
       // The backend reports `retryAfterSeconds: 3600` on this code, but
@@ -160,7 +178,7 @@ export const CustomerLoginDialog = ({
           onOpenChange(false);
           onSignedIn?.();
         } catch (caught) {
-          if (isMountedRef.current) setError(messageFor(caught, t));
+          if (isMountedRef.current) setError(messageFor(caught, t, "otp"));
         } finally {
           if (isMountedRef.current) setIsSubmitting(false);
         }
