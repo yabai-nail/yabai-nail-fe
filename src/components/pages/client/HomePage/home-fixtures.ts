@@ -15,7 +15,8 @@ import type {
 import type { HomeInputs, HomeSource } from "./home-model";
 
 export const MEDIA = "https://api.example.test/api/v1/media";
-export const TAIL = "Đặt lịch trực tuyến, chọn kỹ thuật viên và giờ hẹn.";
+export const TAIL =
+  "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.";
 
 export const ready = <T>(data: T): HomeSource<T> => ({ data, isLoading: false, error: undefined });
 export const loading = <T>(data: T): HomeSource<T> => ({ data, isLoading: true, error: undefined });
@@ -61,13 +62,18 @@ export const banner = (n: number, imageUrl = `${MEDIA}/banner-${n}/public-conten
 
 export const service = (
   n: number,
-  options: { price?: number; imageUrl?: string | null; warrantyDays?: number } = {},
+  options: {
+    price?: number;
+    imageUrl?: string | null;
+    warrantyDays?: number;
+    durationMinutes?: number;
+  } = {},
 ): SiteService => ({
   id: `service-${n}`,
   branchId: HAKATA.id,
   name: `💝【人気No.${n}】長さ出し10本★マグネット`,
   price: options.price ?? 6980 + n * 1000,
-  durationMinutes: 120,
+  durationMinutes: options.durationMinutes ?? 120,
   warrantyDays: options.warrantyDays ?? 7,
   highlights: ["パーツ4個無料"],
   imageUrl: options.imageUrl === undefined ? `${MEDIA}/service-${n}/public-content` : options.imageUrl,
@@ -99,7 +105,8 @@ export const today = (overrides: Partial<HomeInputs> = {}): HomeInputs => ({
   menu: ready([
     group("empty", []),
     group("main", Array.from({ length: 10 }, (_, index) => service(index + 1))),
-    group("extra", [service(20, { price: 200 })]),
+    // The add-on price list, stored as a ¥200 service (design.md A-8).
+    group("extra", [service(20, { price: 200, durationMinutes: 1, warrantyDays: 0, imageUrl: null })]),
   ]),
   reviews: ready([]),
   promotions: ready([]),

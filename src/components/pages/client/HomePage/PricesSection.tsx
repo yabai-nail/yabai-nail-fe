@@ -12,11 +12,14 @@ import {
 } from "@/components/site";
 import { formatDuration } from "@/components/site/data";
 
+import { homeCopy } from "./home-copy";
 import type { PriceRow, PricesModel } from "./home-model";
+import { KickedTitle } from "./Kicker";
+
+const COPY = homeCopy.prices;
 
 // From 1024 the square photo fills a 3:4 frame by its height, so it is drawn about as wide as the frame is tall.
 const PHOTO_SIZES = "(min-width:1280px) 376px, (min-width:1024px) 24vw, (min-width:640px) 40vw, 100vw";
-const TITLE = "Bảng giá dịch vụ";
 
 /**
  * The section must stay one screen (h 1, ht 1). From 640 px, rows 5 and 6 show
@@ -48,7 +51,7 @@ const PHOTO_COL = [
 const rowMeta = ({ service }: PriceRow) => (
   <span className="whitespace-nowrap">
     {formatDuration(service.durationMinutes)}
-    {service.warrantyDays > 0 ? ` · bảo hành ${service.warrantyDays} ngày` : null}
+    {service.warrantyDays > 0 ? COPY.warranty(service.warrantyDays) : null}
   </span>
 );
 
@@ -93,15 +96,17 @@ export const PricesSection = ({
   const branch = prices.status === "ready" || prices.status === "empty" ? prices.branch : null;
   const lead = branch ? (
     <>
-      Giá tại <DataText text={branch.name} />. Tùy chọn thêm được tính khi đặt lịch.
+      {COPY.leadBefore}
+      <DataText text={branch.name} />
+      {COPY.leadAfter}
     </>
   ) : undefined;
   const action = branch
     ? {
         href: `/services?branchId=${encodeURIComponent(branch.id)}`,
-        label: "Xem toàn bộ bảng giá",
+        label: COPY.action,
       }
-    : { href: "/services", label: "Xem toàn bộ bảng giá" };
+    : { href: "/services", label: COPY.action };
 
   return (
     <SiteSection
@@ -113,20 +118,21 @@ export const PricesSection = ({
       hm={2}
       busy={prices.status === "loading"}
     >
-      <SectionHead id="prices-title" title={TITLE} lead={lead} action={action} />
+      <SectionHead id="prices-title" title={<KickedTitle kicker={COPY.kicker} title={COPY.title} />}
+        lead={lead} action={action} />
 
       {prices.status === "loading" ? (
         <Loading />
       ) : null}
 
       {prices.status === "error" ? (
-        <ErrorState title="Không tải được bảng giá." onRetry={onRetry} />
+        <ErrorState title={COPY.error} onRetry={onRetry} />
       ) : null}
 
       {prices.status === "empty" ? (
         <EmptyState
-          title="Chi nhánh này chưa công bố bảng giá trực tuyến."
-          action={{ href: "/branches", label: "Xem chi nhánh khác" }}
+          title={COPY.empty}
+          action={{ href: "/branches", label: COPY.emptyAction }}
         />
       ) : null}
 

@@ -8,10 +8,13 @@ import {
   Skeleton,
 } from "@/components/site";
 
+import { homeCopy } from "./home-copy";
 import type { HomePhoto, VisitModel } from "./home-model";
+import { KickedTitle } from "./Kicker";
 
-const TITLE = "Chi nhánh và giờ mở cửa";
-const LEAD = "Địa chỉ, giờ mở cửa và số điện thoại của từng chi nhánh.";
+const COPY = homeCopy.visit;
+const TITLE = <KickedTitle kicker={COPY.kicker} title={COPY.title} />;
+const LEAD = COPY.lead;
 
 /**
  * The branches sit in one row so the section fits one screen at every desktop
@@ -94,7 +97,7 @@ export const VisitSection = ({
     return (
       <SiteSection id="visit" labelledBy="visit-title">
         <SectionHead id="visit-title" title={TITLE} />
-        <EmptyState title="Chưa có chi nhánh nào nhận đặt lịch trực tuyến." />
+        <EmptyState title={COPY.empty} />
       </SiteSection>
     );
   }
@@ -114,13 +117,13 @@ export const VisitSection = ({
         id="visit-title"
         title={TITLE}
         lead={LEAD}
-        action={{ href: "/branches", label: ready ? visit.linkLabel : "Xem tất cả chi nhánh" }}
+        action={{ href: "/branches", label: ready ? visit.linkLabel : COPY.action }}
       />
 
       {visit.status === "loading" ? <Loading /> : null}
 
       {visit.status === "error" ? (
-        <ErrorState title="Không tải được thông tin chi nhánh." onRetry={onRetry} />
+        <ErrorState title={COPY.error} onRetry={onRetry} />
       ) : null}
 
       {ready && slots ? (
