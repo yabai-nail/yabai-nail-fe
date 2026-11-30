@@ -42,6 +42,27 @@ describe("critique items 7 and 8: home screens", () => {
   });
 });
 
+describe("critique item 14: the footer close", () => {
+  it("is a full-bleed --surface-secondary band, centred, 96 px padding (128 px from 1024)", () => {
+    const band = rule(".site-shell .site-close");
+    expect(band).toMatch(/background: var\(--surface-secondary\)/);
+    expect(band).toMatch(/padding: 96px 0/);
+    expect(band).toMatch(/text-align: center/);
+    const desk = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-close {");
+    expect(desk).toBeGreaterThan(0);
+    expect(rule(".site-shell .site-close", desk)).toMatch(/padding: 128px 0/);
+  });
+
+  it("drops the name moment and the one-screen footer height", () => {
+    expect(css).not.toContain(".site-close-moment");
+    expect(css).not.toMatch(/\.site-closing\[data-close\] \{\n\s+min-height: 100svh/);
+  });
+
+  it("offers a 56 px button size", () => {
+    expect(rule(".site-shell .site-btn--lg")).toMatch(/min-height: 56px/);
+  });
+});
+
 describe("critique item 11: section heading scale and head row", () => {
   const sizes = (block: string) => {
     const at = css.indexOf(block);
