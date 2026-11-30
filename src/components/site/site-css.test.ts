@@ -42,6 +42,40 @@ describe("critique items 7 and 8: home screens", () => {
   });
 });
 
+describe("critique item 11: section heading scale and head row", () => {
+  const sizes = (block: string) => {
+    const at = css.indexOf(block);
+    expect(at).toBeGreaterThanOrEqual(0);
+    return rule(".site-shell .site-head .t-h2", at);
+  };
+
+  it("sets section h2s at 28/34, 32/38, 40/46 and 44/50 from phone to 1280", () => {
+    expect(rule(".site-shell .site-head .t-h2")).toMatch(/font-size: 28px;\n\s+line-height: 34px/);
+    expect(sizes("@media (min-width: 640px) {\n    .site-shell .site-head .t-h2")).toMatch(/font-size: 32px;\n\s+line-height: 38px/);
+    expect(sizes("@media (min-width: 1024px) {\n    .site-shell .site-head {")).toMatch(/font-size: 40px;\n\s+line-height: 46px/);
+    expect(sizes("@media (min-width: 1280px) {\n    .site-shell .site-head .t-h2")).toMatch(/font-size: 44px;\n\s+line-height: 50px/);
+  });
+
+  it("sets a Japanese section h2 in the JP serif at 36/50 from 1280", () => {
+    const at = css.indexOf("@media (min-width: 1280px) {\n    .site-shell .site-head .t-h2 {");
+    expect(at).toBeGreaterThan(0);
+    expect(rule(".site-shell .site-head .t-h2:lang(ja)", at)).toMatch(/font-size: 36px;\n\s+line-height: 50px/);
+  });
+
+  it("puts the lead under the h2 (max 48ch) and the link at the right on the h2's baseline", () => {
+    expect(rule(".site-shell .site-head-lead")).toMatch(/max-width: 48ch/);
+    const desk = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-head {");
+    expect(rule(".site-shell .site-head", desk)).toMatch(/align-items: baseline/);
+    expect(rule(".site-shell .site-head-lead", desk)).toMatch(/margin-top: 24px/);
+    expect(rule(".site-shell .site-head-action", desk)).toMatch(/justify-self: end/);
+  });
+
+  it("keeps card and row titles at 18/26 at every width", () => {
+    expect(rule(".site-shell .t-name")).toMatch(/font-size: 18px;\n\s+line-height: 26px/);
+    expect(css).not.toMatch(/\.t-name \{\n\s+font-size: 20px/);
+  });
+});
+
 describe("critique item 2: Noto Serif JP for Japanese headings and accents", () => {
   it("loads Noto Serif JP 500 and 600 with next/font, swap, no preload, as --site-font-jp-serif on the shell", () => {
     expect(layout).toMatch(/import \{ Noto_Serif_JP \} from "next\/font\/google";/);

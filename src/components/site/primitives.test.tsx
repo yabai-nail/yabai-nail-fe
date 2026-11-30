@@ -219,6 +219,18 @@ describe("site primitives", () => {
       expect(markup).toContain("site-link-arrow");
     });
 
+    // Critique item 11: the lead sits under the heading in the left column; the right column holds only the link.
+    it("puts the lead under the heading and the link alone in its own column", () => {
+      const markup = renderToStaticMarkup(
+        <SectionHead id="visit-title" title="Chi nhánh và giờ mở cửa" lead="Địa chỉ." action={{ href: "/branches", label: "Xem tất cả chi nhánh" }} />,
+      );
+      expect(markup).toMatch(
+        /^<div class="site-head"><div class="site-head-main"><h2 id="visit-title" class="t-h2">Chi nhánh và giờ mở cửa<\/h2><p class="t-lead site-head-lead">Địa chỉ\.<\/p><\/div><div class="site-head-action"><a /,
+      );
+      const bare = renderToStaticMarkup(<SectionHead id="t" title="Mẫu khác" />);
+      expect(bare).toBe('<div class="site-head"><div class="site-head-main"><h2 id="t" class="t-h2">Mẫu khác</h2></div></div>');
+    });
+
     it("renders one h1 in a page head", () => {
       const markup = renderToStaticMarkup(<PageHead title="Mẫu nail" lead="30 mẫu." eyebrow="Bước 1 trên 2" />);
       expect(markup.match(/<h1/g)).toHaveLength(1);

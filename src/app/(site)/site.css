@@ -112,18 +112,43 @@
     }
   }
 
+  /*
+   * The section head (critique item 11): the h2, the lead under it in the same
+   * column, and the link alone at the right on the h2's baseline from 1024.
+   */
   .site-shell .site-head {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-bottom: 32px;
-  }
-
-  .site-shell .site-head-aside {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .site-shell .site-head-lead {
+    max-width: 48ch;
+    margin-top: 16px;
+  }
+
+  .site-shell .site-head .t-h2 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .site-shell .site-head .t-h2:lang(ja) {
+    font-size: 24px;
+    line-height: 34px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-head .t-h2 {
+      font-size: 32px;
+      line-height: 38px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 28px;
+      line-height: 40px;
+    }
   }
 
   @media (min-width: 1024px) {
@@ -135,16 +160,39 @@
       margin-bottom: 48px;
     }
 
-    .site-shell .site-head > :first-child {
-      grid-column: 1 / 7;
+    .site-shell .site-head-main {
+      grid-column: 1 / 9;
     }
 
-    .site-shell .site-head-aside {
-      grid-column: 7 / 13;
-      flex-direction: row;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 24px;
+    .site-shell .site-head-lead {
+      margin-top: 24px;
+    }
+
+    .site-shell .site-head-action {
+      grid-column: 9 / 13;
+      justify-self: end;
+    }
+
+    .site-shell .site-head .t-h2 {
+      font-size: 40px;
+      line-height: 46px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 32px;
+      line-height: 45px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .site-shell .site-head .t-h2 {
+      font-size: 44px;
+      line-height: 50px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 36px;
+      line-height: 50px;
     }
   }
 
@@ -285,11 +333,6 @@
     .site-shell .t-step {
       font-size: 28px;
       line-height: 32px;
-    }
-
-    .site-shell .t-name {
-      font-size: 20px;
-      line-height: 28px;
     }
 
     .site-shell .t-lead {

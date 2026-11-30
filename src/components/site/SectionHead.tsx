@@ -3,9 +3,10 @@ import { TextLink } from "./TextLink";
 import type { Href } from "./types";
 
 /**
- * The section head row: the heading on the left line; from 1024 px the
- * one-line lead and an arrow link sit on the split line (column 7), on the
- * heading's baseline. Stacked below 1024. 48 px (32 on phone) to the content.
+ * The section head row (critique item 11): the heading, then the lead 24 px
+ * under it in the same left column (max 48ch); from 1024 px the arrow link
+ * sits alone at the right, on the heading's baseline. Stacked below 1024.
+ * 48 px (32 on phone) to the content.
  */
 export function SectionHead({
   id,
@@ -23,17 +24,17 @@ export function SectionHead({
   const Heading = level === 1 ? "h1" : "h2";
   return (
     <div className="site-head">
-      <Heading id={id} className={level === 1 ? "t-h1" : "t-h2"}>
-        {title}
-      </Heading>
-      {lead || action ? (
-        <div className="site-head-aside">
-          {lead ? <p className="t-body measure">{lead}</p> : null}
-          {action ? (
-            <TextLink href={action.href} ariaLabel={action.ariaLabel} arrow className="site-nowrap site-target">
-              {action.label}
-            </TextLink>
-          ) : null}
+      <div className="site-head-main">
+        <Heading id={id} className={level === 1 ? "t-h1" : "t-h2"}>
+          {title}
+        </Heading>
+        {lead ? <p className="t-lead site-head-lead">{lead}</p> : null}
+      </div>
+      {action ? (
+        <div className="site-head-action">
+          <TextLink href={action.href} ariaLabel={action.ariaLabel} arrow className="site-nowrap site-target">
+            {action.label}
+          </TextLink>
         </div>
       ) : null}
     </div>
