@@ -8,6 +8,7 @@
     "lastBooking": "最終受付",
     "amenities": "設備・サービス",
     "payments": "お支払い方法",
+    "listSeparator": "、",
     "branchPhotoAlt": "{branch}の店舗写真"
   },
   "states": {

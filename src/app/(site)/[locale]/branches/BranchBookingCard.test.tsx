@@ -58,9 +58,9 @@ describe("BranchBookingCard", () => {
     expect(markup).toContain("10:00〜20:00");
     expect(markup).toContain("最終受付");
     expect(markup).toContain("設備・サービス");
-    expect(markup).toContain("Wi-Fi · ドリンクサービス");
+    expect(markup).toContain("Wi-Fi、ドリンクサービス");
     expect(markup).toContain("お支払い方法");
-    expect(markup).toContain("現金 · PayPay");
+    expect(markup).toContain("現金、PayPay");
     expect(markup).toContain('alt="天神店の店舗写真"');
     expect(markup).not.toContain('lang="ja"');
     expect(markup).not.toMatch(VIETNAMESE);

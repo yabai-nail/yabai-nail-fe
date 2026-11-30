@@ -8,6 +8,7 @@
     "lastBooking": "Nhận lịch hẹn cuối",
     "amenities": "Tiện ích",
     "payments": "Thanh toán",
+    "listSeparator": " · ",
     "branchPhotoAlt": "Chi nhánh {branch}"
   },
   "states": {

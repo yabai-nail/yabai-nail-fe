@@ -41,13 +41,13 @@ function SalonFacts({ salon }: Readonly<{ salon?: SiteSalon | null }>) {
       {salon.amenities.length > 0 ? (
         <div>
           <dt className="t-label mb-2 text-muted">{t("amenities")}</dt>
-          <dd><DataText text={salon.amenities.map((code) => common(`amenity.${code}`)).join(" · ")} /></dd>
+          <dd><DataText text={salon.amenities.map((code) => common(`amenity.${code}`)).join(t("listSeparator"))} /></dd>
         </div>
       ) : null}
       {salon.payments.length > 0 ? (
         <div>
           <dt className="t-label mb-2 text-muted">{t("payments")}</dt>
-          <dd><DataText text={salon.payments.map((code) => common(`payment.${code}`)).join(" · ")} /></dd>
+          <dd><DataText text={salon.payments.map((code) => common(`payment.${code}`)).join(t("listSeparator"))} /></dd>
         </div>
       ) : null}
     </dl>
