@@ -1,1 +1,64 @@
-{}
+{
+  "skipLink": "Bỏ qua đến nội dung",
+  "brandHome": "{brand} — Trang chủ",
+  "nav": {
+    "label": "Điều hướng chính",
+    "services": "Dịch vụ",
+    "designs": "Mẫu nail",
+    "branches": "Chi nhánh"
+  },
+  "booking": "Đặt lịch",
+  "account": {
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất",
+    "fallbackName": "Tài khoản"
+  },
+  "theme": {
+    "toLight": "Chuyển sang giao diện sáng",
+    "toDark": "Chuyển sang giao diện tối"
+  },
+  "menu": {
+    "open": "Mở menu",
+    "close": "Đóng menu",
+    "dialogLabel": "Menu",
+    "navLabel": "Điều hướng trên thiết bị di động"
+  },
+  "actionBar": {
+    "label": "Đặt lịch nhanh"
+  },
+  "footer": {
+    "closeTitle": "Đặt lịch làm nail tại YABAI",
+    "closeLine": "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
+    "description": "Tiệm nail tại {city}. Đặt lịch trực tuyến.",
+    "pagesLabel": "Trang",
+    "branchesLabel": "Chi nhánh",
+    "infoLabel": "Thông tin",
+    "privacy": "Chính sách quyền riêng tư",
+    "accountDeletion": "Yêu cầu xóa tài khoản",
+    "copyright": "© {year} YABAI Nail Studio"
+  },
+  "login": {
+    "phoneTitle": "Đăng nhập",
+    "otpTitle": "Nhập mã xác thực",
+    "phoneLead": "Nhập số điện thoại, YABAI sẽ gửi cho bạn một mã OTP.",
+    "otpLead": "Mã gồm 6 chữ số đã gửi tới {phone}.",
+    "otpLeadFallback": "Mã gồm 6 chữ số đã gửi tới số điện thoại của bạn.",
+    "phoneLabel": "Số điện thoại",
+    "phonePlaceholder": "0912 345 678",
+    "sending": "Đang gửi mã...",
+    "send": "Gửi mã OTP",
+    "codeLabel": "Mã OTP",
+    "codePlaceholder": "123456",
+    "verifying": "Đang xác thực...",
+    "verify": "Xác nhận",
+    "changePhone": "Đổi số điện thoại",
+    "resendIn": "Gửi lại sau {time}",
+    "resend": "Gửi lại mã",
+    "errors": {
+      "phoneInvalid": "Số điện thoại không hợp lệ. Hãy nhập theo dạng 0912345678.",
+      "sendLimit": "Bạn đã yêu cầu quá nhiều mã OTP. Vui lòng thử lại sau khoảng một giờ.",
+      "network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "generic": "Không thể đăng nhập. Vui lòng thử lại."
+    }
+  }
+}

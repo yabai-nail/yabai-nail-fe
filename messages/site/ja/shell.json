@@ -1,1 +1,64 @@
-{}
+{
+  "skipLink": "本文へスキップ",
+  "brandHome": "{brand} トップページ",
+  "nav": {
+    "label": "メインナビゲーション",
+    "services": "メニュー",
+    "designs": "ネイルデザイン",
+    "branches": "店舗"
+  },
+  "booking": "予約する",
+  "account": {
+    "signIn": "ログイン",
+    "signOut": "ログアウト",
+    "fallbackName": "アカウント"
+  },
+  "theme": {
+    "toLight": "ライトモードに切り替える",
+    "toDark": "ダークモードに切り替える"
+  },
+  "menu": {
+    "open": "ナビゲーションを開く",
+    "close": "ナビゲーションを閉じる",
+    "dialogLabel": "ナビゲーション",
+    "navLabel": "モバイル用ナビゲーション"
+  },
+  "actionBar": {
+    "label": "クイック予約"
+  },
+  "footer": {
+    "closeTitle": "YABAIでネイルのご予約を",
+    "closeLine": "メニュー・店舗・日時をお選びください。アカウント登録は不要です。",
+    "description": "{city}のネイルサロンです。オンラインでご予約いただけます。",
+    "pagesLabel": "ページ",
+    "branchesLabel": "店舗",
+    "infoLabel": "ご案内",
+    "privacy": "プライバシーポリシー",
+    "accountDeletion": "アカウント削除のご依頼",
+    "copyright": "© {year} YABAI Nail Studio"
+  },
+  "login": {
+    "phoneTitle": "ログイン",
+    "otpTitle": "認証コードを入力",
+    "phoneLead": "電話番号をご入力ください。YABAIから認証コードをお送りします。",
+    "otpLead": "{phone}に6桁の認証コードをお送りしました。",
+    "otpLeadFallback": "ご入力の電話番号に6桁の認証コードをお送りしました。",
+    "phoneLabel": "電話番号",
+    "phonePlaceholder": "090 1234 5678",
+    "sending": "送信中…",
+    "send": "認証コードを送信",
+    "codeLabel": "認証コード",
+    "codePlaceholder": "123456",
+    "verifying": "確認しています…",
+    "verify": "確認",
+    "changePhone": "電話番号を変更",
+    "resendIn": "再送信まで {time}",
+    "resend": "コードを再送信",
+    "errors": {
+      "phoneInvalid": "電話番号の形式が正しくありません。「090 1234 5678」の形式でご入力ください。",
+      "sendLimit": "認証コードの送信回数が上限に達しました。1時間ほどたってから、もう一度お試しください。",
+      "network": "サーバーに接続できませんでした。通信環境をご確認のうえ、もう一度お試しください。",
+      "generic": "ログインできませんでした。もう一度お試しください。"
+    }
+  }
+}
