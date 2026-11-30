@@ -1,0 +1,65 @@
+{
+  "city": "Fukuoka",
+  "states": {
+    "loading": "Đang tải…",
+    "retry": "Thử lại"
+  },
+  "a11y": {
+    "newTab": "(mở trong thẻ mới)"
+  },
+  "price": {
+    "from": "<prefix>từ </prefix><amount>{price}</amount>",
+    "indicative": "<prefix>Giá tham khảo </prefix><amount>{price}</amount>",
+    "original": "giá gốc"
+  },
+  "units": {
+    "minutes": "{minutes} phút",
+    "hoursRange": "{open}–{close}"
+  },
+  "facts": {
+    "hours": "Giờ mở cửa <time>{range}</time>",
+    "lastBooking": "Nhận lịch hẹn cuối lúc <time>{time}</time>",
+    "call": "Gọi {phone}",
+    "bookHere": "Đặt lịch ở chi nhánh này",
+    "bookHereLabel": "Đặt lịch ở chi nhánh {branch}",
+    "directions": "Chỉ đường",
+    "directionsLabel": "Chỉ đường đến {branch} (mở trong thẻ mới)"
+  },
+  "amenity": {
+    "WIFI": "Wi-Fi",
+    "REFRESHMENTS": "Đồ uống",
+    "PHONE_CHARGING": "Sạc điện thoại",
+    "LUGGAGE_STORAGE": "Gửi hành lý"
+  },
+  "payment": {
+    "CASH": "Tiền mặt",
+    "PAYPAY": "PayPay",
+    "VISA": "Visa",
+    "MASTERCARD": "Mastercard",
+    "JCB": "JCB",
+    "AMEX": "American Express"
+  },
+  "design": {
+    "numbered": "Mẫu {number}",
+    "unnamed": "Mẫu nail YABAI",
+    "alt": "Mẫu nail {name}",
+    "altNumbered": "Mẫu nail {number}",
+    "link": "Xem mẫu {name}",
+    "linkNumbered": "Xem mẫu {number}"
+  },
+  "otherGroup": "Dịch vụ khác",
+  "bannerAlt": "Mẫu nail tại YABAI",
+  "notFound": {
+    "title": "Không tìm thấy trang này.",
+    "home": "Về trang chủ"
+  },
+  "switcher": {
+    "label": "Ngôn ngữ:"
+  },
+  "meta": {
+    "siteName": "YABAI Nail Studio",
+    "title": "YABAI Nail Studio",
+    "description": "Chăm sóc, thiết kế móng và đặt lịch tại YABAI.",
+    "pageTitle": "{page} — YABAI Nail Studio"
+  }
+}

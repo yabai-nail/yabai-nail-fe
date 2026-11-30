@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { preconnect } from "react-dom";
 import { ShellFooter } from "@/components/layouts/ShellFooter";
 import { ActionBar, ShellNav } from "@/components/layouts/ShellNav";
+import { getSiteMessages } from "@/i18n/site/messages";
 import { isSiteLocale, SITE_LOCALES } from "@/i18n/site/routing";
+import { siteOrigin } from "@/i18n/site/site-url";
+import { getSiteTranslator } from "@/i18n/site/translator";
 import { CustomerAuthProvider } from "@/service";
 import { inter, playfairDisplay } from "../../fonts";
 import { AppProviders } from "../../providers";
@@ -30,13 +33,18 @@ const apiOrigin = (() => {
   }
 })();
 
-const SITE_MESSAGES: Record<string, unknown> = {};
-
-export const metadata: Metadata = {
-  title: "YABAI Nail Studio",
-  description: "Chăm sóc, thiết kế móng và đặt lịch tại YABAI.",
-  applicationName: "YABAI Nail Studio",
-};
+/** The defaults every site page inherits; pages set their own through siteMetadata(). */
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isSiteLocale(locale)) return {};
+  const t = await getSiteTranslator(locale, "site.common.meta");
+  return {
+    metadataBase: siteOrigin(),
+    title: t("title"),
+    description: t("description"),
+    applicationName: t("siteName"),
+  };
+}
 
 /**
  * Every site page is prerendered once per locale, and the locale segment
@@ -73,7 +81,7 @@ export default async function SiteRootLayout({ children, params }: LayoutProps<"
       className={`${inter.variable} ${playfairDisplay.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppProviders locale={locale} messages={SITE_MESSAGES}>
+        <AppProviders locale={locale} messages={getSiteMessages(locale)}>
           <CustomerAuthProvider>
             <div className={`site-shell ${jpSerif.variable} flex min-h-screen flex-col`}>
               <ShellNav />

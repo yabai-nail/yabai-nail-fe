@@ -246,12 +246,141 @@ for (const file of SCOPE.flatMap((directory) => walk(directory))) {
   }
 }
 
+// == customer site (site-i18n plan section 3.4) ====================================
+/**
+ * A second, site-only block. It reads only messages/site/{vi,ja}/*.json and the
+ * site scope, and prints after a `site:` heading, so everything above that
+ * heading is exactly the admin check's output. The site has no `en`.
+ */
+const SITE_LOCALES = ["vi", "ja"];
+const SITE_MESSAGES = join("messages", "site");
+const SITE_SCOPE = [
+  "src/app/(site)",
+  "src/components/site",
+  "src/components/layouts/ShellNav",
+  "src/components/layouts/ShellFooter",
+  "src/components/pages/client/HomePage",
+  "src/components/overlays/auth/CustomerLoginDialog",
+];
+
+const siteFailures = [];
+const siteNotes = [];
+
+function readSiteCatalogue(locale) {
+  const out = new Map();
+  let files = [];
+  try {
+    files = readdirSync(join(SITE_MESSAGES, locale)).filter((file) => file.endsWith(".json"));
+  } catch {
+    siteFailures.push(`messages/site/${locale}/ is missing`);
+  }
+  for (const file of files) {
+    const namespace = file.replace(/\.json$/, "");
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(join(SITE_MESSAGES, locale, file), "utf8"));
+    } catch (error) {
+      siteFailures.push(`messages/site/${locale}/${file} is not valid JSON: ${error.message}`);
+      continue;
+    }
+    out.set(`site.${namespace}`, "");
+    flatten(parsed, `site.${namespace}`, out);
+  }
+  // Namespace entries mark a file; drop them once they hold keys of their own.
+  for (const key of [...out.keys()]) if (out.get(key) === "" && [...out.keys()].some((other) => other.startsWith(`${key}.`))) out.delete(key);
+  return { files: new Set(files), values: out };
+}
+
+const siteCatalogues = Object.fromEntries(SITE_LOCALES.map((locale) => [locale, readSiteCatalogue(locale)]));
+const siteVi = siteCatalogues.vi.values;
+const siteJa = siteCatalogues.ja.values;
+const isFileMarker = (key, value) => value === "" && !key.slice("site.".length).includes(".");
+
+// -- S1. file and key parity, no empty value ----------------------------------------
+for (const [locale, other] of [["ja", "vi"], ["vi", "ja"]]) {
+  for (const file of siteCatalogues[locale].files) {
+    if (!siteCatalogues[other].files.has(file)) siteFailures.push(`messages/site/${locale}/${file} has no messages/site/${other}/${file}`);
+  }
+  const missing = [...siteCatalogues[other].values.keys()].filter((key) => !siteCatalogues[locale].values.has(key));
+  if (missing.length) {
+    siteFailures.push(`site ${locale} is missing ${missing.length} key(s): ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}`);
+  }
+}
+for (const locale of SITE_LOCALES) {
+  for (const [key, value] of siteCatalogues[locale].values) {
+    if (!isFileMarker(key, value) && !value.trim()) siteFailures.push(`site ${locale} ${key} is empty`);
+  }
+}
+
+// -- S2. a ja value left as the Vietnamese text -------------------------------------
+// For the admin this is a note; on a customer site it is a defect a Japanese visitor sees.
+for (const [key, value] of siteJa) {
+  if (siteVi.get(key) === value && VIETNAMESE.test(value)) siteFailures.push(`site ja ${key} still holds the Vietnamese text: ${JSON.stringify(value)}`);
+}
+
+// -- S3. placeholder and tag parity ---------------------------------------------------
+const icuArguments = (value) => new Set([...value.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]));
+const icuTags = (value) => new Set([...value.matchAll(/<([A-Za-z]\w*)\s*\/?>/g)].map((match) => match[1]));
+const sameSet = (a, b) => a.size === b.size && [...a].every((item) => b.has(item));
+for (const [key, viValue] of siteVi) {
+  const jaValue = siteJa.get(key);
+  if (jaValue === undefined) continue;
+  const [viArgs, jaArgs] = [icuArguments(viValue), icuArguments(jaValue)];
+  if (!sameSet(viArgs, jaArgs)) siteFailures.push(`site ${key}: vi has {${[...viArgs].join(", ")}}, ja has {${[...jaArgs].join(", ")}}`);
+  const [viTags, jaTags] = [icuTags(viValue), icuTags(jaValue)];
+  if (!sameSet(viTags, jaTags)) siteFailures.push(`site ${key}: vi has <${[...viTags].join(", ")}>, ja has <${[...jaTags].join(", ")}>`);
+}
+
+// -- S4. stray scripts ----------------------------------------------------------------
+for (const locale of SITE_LOCALES) {
+  for (const [key, value] of siteCatalogues[locale].values) {
+    if (STRAY_SCRIPT.test(value)) siteFailures.push(`site ${locale} ${key} contains a character from a script neither language uses: ${JSON.stringify(value)}`);
+  }
+}
+
+// -- S5. literal keys the site code asks for ------------------------------------------
+/**
+ * The translator variable pattern (plan section 3.2 rule 7):
+ *   const t = useTranslations("site.<area>[.<section>]");
+ *   const t = await getSiteTranslator(locale, "site.<area>");
+ * then t("key"), t.rich("key", …), t.markup("key", …) or t.raw("key"). A key built
+ * from a variable is beyond a static reader: keep it over a typed list with a test.
+ */
+const siteHas = (path) => siteVi.has(path) || [...siteVi.keys()].some((key) => key.startsWith(`${path}.`));
+for (const file of SITE_SCOPE.flatMap((directory) => walk(directory))) {
+  const source = readFileSync(file, "utf8");
+  const hooks = [
+    ...source.matchAll(/const (\w+) = useTranslations\("([^"]+)"\)/g),
+    ...source.matchAll(/const (\w+) = (?:await )?(?:getSiteTranslator|createSiteTranslator)\([^,()]+, "([^"]+)"\)/g),
+  ];
+  for (const [, variable, namespace] of hooks) {
+    if (!namespace.startsWith("site.")) {
+      siteFailures.push(`${file} reads the namespace ${namespace}; site code reads only site.*`);
+      continue;
+    }
+    if (!siteHas(namespace)) siteFailures.push(`${file} asks for the namespace ${namespace}, which no site catalogue holds`);
+    const calls = source.matchAll(new RegExp(String.raw`\b${variable}(?:\.rich|\.markup|\.raw)?\("([^"{}]+)"`, "g"));
+    for (const [, key] of calls) {
+      const full = `${namespace}.${key}`;
+      if (!siteHas(full)) siteFailures.push(`${file} asks for ${full}, which no site catalogue holds`);
+    }
+  }
+}
+
 // -- report ----------------------------------------------------------------------
 for (const note of notes) console.log(note.startsWith("    ") ? note : `note: ${note}`);
 for (const failure of failures) console.error(`fail: ${failure}`);
 
-if (failures.length) {
-  console.error(`\ni18n check failed (${failures.length}).`);
+console.log("\nsite:");
+for (const note of siteNotes) console.log(note.startsWith("    ") ? note : `note: ${note}`);
+for (const failure of siteFailures) console.error(`fail: ${failure}`);
+if (!siteNotes.length && !siteFailures.length) {
+  const count = [...siteVi].filter(([key, value]) => !isFileMarker(key, value)).length;
+  console.log(`site catalogues clean (${count} key(s) per locale).`);
+}
+
+if (failures.length || siteFailures.length) {
+  console.error(`\ni18n check failed (${failures.length + siteFailures.length}).`);
   process.exit(1);
 }
 console.log(`\ni18n check passed.${ENFORCE_LEAKS ? "" : " Leak enforcement is off until every screen is converted."}`);
