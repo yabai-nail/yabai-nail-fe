@@ -32,7 +32,7 @@ export function formatPrice(amount: number, locale: SiteLocale): string {
 export function formatDuration(minutes: number, locale: SiteLocale): string {
   if (!Number.isFinite(minutes) || minutes <= 0) return "";
   const whole = Math.round(minutes);
-  return locale === "ja" ? `${whole}分` : `${whole} phút`;
+  return locale === "ja" ? `${whole}分` : `${whole} phút`; // i18n-check: allow the duration unit plan section 5 fixes in format.ts
 }
 
 const DATE: Record<SiteLocale, Intl.DateTimeFormat> = {

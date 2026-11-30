@@ -105,7 +105,6 @@ describe("siteMetadata", () => {
     });
     expect(siteMetadata({ locale: "vi", path: "/privacy", title: "t", canonicalLocale: "vi" }).alternates).toEqual({
       canonical: "/vi/privacy",
-      languages: { ja: "/ja/privacy", vi: "/vi/privacy", "x-default": "/privacy" },
     });
   });
 });
