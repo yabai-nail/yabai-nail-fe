@@ -104,7 +104,7 @@ describe("booking step 2", () => {
   it("speaks Japanese in ja, with no Vietnamese outside data", () => {
     const markup = renderSite(<BookingConfirmRoute />, { locale: "ja" });
     expect(markup).toContain("ステップ 2／2");
-    expect(markup).toContain("スタッフと日時を選ぶ");
+    expect(markup).toContain('<span class="site-ph">スタッフと</span><span class="site-ph">日時を選ぶ</span>');
     expect(markup).toContain("担当スタッフ");
     expect(markup).toContain("指名なし");
     expect(markup).toContain("ご希望日");

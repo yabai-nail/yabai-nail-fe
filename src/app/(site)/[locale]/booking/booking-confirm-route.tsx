@@ -13,7 +13,16 @@ import {
   useBranchServiceAddons,
 } from "@/service";
 
-import { ButtonLink, DataText, EmptyState, PageHead, SiteButton, SiteSection, SiteWrap } from "@/components/site";
+import {
+  ButtonLink,
+  DataText,
+  EmptyState,
+  PageHead,
+  SITE_RICH_TAGS,
+  SiteButton,
+  SiteSection,
+  SiteWrap,
+} from "@/components/site";
 import { pickLocalized } from "@/components/site/data";
 import { formatDateTime, formatPrice, formatTime } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
@@ -118,7 +127,7 @@ const BookingConfirmRoute = () => {
       <main id="main" className="flex-1">
         <PageHead
           eyebrow={t("confirmation.eyebrow")}
-          title={t("confirmation.title")}
+          title={t.rich("confirmation.title", SITE_RICH_TAGS)}
           lead={
             <p className="t-body">
               {t.rich("confirmation.lead", {
@@ -177,7 +186,7 @@ const BookingConfirmRoute = () => {
 
   return (
     <main id="main" className="flex-1">
-      <PageHead eyebrow={t("stepTwo.step")} title={t("stepTwo.title")} />
+      <PageHead eyebrow={t("stepTwo.step")} title={t.rich("stepTwo.title", SITE_RICH_TAGS)} />
       <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
         {/* Chosen service */}
         <section aria-label={t("stepTwo.chosenService")} className="site-panel rounded-[2px]">

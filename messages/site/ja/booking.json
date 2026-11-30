@@ -20,7 +20,7 @@
   },
   "stepTwo": {
     "step": "ステップ 2／2",
-    "title": "スタッフと日時を選ぶ",
+    "title": "<ph>スタッフと</ph><ph>日時を選ぶ</ph>",
     "missingTitle": "ご予約",
     "missingService": "先にメニューをお選びください。",
     "missingAction": "予約する",
@@ -63,7 +63,7 @@
   },
   "confirmation": {
     "eyebrow": "予約完了",
-    "title": "ご予約ありがとうございます。",
+    "title": "<ph>ご予約</ph><ph>ありがとうございます。</ph>",
     "lead": "<name>{branch}</name>でのご予約を承りました。ご来店前に、店舗から確認のご連絡を差し上げます。",
     "bookingNumber": "予約番号：{id}",
     "home": "トップページへ"
