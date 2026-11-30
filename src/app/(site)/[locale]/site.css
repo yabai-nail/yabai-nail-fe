@@ -418,8 +418,16 @@
    * A phrase that never breaks inside: the <ph> rich tag (SITE_RICH_TAGS.ph).
    * iOS Safari has no auto-phrase, so ja headings mark their phrases.
    */
+  /*
+   * The phrase span inherits its heading's face: on a ja page it also matches
+   * `.site-shell :lang(ja)` (the Gothic data rule above), which set the sans face
+   * on the span itself, so every <ph> heading rendered Gothic, not Noto Serif JP.
+   * <ph> only appears in ja values, so a /vi page is unchanged.
+   */
   .site-shell .site-ph {
     display: inline-block;
+    font-family: inherit;
+    letter-spacing: inherit;
   }
 
   .site-shell .measure {

@@ -150,6 +150,13 @@ describe("critique item 2: Noto Serif JP for Japanese headings and accents", () 
     expect(css).not.toContain(":where(.t-h1, .t-h2) :lang(ja)");
   });
 
+  it("lets a <ph> phrase span inherit its heading's face, after the Japanese sans rule (reviewer R)", () => {
+    const ph = rule(".site-shell .site-ph");
+    expect(ph).toMatch(/font-family: inherit/);
+    expect(ph).toMatch(/letter-spacing: inherit/);
+    expect(css.indexOf(".site-shell .site-ph {")).toBeGreaterThan(css.indexOf(".site-shell :lang(ja) {"));
+  });
+
   it("orders the JP serif rules after the Japanese sans rule so they win", () => {
     const sans = css.indexOf(".site-shell :lang(ja) {");
     expect(sans).toBeGreaterThan(0);
