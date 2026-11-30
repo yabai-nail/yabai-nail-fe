@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/site/navigation";
 
 import { DataText, Photo, PriceTag } from "@/components/site";
-import { designLabel, type SiteDesign } from "@/components/site/data";
+import { designAlt, designLabel, designLinkLabel, type SiteDesign } from "@/components/site/data";
 
 export const meta = { world: "pure", domain: "nail-design-card" } as const;
 
@@ -18,8 +18,8 @@ function DesignCard({ design, imageUrl }: Readonly<{ design: SiteDesign; imageUr
   return (
     <li className="min-w-0">
       <Link href={`/designs/${encodeURIComponent(design.id)}`}
-        aria-label={`Xem ${name}`} className="site-card block h-full overflow-hidden">
-        <Photo src={imageUrl} alt={`Mẫu nail ${name}`} ratio="3/4"
+        aria-label={designLinkLabel(design, common)} className="site-card block h-full overflow-hidden">
+        <Photo src={imageUrl} alt={designAlt(design, common)} ratio="3/4"
           sizes="(min-width:1024px) 282px, (min-width:640px) 33vw, 50vw" />
         <div className="space-y-3 p-4">
           <DataText as="h2" text={name} className="t-name break-words" />

@@ -19,10 +19,15 @@
     "back": "Tất cả mẫu nail",
     "guide": "Lưu ảnh mẫu này và đưa kỹ thuật viên xem khi đến tiệm.",
     "matchingService": "Dịch vụ phù hợp",
-    "bookAtBranch": "Đặt lịch tại {branch}",
+    "bookAtBranch": "Đặt lịch tại <name>{branch}</name>",
+    "bookAtBranchLabel": "Đặt lịch tại {branch}",
     "book": "Đặt lịch",
     "more": "Mẫu khác",
     "allDesigns": "Xem tất cả mẫu",
     "notFound": "Mẫu này không còn được hiển thị."
+  },
+  "detailMeta": {
+    "title": "Mẫu nail — YABAI Nail Studio",
+    "description": "Xem ảnh mẫu nail, giá tham khảo và dịch vụ phù hợp tại YABAI."
   }
 }

@@ -71,5 +71,54 @@ describe("design detail", () => {
     expect(markup).not.toContain('href="/vi/designs/design-1"');
     expect(markup).not.toContain('href="/vi/designs/duplicate-photo"');
     expect(markup.match(/href="\/vi\/designs\/other-/g)).toHaveLength(4);
+    // Review R2-4: the shared label helpers, so the number is not said twice.
+    expect(markup).toContain('alt="Mẫu nail 29"');
+    expect(markup).toContain('aria-label="Xem mẫu 29"');
+    expect(markup).not.toContain("Mẫu nail Mẫu");
+    expect(markup).not.toContain("Xem Mẫu");
+  });
+});
+
+describe("design detail in Japanese", () => {
+  const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+  it("renders the design, the matching menu and a booking link per branch in Japanese", () => {
+    vi.mocked(useDesign).mockReturnValue({ ...ready, design: { ...design, relatedService: service }, notFound: false });
+    vi.mocked(useDesignGallery).mockReturnValue({
+      ...ready, facets: { styles: [], nailLengths: [] },
+      designs: [{ ...design, id: "other-1", imageUrl: "/other-1.webp" }],
+    });
+    const markup = renderSite(<DesignDetailView designId={design.id} />, { locale: "ja" });
+    expect(markup).toContain("ネイルデザイン一覧");
+    expect(markup).toContain('href="/ja/designs"');
+    expect(markup).toContain("デザイン No.29");
+    expect(markup).toContain("参考価格");
+    expect(markup).toContain("この画像を保存して、ご来店時にスタッフへお見せください。");
+    expect(markup).toContain("このデザインのメニュー");
+    expect(markup).toContain("90分");
+    expect(markup).toContain('aria-label="博多店で予約する"');
+    expect(markup).toContain("<span>博多店</span>で予約する");
+    expect(markup).toContain('href="/ja/booking?branchId=branch-tenjin&amp;serviceId=service-1"');
+    expect(markup).toContain('alt="ネイルデザイン No.29"');
+    expect(markup).toContain("ほかのデザイン");
+    expect(markup).toContain("デザインをすべて見る");
+    expect(markup).toContain('aria-label="ネイルデザイン No.29を見る"');
+    expect(markup).not.toMatch(VIETNAMESE);
+    expect(markup).not.toMatch(/undefined|NaN|href="\/vi/);
+  });
+
+  it("words the general booking link, not-found, error and loading in Japanese", () => {
+    const general = renderSite(<DesignDetailView designId={design.id} />, { locale: "ja" });
+    expect(general).toContain('href="/ja/booking/services"');
+    expect(general).toContain(">予約する<");
+    vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: true, error: new Error("404") });
+    const missing = renderSite(<DesignDetailView designId="missing" />, { locale: "ja" });
+    expect(missing).toContain("このデザインは現在掲載していません。");
+    expect(missing).toContain(">ネイルデザイン</h1>");
+    expect(missing).not.toMatch(VIETNAMESE);
+    vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: false, error: new Error("offline") });
+    expect(renderSite(<DesignDetailView designId="missing" />, { locale: "ja" })).toContain("ネイルデザインを読み込めませんでした。");
+    vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: false, isLoading: true });
+    expect(renderSite(<DesignDetailView designId="missing" />, { locale: "ja" })).toContain(">ネイルデザイン</h1>");
   });
 });
