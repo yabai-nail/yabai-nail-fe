@@ -1,24 +1,29 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useDesign, useDesignGallery, type SiteDesign, type SiteService } from "@/components/site/data";
+import { useDesign, useDesignGallery, useSiteBranches, type SiteBranch, type SiteDesign, type SiteService } from "@/components/site/data";
 import { DesignDetailView } from "./design-detail-view";
 
 vi.mock("@/components/site/data", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/components/site/data")>(), useDesign: vi.fn(), useDesignGallery: vi.fn(),
+  ...await importOriginal<typeof import("@/components/site/data")>(), useDesign: vi.fn(), useDesignGallery: vi.fn(), useSiteBranches: vi.fn(),
 }));
 const ready = { isLoading: false, error: null, retry: vi.fn() };
+const branches: SiteBranch[] = [
+  { id: "branch-hakata", name: "博多店", address: "博多", timezone: "Asia/Tokyo", phone: null, accessNote: null, imageUrl: null },
+  { id: "branch-tenjin", name: "天神店", address: "天神", timezone: "Asia/Tokyo", phone: null, accessNote: null, imageUrl: null },
+];
 const design: SiteDesign = {
   id: "design-1", displayName: "Mẫu 29", imageUrl: "/29.webp",
   images: ["/29.webp", "/29.webp", "/29-side.webp"], price: 7980, sale: null, relatedService: null,
 };
 const service: SiteService = {
-  id: "service-1", branchId: "branch-1", name: "マグネット", price: 7980,
+  id: "service-1", branchId: "", name: "マグネット", price: 7980,
   durationMinutes: 90, warrantyDays: 7, highlights: [], imageUrl: null, sale: null,
 };
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(useDesign).mockReturnValue({ ...ready, design, notFound: false });
   vi.mocked(useDesignGallery).mockReturnValue({ ...ready, designs: [], facets: { styles: [], nailLengths: [] } });
+  vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches });
 });
 
 describe("design detail", () => {
@@ -33,12 +38,14 @@ describe("design detail", () => {
     expect(markup).not.toContain("Mẫu khác");
   });
 
-  it("links directly to the related service and branch", () => {
+  it("builds production-shaped booking links for every published branch", () => {
     vi.mocked(useDesign).mockReturnValue({ ...ready, design: { ...design, relatedService: service }, notFound: false });
     const markup = renderToStaticMarkup(<DesignDetailView designId={design.id} />);
     expect(markup).toContain("Dịch vụ phù hợp");
     expect(markup).toContain("90 phút");
-    expect(markup).toContain('href="/booking?branchId=branch-1&amp;serviceId=service-1"');
+    expect(markup).toContain('href="/booking?branchId=branch-hakata&amp;serviceId=service-1"');
+    expect(markup).toContain('href="/booking?branchId=branch-tenjin&amp;serviceId=service-1"');
+    expect(markup).not.toContain("branchId=&amp;");
     expect(markup).toContain('lang="ja"');
   });
 

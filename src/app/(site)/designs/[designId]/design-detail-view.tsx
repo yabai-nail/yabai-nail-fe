@@ -4,12 +4,13 @@ import {
   ButtonLink, DataText, EmptyState, ErrorState, PageHead, Photo, PriceTag,
   SectionHead, SiteSection, Skeleton, TextLink,
 } from "@/components/site";
-import { formatDuration, pickDistinct, textLang, useDesign, useDesignGallery } from "@/components/site/data";
+import { formatDuration, pickDistinct, textLang, useDesign, useDesignGallery, useSiteBranches } from "@/components/site/data";
 
 export const meta = { world: "connected", domain: "design-detail" } as const;
 
 export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
   const detail = useDesign(designId);
+  const branches = useSiteBranches();
   const gallery = useDesignGallery();
   const design = detail.design;
   const images = [...new Set(design?.images.length ? design.images : design?.imageUrl ? [design.imageUrl] : [])];
@@ -47,6 +48,7 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
   }
 
   const service = design.relatedService;
+  const availableBranches = branches.error ? [] : branches.branches;
   return (
     <main id="main">
       <SiteSection labelledBy="design-title">
@@ -65,10 +67,13 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
                 <DataText as="p" text={service.name} className="t-name" />
                 <p className="t-small text-muted">{formatDuration(service.durationMinutes)}</p>
                 <PriceTag price={service.price} sale={service.sale} />
-                <TextLink href={{ pathname: "/booking", query: { branchId: service.branchId, serviceId: service.id } }}
-                  ariaLabel={`Đặt lịch dịch vụ này: ${service.name}`} arrow className="inline-flex min-h-12 items-center">
-                  Đặt lịch dịch vụ này
-                </TextLink>
+                {availableBranches.length > 0 ? availableBranches.map((branch) => (
+                  <TextLink key={branch.id}
+                    href={{ pathname: "/booking", query: { branchId: branch.id, serviceId: service.id } }}
+                    ariaLabel={`Đặt lịch tại ${branch.name}`} arrow className="inline-flex min-h-12 items-center">
+                    Đặt lịch tại <DataText text={branch.name} />
+                  </TextLink>
+                )) : <ButtonLink href="/booking/services" block>Đặt lịch</ButtonLink>}
               </div>
             ) : <ButtonLink href="/booking/services" block>Đặt lịch</ButtonLink>}
           </div>
