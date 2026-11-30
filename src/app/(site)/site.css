@@ -34,6 +34,9 @@
     --site-face-text: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     --site-face-ja: var(--font-inter), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
       "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+    /* Noto Serif JP is loaded by (site)/layout.tsx as --site-font-jp-serif (critique item 2). */
+    --site-face-jp-serif: var(--site-font-jp-serif), "Hiragino Mincho ProN", "Yu Mincho", YuMincho,
+      "Noto Serif CJK JP", serif;
   }
 
   @media (min-width: 640px) {
@@ -285,11 +288,31 @@
     }
   }
 
-  /* Japanese data is never set in Playfair (no Japanese glyphs). No web font is loaded. */
+  /* Japanese data is never set in Playfair (no Japanese glyphs); body text is the system Gothic. */
   .site-shell :lang(ja) {
     font-family: var(--site-face-ja);
     font-style: normal;
     letter-spacing: normal;
+  }
+
+  /*
+   * Japanese headings and accents in Noto Serif JP (critique item 2): an h1 or
+   * h2 that is Japanese, or Japanese data inside one, is set upright at 600.
+   * `:where()` keeps these at the specificity of the sans rule above, so the
+   * later `.t-jp-serif` accent class (kickers, the tategaki) still wins.
+   */
+  .site-shell :where(.t-h1, .t-h2):lang(ja),
+  .site-shell :where(.t-h1, .t-h2) :lang(ja) {
+    font-family: var(--site-face-jp-serif);
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .site-shell .t-jp-serif {
+    font-family: var(--site-face-jp-serif);
+    font-style: normal;
+    font-weight: 500;
   }
 
   .site-shell .measure {
