@@ -244,7 +244,7 @@ describe("_HomePage in ja", () => {
 
   it("marks the h1's phrases for iOS Safari (plan section 8)", () => {
     expect(html).toMatch(
-      /<h1[^>]*><span class="site-ph">選んだ<\/span><span class="site-ph">デザインで、<\/span><span class="site-ph">福岡のネイル<\/span><\/h1>/,
+      /<h1[^>]*><span class="site-ph[^"]*">選んだ<\/span><span class="site-ph[^"]*">デザインで、<\/span><span class="site-ph[^"]*">福岡のネイル<\/span><\/h1>/,
     );
   });
 

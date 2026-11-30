@@ -1,10 +1,21 @@
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { ButtonLink, Photo, SITE_RICH_TAGS, SiteSection, Skeleton, TextLink } from "@/components/site";
 
 import { FactsBand } from "./FactsBand";
 import type { FactsModel, HeroModel } from "./home-model";
 import { TextPieces } from "./TextPieces";
+
+/**
+ * The h1's phrase spans inherit the heading's Mincho: site.css sets the gothic
+ * face on every :lang(ja) element, which a span inside a ja heading matches too
+ * (reported to the coordinator; harmless once site.css scopes that rule).
+ */
+const H1_TAGS = {
+  ...SITE_RICH_TAGS,
+  ph: (chunks: ReactNode) => <span className="site-ph [font-family:inherit]">{chunks}</span>,
+};
 
 /** The hero photograph: half the wrap from 1024, the full width of the screen on a phone. */
 const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
@@ -59,7 +70,7 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
             className="t-h1 text-balance xl:text-[64px] xl:leading-[68px] lg:max-xl:[&:lang(ja)]:leading-[58px]"
           >
             {/* ja marks its phrases (<ph>): iOS Safari has no auto-phrase. */}
-            {t.rich("title", SITE_RICH_TAGS)}
+            {t.rich("title", H1_TAGS)}
           </h1>
           {hero.subline ? (
             <>
