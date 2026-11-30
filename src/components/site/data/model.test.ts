@@ -4,6 +4,8 @@ import {
   OTHER_GROUP_NAME,
   SITE_CITY,
   amenityLabel,
+  designAlt,
+  designLinkLabel,
   formatDate,
   formatDuration,
   groupServices,
@@ -345,6 +347,25 @@ describe("site data model", () => {
     it("rejects a design without an id", () => {
       expect(toSiteDesign({ ...DESIGN, id: null })).toBeNull();
       expect(toSiteDesign("29")).toBeNull();
+    });
+  });
+
+  // Review R-8: one label and one alt for a design everywhere, never "Mẫu nail Mẫu 29" or "Xem Mẫu 29".
+  describe("design labels", () => {
+    it("names a numbered design once in its link label and alt", () => {
+      expect(designLinkLabel("Mẫu 29")).toBe("Xem mẫu 29");
+      expect(designAlt("Mẫu 29")).toBe("Mẫu nail 29");
+    });
+
+    it("keeps a named design's name", () => {
+      expect(designLinkLabel("yabai01")).toBe("Xem mẫu yabai01");
+      expect(designAlt("yabai01")).toBe("Mẫu nail yabai01");
+    });
+
+    it("works on the mapper's output", () => {
+      const design = toSiteDesign(DESIGN)!;
+      expect(designLinkLabel(design.displayName)).toBe("Xem mẫu 29");
+      expect(designAlt(design.displayName)).toBe("Mẫu nail 29");
     });
   });
 

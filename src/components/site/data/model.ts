@@ -260,6 +260,19 @@ export function groupServices(
   return groups;
 }
 
+/** "29" for "Mẫu 29" (a numbered design), else the name as it is. */
+const designWord = (displayName: string): string => /^Mẫu\s+(.+)$/.exec(displayName)?.[1] ?? displayName;
+
+/** The link label for a design, everywhere: "Xem mẫu 29", never "Xem mẫu Mẫu 29" (review R-8). */
+export function designLinkLabel(displayName: string): string {
+  return `Xem mẫu ${designWord(displayName)}`;
+}
+
+/** The alt text for a design photo, everywhere: "Mẫu nail 29", never "Mẫu nail Mẫu 29" (review R-8). */
+export function designAlt(displayName: string): string {
+  return `Mẫu nail ${designWord(displayName)}`;
+}
+
 /** Same name, image and price rules as the existing design card (`toNailDesignCard`). */
 export function toSiteDesign(raw: unknown): SiteDesign | null {
   if (!isRecord(raw)) return null;
