@@ -33,7 +33,7 @@ const Proof = ({ proof }: { proof: ProofModel }) => {
     return (
       <div
         aria-hidden="true"
-        className="site-rule-top col-span-12 grid grid-cols-4 gap-x-3 pt-4 sm:gap-x-6 sm:pt-6"
+        className="col-span-12 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-6 lg:pt-2"
       >
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} shape="block" className="min-h-14" />
@@ -43,10 +43,10 @@ const Proof = ({ proof }: { proof: ProofModel }) => {
   }
   return (
     // A list, value first, so each item reads as one phrase: "2 chi nhánh tại Fukuoka".
-    <ul className="site-rule-top col-span-12 grid grid-cols-4 gap-x-3 pt-4 sm:gap-x-6 sm:pt-6">
+    <ul className="col-span-12 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-6 lg:pt-2">
       {proof.items.map((item) => (
         <li key={item.key}>
-          <span className="font-display block text-[22px] leading-7 whitespace-nowrap text-foreground italic tabular-nums sm:text-[32px] sm:leading-10 xl:text-[40px] xl:leading-[44px]">
+          <span className="font-display block text-[24px] leading-[30px] whitespace-nowrap text-foreground italic tabular-nums sm:text-[28px] sm:leading-[35px] lg:text-[32px] lg:leading-10">
             {proofValue(item)}
           </span>{" "}
           <span className="t-small mt-1 block text-muted">{item.label}</span>

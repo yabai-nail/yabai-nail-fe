@@ -5,7 +5,7 @@ import type { FaqModel } from "./home-model";
 import { KickedTitle } from "./Kicker";
 
 const COPY = homeCopy.faq;
-const PHOTO_SIZES = "(min-width:1280px) 384px, (min-width:640px) 32vw, 100vw";
+const PHOTO_SIZES = "(min-width:1280px) 486px, (min-width:640px) 40vw, 100vw";
 
 /**
  * Questions about the process only: booking, what to expect, changing a
@@ -21,6 +21,18 @@ export const faqItems = (duration: FaqModel["duration"]) => [
   COPY.change,
 ];
 
+/** The questions on the left 7 columns, every answer open (no accordion). */
+const QuestionList = ({ faq }: { faq: FaqModel }) => (
+  <dl className={faq.photo === null ? "col-span-12" : "col-span-12 sm:col-span-7"}>
+    {faqItems(faq.duration).map((item) => (
+      <div key={item.question} className="site-rule-top py-4 first:border-t-0 first:pt-0 xl:py-5 xl:first:pt-0">
+        <dt className="t-name">{item.question}</dt>
+        <dd className="t-body measure mt-2 text-pretty">{item.answer}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 export const FaqSection = ({ faq }: { faq: FaqModel }) => (
   <SiteSection id="faq" labelledBy="faq-title" h={1} ht={1} hm={2} busy={faq.photo === undefined}>
     <SectionHead
@@ -29,8 +41,9 @@ export const FaqSection = ({ faq }: { faq: FaqModel }) => (
       lead={COPY.lead}
     />
     <div className="site-grid gap-y-6">
+      <QuestionList faq={faq} />
       {faq.photo === null ? null : (
-        <div className="col-span-12 sm:col-span-4">
+        <div className="col-span-12 sm:col-span-5">
           {faq.photo ? (
             <Photo
               src={faq.photo.src}
@@ -45,21 +58,6 @@ export const FaqSection = ({ faq }: { faq: FaqModel }) => (
           )}
         </div>
       )}
-      <dl
-        className={`grid content-start gap-x-6 sm:grid-cols-2 ${
-          faq.photo === null ? "col-span-12" : "col-span-12 sm:col-span-8"
-        }`}
-      >
-        {faqItems(faq.duration).map((item) => (
-          <div
-            key={item.question}
-            className="site-rule-top py-4 sm:py-6 sm:[&:nth-child(-n+2)]:border-t-0 sm:[&:nth-child(-n+2)]:pt-0"
-          >
-            <dt className="t-name">{item.question}</dt>
-            <dd className="t-body measure mt-2 text-pretty">{item.answer}</dd>
-          </div>
-        ))}
-      </dl>
     </div>
   </SiteSection>
 );

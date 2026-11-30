@@ -25,10 +25,10 @@ const PHOTO_SIZES = "(min-width:1280px) 376px, (min-width:1024px) 24vw, (min-wid
  * The section must stay one screen (h 1, ht 1). From 640 px, rows 5 and 6 show
  * only on screens at least 880 px tall and row 4 only from 780 px; shorter
  * screens list fewer (the head link leads to the full price list). Phones
- * (hm 2) always list all 6.
+ * (hm 2) always list all 6; tablets (640–1023) list 5 beside the stacked photos.
  */
 const ROWS_CLASS =
-  "[@media(min-width:640px)_and_(max-height:879.98px)]:[&>li:nth-child(n+5)]:hidden [@media(min-width:640px)_and_(max-height:779.98px)]:[&>li:nth-child(n+4)]:hidden";
+  "[@media(min-width:640px)_and_(max-width:1023.98px)]:[&>li:nth-child(n+6)]:hidden [@media(min-width:640px)_and_(max-height:879.98px)]:[&>li:nth-child(n+5)]:hidden [@media(min-width:640px)_and_(max-height:779.98px)]:[&>li:nth-child(n+4)]:hidden";
 
 /**
  * Rows and photos: 6/6 from 1024 (the pair side by side); at 640–1023 the rows

@@ -27,9 +27,9 @@ export const StepsSection = ({ steps }: { steps: StepsModel }) => (
         const photo = steps.photos[index];
         return (
           <li key={step.title} className="col-span-12 sm:col-span-4">
-            {/* 16:10 on a phone, where the three steps stack; 4:3 from 640. */}
+            {/* 16:10 on a phone, where the three steps stack; 3:4 on a tablet; 4:3 from 1024. */}
             {photo === null ? null : (
-              <div className="relative aspect-[16/10] sm:aspect-[4/3]">
+              <div className="relative aspect-[16/10] sm:aspect-[3/4] lg:aspect-[4/3]">
                 {photo ? (
                   <Photo
                     src={photo.src}
