@@ -47,8 +47,7 @@ describe("site catalogues", () => {
   it("format ICU arguments and rich tags in both locales", async () => {
     const vi = await getSiteTranslator("vi", "site.common");
     const ja = await getSiteTranslator("ja", "site.common");
-    expect(vi("units.minutes", { minutes: 180 })).toBe("180 phút");
-    expect(ja("units.minutes", { minutes: 180 })).toBe("180分");
+    expect(vi("design.numbered", { number: "29" })).toBe("Mẫu 29");
     expect(ja("design.numbered", { number: "29" })).toBe("デザイン No.29");
     expect(vi.markup("price.from", { price: "¥7.980", prefix: (chunks) => `[${chunks}]`, amount: (chunks) => `<${chunks}>` })).toBe(
       "[từ ]<¥7.980>",

@@ -1,11 +1,12 @@
 import {
-  SITE_CITY,
   designAlt,
   designLinkLabel,
-  formatDate,
   pickDistinct,
   sortBranches,
 } from "@/components/site/data";
+import { formatShortDate } from "@/components/site/format";
+import type { Translator } from "@/i18n/config";
+import type { SiteLocale } from "@/i18n/site/routing";
 import type {
   ServiceGroup,
   SiteBanner,
@@ -52,6 +53,10 @@ export type HomeInputs = {
   readonly menu: HomeSource<ReadonlyArray<ServiceGroup>>;
   readonly reviews: HomeSource<ReadonlyArray<SiteReview>>;
   readonly promotions: HomeSource<ReadonlyArray<SitePromotion>>;
+  /** The page locale (formatters, adapter picks). */
+  readonly locale: SiteLocale;
+  /** A translator over site.common: city, design labels, code labels, fallbacks. */
+  readonly common: Translator;
 };
 
 /**
@@ -208,22 +213,22 @@ const designPhotoUrl = (design: SiteDesign): string | null =>
 /** The shared design labels (review R-8: one rule for home, the grid and the detail page). */
 export { designAlt, designLinkLabel };
 
-const designPhoto = (design: SiteDesign): HomePhoto | null => {
+const designPhoto = (common: Translator) => (design: SiteDesign): HomePhoto | null => {
   const src = designPhotoUrl(design);
   if (!src) return null;
   return {
     key: `design-${design.id}`,
     src,
-    alt: designAlt(design.displayName),
+    alt: designAlt(design, common),
     href: `/designs/${encodeURIComponent(design.id)}`,
-    linkLabel: designLinkLabel(design.displayName),
+    linkLabel: designLinkLabel(design, common),
   };
 };
 
-const bannerPhoto = (banner: SiteBanner): HomePhoto => ({
+const bannerPhoto = (common: Translator) => (banner: SiteBanner): HomePhoto => ({
   key: `banner-${banner.id}`,
   src: banner.imageUrl,
-  alt: banner.alt,
+  alt: banner.alt ?? common("bannerAlt"),
   href: "/designs",
   linkLabel: LINKS.allDesigns,
 });
@@ -296,6 +301,7 @@ export const latestClose = (
 /** The hero sub-line for 0 (or unknown), 1, 2 and 3+ branches. */
 export const heroSubline = (
   branches: ReadonlyArray<SiteBranch>,
+  common: Translator,
 ): ReadonlyArray<TextPiece> => {
   const sorted = sortBranches(branches);
   if (sorted.length === 1) {
@@ -318,7 +324,7 @@ export const heroSubline = (
     ];
   }
   if (sorted.length >= 3) {
-    return [{ text: `${SUBLINE.many(sorted.length, SITE_CITY)}${SUBLINE.tail}` }];
+    return [{ text: `${SUBLINE.many(sorted.length, common("city"))}${SUBLINE.tail}` }];
   }
   return [{ text: SUBLINE.tail }];
 };
@@ -331,6 +337,7 @@ export const piecesText = (pieces: ReadonlyArray<TextPiece>): string =>
 export const heroNotice = (
   feed: HomeInputs["feed"],
   promotions: HomeInputs["promotions"],
+  locale: SiteLocale,
 ): ReadonlyArray<TextPiece> | null => {
   if (feed.isLoading) return null;
   const announcement = feed.error ? undefined : feed.data.notices[0];
@@ -338,7 +345,7 @@ export const heroNotice = (
   if (!isReady(promotions)) return null;
   const promotion = promotions.data[0];
   if (!promotion) return null;
-  const until = promotion.validTo ? formatDate(promotion.validTo).slice(0, 5) : null;
+  const until = promotion.validTo ? formatShortDate(promotion.validTo, locale) || null : null;
   return [
     { text: NOTICE.promotionBefore },
     { text: promotion.title, data: true },
@@ -359,17 +366,17 @@ const readyBranches = (input: HomeInputs): ReadonlyArray<SiteBranch> =>
 const buildHero = (input: HomeInputs, used: Set<string>, booking: string): HeroModel => {
   const subline = input.branches.isLoading
     ? null
-    : heroSubline(input.branches.error ? [] : input.branches.data);
-  const notice = heroNotice(input.feed, input.promotions);
+    : heroSubline(input.branches.error ? [] : input.branches.data, input.common);
+  const notice = heroNotice(input.feed, input.promotions, input.locale);
   const base = { subline, notice, bookingHref: booking };
 
   if (photosSettling(input)) return { variant: "loading", photo: null, ...base };
 
   const banners = input.feed.error ? [] : input.feed.data.banners;
   const candidates: HomePhoto[] = [
-    ...banners.map(bannerPhoto),
+    ...banners.map(bannerPhoto(input.common)),
     ...readyDesigns(input)
-      .map(designPhoto)
+      .map(designPhoto(input.common))
       .filter((photo): photo is HomePhoto => photo !== null),
   ];
   const [photo] = pickDistinct(candidates, (candidate) => candidate.src, used, 1);
@@ -418,11 +425,11 @@ const buildFacts = (input: HomeInputs): FactsModel => {
   const payments = known.length > 0 ? [...new Set(known[0])].filter((payment) => known.every((list) => list.includes(payment))) : [];
   if (payments.length > 0) {
     // Lead with PayPay when accepted: the distinctive one for Fukuoka visitors.
-    const lead = payments.includes("PayPay") ? "PayPay" : payments[0];
-    const rest = payments.filter((payment) => payment !== lead);
+    const lead = payments.includes("PAYPAY") ? "PAYPAY" : payments[0];
+    const rest = payments.filter((payment) => payment !== lead).map((code) => input.common(`payment.${code}`));
     cells.push({
       key: "payments",
-      value: lead,
+      value: input.common(`payment.${lead}`),
       label: rest.length > 0 ? [{ text: `${COPY.facts.payments.labelBefore}${rest.join(COPY.facts.payments.separator)}` }] : [],
     });
   }
@@ -442,7 +449,7 @@ const buildCollection = (input: HomeInputs, used: Set<string>): CollectionModel 
   if (withPhoto.length === 0) return { status: "hidden" };
 
   const photos = pickDistinct(withPhoto, designPhotoUrl, used, COLLECTION_PHOTOS)
-    .map(designPhoto)
+    .map(designPhoto(input.common))
     .filter((photo): photo is HomePhoto => photo !== null);
   if (photos.length === 0) return { status: "hidden" };
 
@@ -491,7 +498,7 @@ const buildPrices = (input: HomeInputs, used: Set<string>): PricesModel => {
       }
     : null;
 
-  return { status: "ready", branch, groupName: group.name, rows, photo };
+  return { status: "ready", branch, groupName: group.name ?? input.common("otherGroup"), rows, photo };
 };
 
 const buildWhy = (input: HomeInputs, used: Set<string>): WhyModel => {
@@ -500,7 +507,7 @@ const buildWhy = (input: HomeInputs, used: Set<string>): WhyModel => {
     photo = undefined;
   } else {
     const [design] = pickDistinct(readyDesigns(input), designPhotoUrl, used, 1);
-    const picked = design ? designPhoto(design) : null;
+    const picked = design ? designPhoto(input.common)(design) : null;
     photo = picked ? { ...picked, href: "/designs", linkLabel: LINKS.allDesigns } : null;
   }
   return { photo, warrantyDays: maxWarranty(input) };

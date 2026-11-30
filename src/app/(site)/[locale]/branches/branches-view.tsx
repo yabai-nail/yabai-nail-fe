@@ -1,7 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { EmptyState, ErrorState, PageHead, SiteWrap, Skeleton } from "@/components/site";
-import { SITE_CITY, useSalon, useSiteBranches, type SiteBranch } from "@/components/site/data";
+import { useSalon, useSiteBranches, type SiteBranch } from "@/components/site/data";
 import { BranchBookingCard } from "./BranchBookingCard";
 
 export const meta = { world: "connected", domain: "branches" } as const;
@@ -13,10 +14,11 @@ function BranchBlock({ branch }: Readonly<{ branch: SiteBranch }>) {
 
 export function BranchesView() {
   const { branches, isLoading, error, retry } = useSiteBranches();
+  const common = useTranslations("site.common");
   return (
     <main id="main">
       <PageHead title="Chi nhánh" lead={isLoading ? <Skeleton shape="line" /> : !error && branches.length > 0 ? (
-        <>{branches.length} chi nhánh tại {SITE_CITY}. Địa chỉ, giờ mở cửa và cách đặt lịch ở từng nơi.</>
+        <>{branches.length} chi nhánh tại {common("city")}. Địa chỉ, giờ mở cửa và cách đặt lịch ở từng nơi.</>
       ) : undefined} />
       <SiteWrap className="pb-12 sm:pb-16">
         {isLoading ? (

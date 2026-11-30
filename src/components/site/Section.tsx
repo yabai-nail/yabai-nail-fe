@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { LoadingText } from "./SiteText";
 import type { Screens } from "./types";
 
 const cx = (...names: ReadonlyArray<string | false | null | undefined>) => names.filter(Boolean).join(" ");
@@ -15,7 +16,7 @@ export function SiteWrap({ className, children }: { className?: string; children
 /**
  * <section class="site-section"> → <SiteWrap>. On home it MUST be a direct
  * child of <main> (the checker frames main > section). While `busy`, it is
- * aria-busy and announces a visually hidden "Đang tải…".
+ * aria-busy and announces a visually hidden common.states.loading.
  */
 export function SiteSection({
   id,
@@ -58,7 +59,7 @@ export function SiteSection({
       <SiteWrap>
         {busy ? (
           <p role="status" className="sr-only">
-            Đang tải…
+            <LoadingText />
           </p>
         ) : null}
         {children}

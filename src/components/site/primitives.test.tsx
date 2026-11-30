@@ -12,17 +12,21 @@ import {
   DataText,
   EmptyState,
   ErrorState,
+  NameList,
   PageHead,
   Photo,
   PriceTag,
   RuledRows,
+  SITE_RICH_TAGS,
   SectionHead,
+  ServiceName,
   SiteButton,
   SiteSection,
   Skeleton,
   TextLink,
   isOptimizableImage,
 } from "./index";
+import { createSiteTranslator } from "@/i18n/site/translator";
 import type { SiteBranch } from "./data/model";
 
 const API = "https://apiyabai.tedo.vn/api/v1";
@@ -348,7 +352,7 @@ describe("site primitives", () => {
       const markup = renderSite(
         <BranchFacts
           branch={HAKATA}
-          salon={{ hours: { open: "09:00", close: "23:00", lastBooking: "22:00" }, amenities: ["Wi-Fi"], payments: [] }}
+          salon={{ hours: { open: "09:00", close: "23:00", lastBooking: "22:00" }, amenities: ["WIFI"], payments: [] }}
           variant="panel"
           showBookingLink
         />,
@@ -379,6 +383,90 @@ describe("site primitives", () => {
       expect(markup.replace(/<[^>]+>/g, "")).toContain("福岡県福岡市博多区博多駅南1-10-18-4F");
       expect(markup).not.toContain("tel:");
       expect(markup).not.toContain("Chỉ đường");
+    });
+  });
+
+  // Site-i18n P-3: the same primitives on a ja page.
+  describe("in Japanese", () => {
+    const ja = (ui: ReactNode) => renderSite(ui, { locale: "ja" });
+    const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+    it("prints prices with a half-width ¥, the wave dash after a from-price, 参考価格 and 通常価格", () => {
+      const plain = ja(<PriceTag price={10_980} />);
+      expect(plain).toContain('<span class="site-price-amount">¥10,980</span>');
+      expect(plain).not.toContain("￥");
+      expect(ja(<PriceTag price={7_980} prefix="from" />)).toBe(
+        '<span class="t-price"><span class="site-price-amount">¥7,980</span><span class="site-price-prefix">〜</span></span>',
+      );
+      expect(ja(<PriceTag price={7_980} prefix="indicative" />)).toContain(
+        '<span class="site-price-prefix">参考価格 </span><span class="site-price-amount">¥7,980</span>',
+      );
+      const sale = ja(<PriceTag price={10_980} sale={{ price: 8_980, endsAt: null }} />);
+      expect(sale).toContain('<span class="sr-only">通常価格 </span>¥10,980');
+      expect(sale).toContain("¥8,980");
+    });
+
+    it("keeps the vi price markup exactly as before", () => {
+      expect(renderSite(<PriceTag price={7_980} prefix="from" />)).toBe(
+        '<span class="t-price"><span class="site-price-prefix">từ </span><span class="site-price-amount">¥7.980</span></span>',
+      );
+    });
+
+    it("says （新しいタブで開きます） on an external link, 読み込み中… while busy and 再読み込み on an error", () => {
+      expect(ja(<TextLink href="https://example.com" external>地図</TextLink>)).toContain(
+        '<span class="sr-only"> （新しいタブで開きます）</span>',
+      );
+      expect(ja(<SiteSection busy><p>x</p></SiteSection>)).toContain('<p role="status" class="sr-only">読み込み中…</p>');
+      expect(ja(<ErrorState title="料金表を読み込めませんでした。" onRetry={vi.fn()} />)).toContain(">再読み込み</button>"); // ui-check: allow asserted markup
+    });
+
+    it("tags Vietnamese data lang=vi and leaves Japanese data untagged", () => {
+      expect(ja(<DataText text="Giảm 10%" />)).toBe('<span lang="vi">Giảm 10%</span>');
+      expect(ja(<DataText text="博多店" />)).toBe("<span>博多店</span>");
+      expect(ja(<ServiceName name="Sơn gel" textClassName="x" />)).toBe('<span class="x">Sơn gel</span>');
+      const row = ja(<RuledRows rows={[{ key: "r", title: "Sơn gel", meta: "60分" }]} />);
+      expect(row).toContain('<span class="site-row-title" lang="vi">');
+    });
+
+    it("draws the branch facts in Japanese with the salon's own data", () => {
+      const markup = ja(
+        <BranchFacts
+          branch={HAKATA}
+          salon={{ hours: { open: "09:00", close: "23:00", lastBooking: "22:00" }, amenities: [], payments: [] }}
+          variant="panel"
+          showBookingLink
+        />,
+      );
+      expect(markup).toContain('<p class="t-body">営業時間 <span class="site-nowrap">09:00〜23:00</span></p>');
+      expect(markup).toContain('<p class="t-body">最終受付 <span class="site-nowrap">22:00</span></p>');
+      expect(markup).toContain('aria-label="050-6872-5942に電話をかける"');
+      expect(markup).toContain('aria-label="博多店で予約する"');
+      expect(markup).toContain(">この店舗で予約する<");
+      expect(markup).toContain('aria-label="博多店の地図を見る（新しいタブで開きます）"');
+      expect(markup).toContain(">地図を見る<");
+      expect(markup).toContain('href="/ja/booking/services?branchId=bee49259"');
+      expect(markup).toContain('<h3 class="t-name site-facts-name"><span>博多店</span></h3>');
+      expect(markup.replace(/<[^>]+>/g, "")).not.toMatch(VIETNAMESE);
+    });
+
+    it("joins names the locale's way, each keeping its own lang", () => {
+      expect(renderSite(<NameList names={["博多店", "天神店"]} />)).toBe('<span lang="ja">博多店</span> và <span lang="ja">天神店</span>');
+      expect(ja(<NameList names={["博多店", "天神店", "Quận 1"]} />)).toBe("<span>博多店</span>、<span>天神店</span>、<span lang=\"vi\">Quận 1</span>");
+      expect(ja(<NameList names={[]} />)).toBe("");
+    });
+
+    it("renders the ph, name and strong rich tags", () => {
+      const t = createSiteTranslator("ja", "site.common");
+      expect(t.has("city")).toBe(true);
+      const ui = (
+        <p>
+          {SITE_RICH_TAGS.ph("福岡の")}
+          {SITE_RICH_TAGS.name("Quận 1")}
+          {SITE_RICH_TAGS.strong("YABAI")}
+        </p>
+      );
+      expect(ja(ui)).toBe('<p><span class="site-ph">福岡の</span><span lang="vi">Quận 1</span><strong>YABAI</strong></p>');
+      expect(renderSite(<p>{SITE_RICH_TAGS.name("博多店")}</p>)).toBe('<p><span lang="ja">博多店</span></p>');
     });
   });
 });

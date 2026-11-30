@@ -12,13 +12,9 @@
     "indicative": "<prefix>Giá tham khảo </prefix><amount>{price}</amount>",
     "original": "giá gốc"
   },
-  "units": {
-    "minutes": "{minutes} phút",
-    "hoursRange": "{open}–{close}"
-  },
   "facts": {
     "hours": "Giờ mở cửa <time>{range}</time>",
-    "lastBooking": "Nhận lịch hẹn cuối lúc <time>{time}</time>",
+    "lastBooking": "Nhận lịch hẹn cuối lúc <time>{value}</time>",
     "call": "Gọi {phone}",
     "bookHere": "Đặt lịch ở chi nhánh này",
     "bookHereLabel": "Đặt lịch ở chi nhánh {branch}",

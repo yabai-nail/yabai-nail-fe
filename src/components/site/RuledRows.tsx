@@ -1,6 +1,9 @@
+"use client";
+
 import { Link } from "@/i18n/site/navigation";
 import type { ReactNode } from "react";
-import { textLang } from "./data/model";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
+import { dataLang } from "./data/model";
 import { ServiceName } from "./ServiceName";
 import type { Href } from "./types";
 
@@ -21,11 +24,12 @@ export type RuledRow = {
 
 /** The price list: rows closed by a 1 px --site-rule, none above the first; 64 px or more each. */
 export function RuledRows({ rows, className }: { rows: ReadonlyArray<RuledRow>; className?: string }) {
+  const locale = useSiteLocale();
   return (
     <ul className={["site-rows", className].filter(Boolean).join(" ")}>
       {rows.map((row) => {
         const title = (
-          <span className="site-row-title" lang={textLang(row.title)}>
+          <span className="site-row-title" lang={dataLang(row.title, locale)}>
             <ServiceName name={row.title} textClassName="site-row-title-text" />
           </span>
         );

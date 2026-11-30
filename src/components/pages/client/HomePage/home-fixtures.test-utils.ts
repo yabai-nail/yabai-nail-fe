@@ -14,7 +14,12 @@ import type {
   SiteService,
 } from "@/components/site/data";
 
+import { createSiteTranslator } from "@/i18n/site/translator";
+
 import type { HomeInputs, HomeSource } from "./home-model";
+
+/** The site.common translator the home page passes to buildHomeModel. */
+export const common = createSiteTranslator("vi", "site.common");
 
 export const MEDIA = "https://api.example.test/api/v1/media";
 export const TAIL =
@@ -38,23 +43,24 @@ export const branch = (id: string, name: string, imageUrl: string | null = null)
 export const HAKATA = branch("bee49259", "博多店");
 export const TENJIN = branch("a4079696", "天神店");
 
-const PAYMENTS = ["Tiền mặt", "PayPay", "Visa", "Mastercard"];
+const PAYMENTS: SiteSalon["payments"] = ["CASH", "PAYPAY", "VISA", "MASTERCARD"];
 
 export const salon: SiteSalon = {
   hours: { open: "09:00", close: "23:00", lastBooking: "22:00" },
-  amenities: ["Wi-Fi"],
+  amenities: ["WIFI"],
   payments: PAYMENTS,
 };
 
 export const tenjinSalon: SiteSalon = {
   hours: { open: "10:00", close: "20:00", lastBooking: "19:00" },
-  amenities: ["Wi-Fi"],
+  amenities: ["WIFI"],
   payments: PAYMENTS,
 };
 
 export const design = (n: number, price: number | null = 7980 + n * 100): SiteDesign => ({
   id: `design-${n}`,
-  displayName: `Mẫu ${n}`,
+  title: null,
+  number: String(n),
   imageUrl: `${MEDIA}/design-${n}/public-content`,
   images: [`${MEDIA}/design-${n}/public-content`],
   price,
@@ -139,5 +145,7 @@ export const today = (overrides: Partial<HomeInputs> = {}): HomeInputs => ({
   ]),
   reviews: ready([]),
   promotions: ready([]),
+  locale: "vi",
+  common,
   ...overrides,
 });
