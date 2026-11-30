@@ -1,0 +1,316 @@
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  BranchFacts,
+  BranchSwitcher,
+  ButtonLink,
+  DataText,
+  EmptyState,
+  ErrorState,
+  PageHead,
+  Photo,
+  PriceTag,
+  RuledRows,
+  SectionHead,
+  SiteButton,
+  SiteSection,
+  Skeleton,
+  TextLink,
+  isOptimizableImage,
+} from "./index";
+import type { SiteBranch } from "./data/model";
+
+const API = "https://apiyabai.tedo.vn/api/v1";
+
+const HAKATA: SiteBranch = {
+  id: "bee49259",
+  name: "博多店",
+  address: "福岡県福岡市博多区博多駅南1-10-18-4F",
+  timezone: "Asia/Tokyo",
+  phone: "050-6872-5942",
+  accessNote: "博多駅から徒歩3分",
+  imageUrl: null,
+};
+
+/** Walks a rendered element tree (function components expanded) and collects matches. */
+function collect(node: ReactNode, match: (element: ReactElement<Record<string, unknown>>) => boolean) {
+  const found: ReactElement<Record<string, unknown>>[] = [];
+  const visit = (current: ReactNode) => {
+    if (Array.isArray(current)) return current.forEach(visit);
+    if (!isValidElement<Record<string, unknown>>(current)) return;
+    if (match(current)) found.push(current);
+    if (typeof current.type === "function") {
+      visit((current.type as (props: unknown) => ReactNode)(current.props));
+    }
+    visit(current.props.children as ReactNode);
+  };
+  visit(node);
+  return found;
+}
+
+describe("site primitives", () => {
+  describe("DataText", () => {
+    it("sets lang=ja on Japanese data only", () => {
+      expect(renderToStaticMarkup(<DataText text="博多店" />)).toBe('<span lang="ja">博多店</span>');
+      expect(renderToStaticMarkup(<DataText text="Mẫu 29" as="p" className="t-name" />)).toBe(
+        '<p class="t-name">Mẫu 29</p>',
+      );
+    });
+  });
+
+  describe("PriceTag", () => {
+    it("shows yen in the Vietnamese format", () => {
+      const markup = renderToStaticMarkup(<PriceTag price={10_980} />);
+      expect(markup).toContain("¥10.980");
+      expect(markup).not.toContain("giá gốc");
+    });
+
+    it("puts a sale price first, the original struck through, with a hidden giá gốc", () => {
+      const markup = renderToStaticMarkup(<PriceTag price={10_980} sale={{ price: 8_980, endsAt: null }} />);
+      expect(markup.indexOf("¥8.980")).toBeLessThan(markup.indexOf("¥10.980"));
+      expect(markup).toMatch(/<s class="site-price-was"><span class="sr-only">giá gốc <\/span>¥10\.980<\/s>/);
+    });
+
+    it("prints the prefixes and the large size", () => {
+      expect(renderToStaticMarkup(<PriceTag price={7_980} prefix="from" />)).toContain("từ </span>");
+      const large = renderToStaticMarkup(<PriceTag price={7_980} prefix="indicative" size="lg" />);
+      expect(large).toContain("Giá tham khảo </span>");
+      expect(large).toContain('data-size="lg"');
+    });
+  });
+
+  describe("isOptimizableImage", () => {
+    it("is true only for the API's own media route", () => {
+      expect(isOptimizableImage(`${API}/media/x/public-content`, API)).toBe(true);
+      expect(isOptimizableImage(`${API}/media/x/public-content`, `${API}/`)).toBe(true);
+      expect(isOptimizableImage(`${API}/media/x/public-content?sig=1`, API)).toBe(false);
+      expect(isOptimizableImage(`${API}/branches`, API)).toBe(false);
+      expect(isOptimizableImage("https://cdn.example.test/api/v1/media/x", API)).toBe(false);
+    });
+
+    it("is false for a relative legacy URL and for a local API", () => {
+      expect(isOptimizableImage("/legacy.webp", API)).toBe(false);
+      expect(isOptimizableImage("http://localhost:4000/api/v1/media/x/public-content", "http://localhost:4000/api/v1")).toBe(
+        false,
+      );
+      expect(isOptimizableImage("http://192.168.1.20/api/v1/media/x", "http://192.168.1.20/api/v1")).toBe(false);
+    });
+  });
+
+  describe("Photo", () => {
+    it("optimises an API photo at the slot sizes, lazily, in a ratio frame", () => {
+      vi.stubEnv("NEXT_PUBLIC_API_URL", API);
+      const markup = renderToStaticMarkup(
+        <Photo src={`${API}/media/x/public-content`} alt="Mẫu nail Mẫu 29" ratio="3/4" sizes="(min-width:1024px) 282px, 50vw" />,
+      );
+      vi.unstubAllEnvs();
+      expect(markup).toContain("/_next/image?url=");
+      expect(markup).toContain('data-ratio="3/4"');
+      expect(markup).toContain('alt="Mẫu nail Mẫu 29"');
+      expect(markup).toContain('sizes="(min-width:1024px) 282px, 50vw"');
+      expect(markup).toContain('loading="lazy"');
+      expect(markup).not.toContain("<a");
+    });
+
+    it("renders a legacy relative photo unoptimised", () => {
+      const markup = renderToStaticMarkup(<Photo src="/legacy.webp" alt="Mẫu nail Legacy" ratio="1/1" sizes="96px" />);
+      expect(markup).toContain('src="/legacy.webp"');
+      expect(markup).not.toContain("/_next/image");
+    });
+
+    it("links a photograph with a label and marks a first-screen frame eager", () => {
+      const markup = renderToStaticMarkup(
+        <Photo src="/legacy.webp" alt="Mẫu nail Mẫu 29" ratio="3/4" sizes="25vw" href="/designs/d1" linkLabel="Xem mẫu 29" eager frame="parent" />,
+      );
+      expect(markup).toContain('href="/designs/d1"');
+      expect(markup).toContain('aria-label="Xem mẫu 29"');
+      expect(markup).toContain('fetchPriority="high"');
+      expect(markup).not.toContain('loading="lazy"');
+      expect(markup).toContain('data-frame="parent"');
+    });
+  });
+
+  describe("BranchSwitcher", () => {
+    const hrefFor = (id: string) => `/services?branchId=${id}`;
+
+    it("renders nothing for one branch or none", () => {
+      expect(BranchSwitcher({ branches: [HAKATA], currentId: HAKATA.id, hrefFor, label: "Chi nhánh" })).toBeNull();
+      expect(BranchSwitcher({ branches: [], currentId: null, hrefFor, label: "Chi nhánh" })).toBeNull();
+    });
+
+    it("links every branch and marks the current one", () => {
+      const markup = renderToStaticMarkup(
+        <BranchSwitcher
+          branches={[HAKATA, { id: "a407", name: "天神店" }]}
+          currentId="a407"
+          hrefFor={hrefFor}
+          label="Chi nhánh"
+        />,
+      );
+      expect(markup).toContain('role="group"');
+      expect(markup).toContain('aria-label="Chi nhánh"');
+      expect(markup).toContain('href="/services?branchId=bee49259"');
+      expect(markup).toContain('<a aria-current="true" class="site-chip" href="/services?branchId=a407">');
+      expect(markup.match(/aria-current/g)).toHaveLength(1);
+      expect(markup).toContain('<span lang="ja">天神店</span>');
+    });
+  });
+
+  describe("ErrorState", () => {
+    it("renders a secondary Thử lại button wired to onRetry", () => {
+      const onRetry = vi.fn();
+      const tree = ErrorState({ title: "Không tải được bảng giá.", onRetry });
+      const [button] = collect(tree, (element) => element.type === SiteButton);
+      expect(button.props.onClick).toBe(onRetry);
+      expect(button.props.variant).toBe("secondary");
+
+      const markup = renderToStaticMarkup(tree);
+      expect(markup).toContain('role="status"');
+      expect(markup).toContain('<button type="button" class="site-btn site-btn--secondary">Thử lại</button>'); // ui-check: allow asserted markup; the onClick is checked above
+      expect(markup).toContain("Không tải được bảng giá.");
+    });
+  });
+
+  describe("states", () => {
+    it("renders static, hidden skeletons", () => {
+      expect(renderToStaticMarkup(<Skeleton shape="photo" ratio="4/3" />)).toBe(
+        '<span aria-hidden="true" data-ratio="4/3" class="site-skel site-skel--photo"></span>',
+      );
+      const lines = renderToStaticMarkup(<Skeleton shape="lines" lines={3} className="t-body" />);
+      expect(lines.match(/site-skel--line/g)).toHaveLength(3);
+      expect(lines).toContain('aria-hidden="true"');
+    });
+
+    it("renders an empty state with at most one link", () => {
+      const markup = renderToStaticMarkup(
+        <EmptyState
+          title="Chi nhánh này chưa công bố bảng giá trực tuyến."
+          action={{ href: "/branches", label: "Xem chi nhánh khác" }}
+        />,
+      );
+      expect(markup).toContain('<p class="t-name">Chi nhánh này chưa công bố bảng giá trực tuyến.</p>');
+      expect(markup.match(/<a /g)).toHaveLength(1);
+      expect(markup).toContain('href="/branches"');
+    });
+  });
+
+  describe("layout", () => {
+    it("sets the home screens, the alt tone and the busy status on a section", () => {
+      const markup = renderToStaticMarkup(
+        <SiteSection id="prices" labelledBy="prices-title" tone="alt" h={1} hm={2} busy>
+          <p>x</p>
+        </SiteSection>,
+      );
+      expect(markup).toContain('<section id="prices" aria-labelledby="prices-title" aria-busy="true" data-tone="alt"');
+      expect(markup).toContain("--h:1;--ht:1;--hm:2");
+      expect(markup).toContain('<div class="site-wrap"><p role="status" class="sr-only">Đang tải…</p><p>x</p></div>');
+    });
+
+    it("renders a head with its heading id, lead and arrow link", () => {
+      const markup = renderToStaticMarkup(
+        <SectionHead id="visit-title" title="Chi nhánh và giờ mở cửa" lead="Địa chỉ." action={{ href: "/branches", label: "Xem tất cả chi nhánh" }} />,
+      );
+      expect(markup).toContain('<h2 id="visit-title" class="t-h2">Chi nhánh và giờ mở cửa</h2>');
+      expect(markup).toContain('href="/branches"');
+      expect(markup).toContain("site-link-arrow");
+    });
+
+    it("renders one h1 in a page head", () => {
+      const markup = renderToStaticMarkup(<PageHead title="Mẫu nail" lead="30 mẫu." eyebrow="Bước 1 trên 2" />);
+      expect(markup.match(/<h1/g)).toHaveLength(1);
+      expect(markup).toContain('<p class="t-label site-pagehead-eyebrow">Bước 1 trên 2</p>');
+    });
+  });
+
+  describe("links and buttons", () => {
+    it("opens an external link in a new tab and says so", () => {
+      const markup = renderToStaticMarkup(
+        <TextLink href="https://www.google.com/maps/search/?api=1&query=x" external>
+          Chỉ đường
+        </TextLink>,
+      );
+      expect(markup).toContain('target="_blank"');
+      expect(markup).toContain('rel="noopener noreferrer"');
+      expect(markup).toContain("(mở trong thẻ mới)");
+    });
+
+    it("renders a tel: link as a plain anchor", () => {
+      expect(renderToStaticMarkup(<TextLink href="tel:05068725942">050-6872-5942</TextLink>)).toContain(
+        'href="tel:05068725942"',
+      );
+    });
+
+    it("renders the primary and secondary button looks", () => {
+      expect(renderToStaticMarkup(<ButtonLink href="/booking/services" block>Đặt lịch</ButtonLink>)).toContain(
+        'class="site-btn site-btn--primary site-btn--block"',
+      );
+      expect(renderToStaticMarkup(<SiteButton type="submit" variant="secondary">Gửi</SiteButton>)).toContain(
+        '<button type="submit" class="site-btn site-btn--secondary">',
+      );
+    });
+  });
+
+  describe("RuledRows", () => {
+    it("tags Japanese titles and links the whole row by its title", () => {
+      const markup = renderToStaticMarkup(
+        <RuledRows
+          rows={[
+            {
+              key: "s1",
+              title: "💝【人気No.1】長さ出し10本",
+              href: "/booking?branchId=b&serviceId=s1",
+              ariaLabel: "Đặt lịch 💝【人気No.1】長さ出し10本",
+              meta: "160 phút",
+              aside: <PriceTag price={7_980} />,
+            },
+          ]}
+        />,
+      );
+      expect(markup).toContain('lang="ja"');
+      expect(markup).toContain('class="site-row-link"');
+      expect(markup).toContain('href="/booking?branchId=b&amp;serviceId=s1"');
+      expect(markup).toContain("¥7.980");
+    });
+  });
+
+  describe("BranchFacts", () => {
+    it("shows the panel facts with links and the hours once loaded", () => {
+      const markup = renderToStaticMarkup(
+        <BranchFacts
+          branch={HAKATA}
+          salon={{ hours: { open: "09:00", close: "23:00", lastBooking: "22:00" }, amenities: ["Wi-Fi"], payments: [] }}
+          variant="panel"
+          showBookingLink
+        />,
+      );
+      expect(markup).toContain('<h3 class="t-name site-facts-name"><span lang="ja">博多店</span></h3>');
+      expect(markup).toContain("Giờ mở cửa");
+      expect(markup).toContain("09:00–23:00");
+      expect(markup).toContain("Nhận lịch hẹn cuối lúc");
+      expect(markup).toContain('href="tel:05068725942"');
+      expect(markup).toContain("https://www.google.com/maps/search/?api=1&amp;query=");
+      expect(markup).toContain('href="/booking/services?branchId=bee49259"');
+      expect(markup).toContain("Chỉ đường");
+      expect(markup).not.toMatch(/undefined|null|NaN/);
+    });
+
+    it("shows a skeleton while the hours load and omits them when unavailable", () => {
+      expect(renderToStaticMarkup(<BranchFacts branch={HAKATA} salon={undefined} variant="panel" />)).toContain(
+        "site-skel--line",
+      );
+      const unavailable = renderToStaticMarkup(<BranchFacts branch={HAKATA} salon={null} variant="panel" />);
+      expect(unavailable).not.toContain("Giờ mở cửa");
+      expect(unavailable).not.toContain("site-skel");
+    });
+
+    it("keeps the compact variant to name, address and phone", () => {
+      const markup = renderToStaticMarkup(<BranchFacts branch={{ ...HAKATA, phone: null }} variant="compact" />);
+      expect(markup).toContain("博多店");
+      expect(markup).toContain("福岡県福岡市博多区博多駅南1-10-18-4F");
+      expect(markup).not.toContain("tel:");
+      expect(markup).not.toContain("Chỉ đường");
+    });
+  });
+});
