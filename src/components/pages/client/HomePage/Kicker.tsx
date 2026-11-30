@@ -1,16 +1,17 @@
-import { JP_SERIF } from "./home-copy";
-
 /**
- * The Japanese section marker set above a Vietnamese heading: a short hairline,
- * then the word in a system Mincho (no font file is loaded). It sits inside the
- * heading so the h2 stays the section's first element.
+ * The Japanese section marker set above a Vietnamese heading (critique item
+ * 12): a 32 px hairline, then the word in the site's Noto Serif JP
+ * (`t-jp-serif`, weight 500, upright; critique item 2) at 15/22, set
+ * open (Japanese is spaced, a CJK-only exception to the no-tracking rule), in
+ * ink at 70 %. It sits inside the heading so the h2 stays the section's first
+ * element.
  */
 export const Kicker = ({ text, className = "" }: { text: string; className?: string }) => (
   <span
     lang="ja"
-    className={`${JP_SERIF} mb-3 flex items-center gap-3 text-[14px] leading-5 font-normal text-muted not-italic ${className}`}
+    className={`t-jp-serif mb-3 flex items-center gap-3 text-[15px] leading-[22px] text-[color-mix(in_srgb,var(--foreground)_70%,transparent)] [letter-spacing:0.12em] ${className}`}
   >
-    <span aria-hidden="true" className="h-px w-6 shrink-0 bg-current" />
+    <span aria-hidden="true" className="h-px w-8 shrink-0 bg-current" />
     {text}
   </span>
 );
