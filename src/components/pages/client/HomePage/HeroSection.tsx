@@ -76,7 +76,8 @@ export const HeroSection = ({ hero }: { hero: HeroModel }) => {
       {statement ? null : <Strip frames={hero.variant === "strip" ? hero.frames : null} />}
 
       <div className={`site-grid ${statement ? "" : "mt-6 sm:mt-8 lg:mt-10"}`}>
-        <div className="col-span-12 lg:col-span-6">
+        {/* lg:pt-2 lines the h1's first line up with the lead's (their line boxes differ). */}
+        <div className="col-span-12 lg:col-span-6 lg:pt-2">
           {hero.notice ? (
             <p className="t-small mb-4">
               <TextPieces pieces={hero.notice} />
@@ -92,7 +93,7 @@ export const HeroSection = ({ hero }: { hero: HeroModel }) => {
 
         <div className="col-span-12 mt-4 lg:col-span-6 lg:mt-0">
           {hero.subline ? (
-            <p className="t-lead measure">
+            <p className="t-lead measure text-pretty">
               <TextPieces pieces={hero.subline} />
             </p>
           ) : (

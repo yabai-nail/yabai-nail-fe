@@ -28,9 +28,9 @@ const LAYOUTS: Record<1 | 2 | 3, ReadonlyArray<Slot>> = {
       className: "col-span-12 sm:col-span-7 sm:row-span-2 lg:col-span-5 lg:row-span-1",
       // The frame gives way on short screens so the section stays one screen:
       // on a phone (hm 1, with the action bar) the head, the 2-up row and the
-      // paddings take ~480 px; from 1024 the head and paddings take ~290 px.
+      // paddings take ~500 px; from 1024 the head and paddings take ~290 px.
       frameClass:
-        "relative aspect-[4/5] w-full overflow-hidden max-sm:max-h-[calc(100lvh-var(--site-bar)-480px)] lg:max-h-[calc(100svh-290px)]",
+        "relative aspect-[4/5] w-full overflow-hidden max-sm:max-h-[calc(100lvh-var(--site-bar)-500px)] lg:max-h-[calc(100svh-290px)]",
     },
     {
       ratio: "1/1",
