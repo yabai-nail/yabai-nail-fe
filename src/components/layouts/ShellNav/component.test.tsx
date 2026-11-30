@@ -121,6 +121,8 @@ describe("customer header", () => {
 
 describe("customer header in Japanese", () => {
   const VI_DIACRITICS = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
+  // The switcher's "Tiếng Việt" is the one Vietnamese word a ja page shows, tagged lang="vi".
+  const withoutViLabels = (markup: string) => markup.replace(/<span lang="vi"[^>]*>[^<]*<\/span>/g, "");
   // The props the connected tier resolves, from the same catalogue keys.
   const t = createSiteTranslator("ja", "site.shell");
   const ja: ShellNavData = {
@@ -158,8 +160,29 @@ describe("customer header in Japanese", () => {
     expect(markup).toContain('href="/ja/booking/services">予約する</a>');
     expect(markup).toContain('aria-label="ナビゲーションを開く"');
     expect(markup).toContain(">ログイン<");
-    expect(markup).not.toMatch(VI_DIACRITICS);
-    expect(markup).not.toMatch(/href="\/(?!ja|#)/);
+    expect(withoutViLabels(markup)).not.toMatch(VI_DIACRITICS);
+    expect(markup).not.toMatch(/href="\/(?!ja|vi|#)/);
+  });
+
+  it("puts the header switcher first in the actions, before the theme toggle, named in Vietnamese", () => {
+    const markup = renderJa();
+    expect(markup).toContain(
+      '<div class="site-header-actions"><a hrefLang="vi" class="site-navword site-lang site-lang--header" href="/vi">' +
+        '<span class="sr-only">言語： </span><span lang="vi" class="site-navword-text">Tiếng Việt</span></a><button type="button" aria-label="ダークモードに切り替える"',
+    );
+    expect(markup.match(/hrefLang=/g)).toHaveLength(1);
+  });
+
+  it("adds a phone-menu switcher row after the account row and before the theme row", () => {
+    const markup = renderJa({ isMenuOpen: true, menuLabel: t("menu.close") });
+    const menu = markup.slice(markup.indexOf('id="site-menu"'));
+    const account = menu.indexOf(">ログイン");
+    const lang = menu.indexOf('class="site-menu-row site-menu-action site-lang"');
+    const theme = menu.indexOf("ダークモードに切り替える");
+    expect(account).toBeGreaterThan(-1);
+    expect(lang).toBeGreaterThan(account);
+    expect(theme).toBeGreaterThan(lang);
+    expect(menu).toContain('hrefLang="vi" class="site-menu-row site-menu-action site-lang" href="/vi">');
   });
 
   it("labels the open phone menu as navigation, not as the service menu", () => {
@@ -169,7 +192,7 @@ describe("customer header in Japanese", () => {
     expect(markup).toContain('aria-label="モバイル用ナビゲーション"');
     expect(markup).toContain("ダークモードに切り替える");
     expect(markup).not.toContain("メニューを開く");
-    expect(markup).not.toMatch(VI_DIACRITICS);
+    expect(withoutViLabels(markup)).not.toMatch(VI_DIACRITICS);
   });
 
   it("shows ログアウト when signed in", () => {
@@ -185,7 +208,7 @@ describe("customer header in Japanese", () => {
 });
 
 describe("phone action bar", () => {
-  it("is one full-width Đặt lịch", () => {
+  it("is one full-width Đặt lịch, with no language switcher", () => {
     expect(renderSite(<_ActionBar label="Đặt lịch nhanh" bookingLabel="Đặt lịch" />)).toBe(
       '<nav aria-label="Đặt lịch nhanh" class="site-actionbar"><a class="site-btn site-btn--primary site-btn--block" href="/vi/booking/services">Đặt lịch</a></nav>',
     );

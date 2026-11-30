@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/site/navigation";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { BranchFacts, ButtonLink, Skeleton, SiteWrap } from "@/components/site";
+import { BranchFacts, ButtonLink, LanguageSwitcher, Skeleton, SiteWrap } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
 
 export type ShellFooterLink = {
@@ -109,6 +109,8 @@ export const _ShellFooter = ({ props }: ShellFooterProps) => {
             <nav aria-label={props.infoLabel} className="site-dir-info">
               <p className="t-label site-dir-label">{props.infoLabel}</p>
               <FooterLinks links={props.info} />
+              {/* Both languages, after the legal links, at every width. */}
+              <LanguageSwitcher variant="footer" />
             </nav>
 
             <p className="t-small site-legal">{props.copyright}</p>

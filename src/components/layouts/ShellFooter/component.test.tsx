@@ -129,7 +129,20 @@ describe("customer footer", () => {
     for (const href of ["/ja/services", "/ja/designs", "/ja/branches", "/ja/booking/services", "/ja/privacy", "/ja/account-deletion"]) {
       expect(markup).toContain(`href="${href}"`);
     }
-    expect(markup).not.toMatch(/[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i);
+    // The switcher's "Tiếng Việt" is the one Vietnamese word a ja page shows, tagged lang="vi".
+    expect(markup.replace(/<span lang="vi"[^>]*>[^<]*<\/span>/g, "")).not.toMatch(
+      /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i,
+    );
+  });
+
+  it("lists both languages after the legal links, the current one marked", () => {
+    const markup = render();
+    const info = markup.slice(markup.indexOf('class="site-dir-info"'));
+    expect(info.indexOf('class="site-lang-list t-small"')).toBeGreaterThan(info.indexOf('href="/vi/account-deletion"'));
+    expect(info).toContain(
+      '<a hrefLang="ja" class="site-navword site-lang" href="/ja"><span class="sr-only">Ngôn ngữ: </span><span lang="ja" class="site-navword-text">日本語</span></a>',
+    );
+    expect(info).toContain('<a hrefLang="vi" aria-current="true" class="site-navword site-lang" href="/vi">');
   });
 
   it("carries none of the old invented facts", () => {

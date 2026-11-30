@@ -4,7 +4,7 @@ import { ArrowRightStartOnRectangleIcon, MoonIcon, SunIcon, UserIcon, XMarkIcon 
 import { Link } from "@/i18n/site/navigation";
 import { useEffect, useRef, type RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { BranchFacts } from "@/components/site";
+import { BranchFacts, LanguageSwitcher } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
 import type { ShellNavAccount, ShellNavActions, ShellNavCopy, ShellNavRoute } from "./component";
 
@@ -178,6 +178,10 @@ export function MobileMenu({
               </button>
             </li>
           ) : null}
+
+          <li>
+            <LanguageSwitcher variant="menu" onNavigate={closeMenu} />
+          </li>
 
           <li>
             <button type="button" onClick={on.toggleTheme} className="site-menu-row site-menu-action">

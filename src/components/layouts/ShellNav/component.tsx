@@ -7,7 +7,7 @@ import {
 import { Link } from "@/i18n/site/navigation";
 import type { RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { ButtonLink } from "@/components/site";
+import { ButtonLink, LanguageSwitcher } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
 import { MobileMenu } from "./MobileMenu";
 
@@ -119,6 +119,9 @@ export const _ShellNav = ({ props, on, menuButtonRef }: ShellNavProps) => {
           </Link>
 
           <div className="site-header-actions">
+            {/* From 640 px (site-lang--header): before the theme toggle on desktop, beside the booking button below it. */}
+            <LanguageSwitcher variant="header" />
+
             <button
               type="button"
               onClick={on.toggleTheme}
