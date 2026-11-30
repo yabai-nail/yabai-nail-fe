@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl";
 
 import { DataText } from "@/components/site";
 import { pickLocalized } from "@/components/site/data";
+import { formatPrice } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
-import { formatMoney } from "@/lib/admin-format";
 import type { BranchServiceAddonGroup } from "@/service";
 
 import { minimumSelections } from "./public-booking-addons";
@@ -82,7 +82,7 @@ export function PublicServiceAddonPicker({
                       ) : null}
                     </span>
                     <span className="t-small ml-auto shrink-0 whitespace-nowrap text-muted">
-                      {t("priceDuration", { price: formatMoney(option.price), minutes: option.durationMinutes })}
+                      {t("priceDuration", { price: formatPrice(option.price, locale), minutes: option.durationMinutes })}
                     </span>
                   </button>
                 );

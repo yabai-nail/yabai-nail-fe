@@ -41,7 +41,7 @@ describe("PublicServiceAddonPicker in ja", () => {
     expect(markup).toContain("ツヤ");
     expect(markup).toContain("1〜2つ選択");
     expect(markup).toContain("1つ選択");
-    expect(markup).toContain("20分");
+    expect(markup).toContain("¥1,500 · 20分");
     expect(markup).toContain("現在ご利用いただけません");
     expect(markup).toContain("1つ以上お選びください。");
     // An option without a Japanese name keeps its data name, marked as Vietnamese.

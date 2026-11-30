@@ -89,6 +89,16 @@ describe("booking step 2", () => {
     expect(markup).toContain("Ngày hẹn");
     expect(markup).toContain('placeholder="Họ và tên của bạn"');
     expect(markup).toContain("Xác nhận đặt lịch");
+    expect(markup).toContain("¥6.980");
+    expect(markup).toContain("60 phút");
+  });
+
+  it("shows slots in salon time and prices per locale (E-1)", () => {
+    // 05:00 UTC is 14:00 in Asia/Tokyo, whatever the test machine's zone.
+    for (const locale of ["vi", "ja"] as const) {
+      expect(renderSite(<BookingConfirmRoute />, { locale })).toMatch(/<button[^>]*>14:00<\/button>/);
+    }
+    expect(renderSite(<BookingConfirmRoute />, { locale: "ja" })).toContain("¥6,980");
   });
 
   it("speaks Japanese in ja, with no Vietnamese outside data", () => {

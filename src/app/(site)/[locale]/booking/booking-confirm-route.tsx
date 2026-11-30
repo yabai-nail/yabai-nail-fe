@@ -15,8 +15,8 @@ import {
 
 import { ButtonLink, DataText, EmptyState, PageHead, SiteButton, SiteSection, SiteWrap } from "@/components/site";
 import { pickLocalized } from "@/components/site/data";
+import { formatDateTime, formatPrice, formatTime } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
-import { formatMoney } from "@/lib/admin-format";
 
 import { bookingCalendarDate } from "./booking-date";
 import { PublicServiceAddonPicker } from "./PublicServiceAddonPicker";
@@ -112,14 +112,7 @@ const BookingConfirmRoute = () => {
   }
 
   if (confirmation) {
-    const when = new Date(confirmation.startsAt).toLocaleString("vi-VN", {
-      weekday: "long",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const when = formatDateTime(confirmation.startsAt, locale);
     return (
       <main id="main" className="flex-1">
         <PageHead
@@ -210,7 +203,7 @@ const BookingConfirmRoute = () => {
             {service ? (
               <div className="ml-auto shrink-0 text-right">
                 <p className="t-price whitespace-nowrap">
-                  {formatMoney(service.price + addonSelection.addedPrice)}
+                  {formatPrice(service.price + addonSelection.addedPrice, locale)}
                 </p>
                 <p className="t-small whitespace-nowrap text-muted">
                   {t("stepTwo.duration", { minutes: service.durationMinutes + addonSelection.addedMinutes })}
@@ -303,11 +296,7 @@ const BookingConfirmRoute = () => {
             ) : (
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 {slots.map((slot) => {
-                  const label = new Date(slot.startsAt).toLocaleTimeString("en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  });
+                  const label = formatTime(slot.startsAt);
                   const disabled = slot.status !== "AVAILABLE";
                   const selected = selectedSlot === slot.startsAt;
                   return (
