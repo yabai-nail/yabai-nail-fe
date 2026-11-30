@@ -12,16 +12,21 @@ import type {
   SiteNotice,
   SitePromotion,
   SiteReview,
+  SiteSale,
   SiteSalon,
   SiteService,
 } from "@/components/site/data";
 
+import { homeCopy } from "./home-copy";
+
 /**
- * The home page view model (design.md section 7.2).
+ * The home page view model: the premium landing (owner direction, F-2.4).
  *
  * `buildHomeModel` is pure: it takes the adapter results and decides everything
- * the sections draw, including which photograph goes where. Photos are picked
- * in one pass, hero → visit → prices → gallery, so no URL appears twice.
+ * the sections draw, including which photograph goes where and every number
+ * the page states. Photos are picked in one pass, in page order (hero →
+ * collection → why → steps → prices → visit → FAQ), so no URL appears twice.
+ * Every figure comes from the data; nothing is invented.
  */
 
 /** One adapter result, reduced to what the model needs. */
@@ -40,7 +45,7 @@ export type HomeInputs = {
     readonly notices: ReadonlyArray<SiteNotice>;
   }>;
   readonly designs: HomeSource<ReadonlyArray<SiteDesign>>;
-  /** `useServiceMenu(defaultBranchId(branches))`. */
+  /** `useServiceMenu(defaultBranch(branches))`. */
   readonly menu: HomeSource<ReadonlyArray<ServiceGroup>>;
   readonly reviews: HomeSource<ReadonlyArray<SiteReview>>;
   readonly promotions: HomeSource<ReadonlyArray<SitePromotion>>;
@@ -60,15 +65,57 @@ export type HomePhoto = {
   readonly linkLabel: string;
 };
 
+/** A photo slot: undefined while the photos settle, null when none is left. */
+export type PhotoSlot = HomePhoto | null | undefined;
+
 export type HeroModel = {
-  /** loading: frames reserved · strip: the photo strip · statement: no photos. */
-  readonly variant: "loading" | "strip" | "statement";
-  /** Up to 4 distinct frames, banners first. Only frames 1 and 2 are eager. */
-  readonly frames: ReadonlyArray<HomePhoto>;
+  /** loading: the photo frame reserved · photo: the hero photograph · statement: no photo at all. */
+  readonly variant: "loading" | "photo" | "statement";
+  readonly photo: HomePhoto | null;
   /** null while the branches load (a one-line skeleton). */
   readonly subline: ReadonlyArray<TextPiece> | null;
   /** The still notice line above the h1, or null (nothing rendered). */
   readonly notice: ReadonlyArray<TextPiece> | null;
+};
+
+/** One real figure of the proof strip. Items whose data failed are left out. */
+export type ProofItem = {
+  readonly key: "branches" | "designs" | "services" | "price";
+  readonly value: number;
+  readonly kind: "count" | "price";
+  readonly label: string;
+};
+
+export type ProofModel =
+  | { readonly status: "loading" }
+  | { readonly status: "hidden" }
+  | { readonly status: "ready"; readonly items: ReadonlyArray<ProofItem> };
+
+export type CollectionCard = {
+  readonly photo: HomePhoto;
+  readonly name: string;
+  readonly price: number | null;
+  readonly sale: SiteSale | null;
+};
+
+export type CollectionModel =
+  | { readonly status: "loading" | "hidden" }
+  | {
+      readonly status: "ready";
+      readonly cards: ReadonlyArray<CollectionCard>;
+      readonly count: number;
+      readonly minPrice: number | null;
+    };
+
+export type WhyModel = {
+  readonly photo: PhotoSlot;
+  /** The longest warranty among the listed services, or null (that pillar is left out). */
+  readonly warrantyDays: number | null;
+};
+
+export type StepsModel = {
+  /** One photo per step (3), each undefined while settling or null when none is left. */
+  readonly photos: ReadonlyArray<PhotoSlot>;
 };
 
 export type VisitBranch = {
@@ -83,8 +130,7 @@ export type VisitModel =
       readonly branches: ReadonlyArray<VisitBranch>;
       readonly total: number;
       readonly linkLabel: string;
-      /** undefined while the design photos still load; null = no picture. */
-      readonly photo: HomePhoto | null | undefined;
+      readonly photo: PhotoSlot;
     };
 
 export type PriceRow = {
@@ -101,41 +147,47 @@ export type PricesModel =
       readonly branch: SiteBranch;
       readonly groupName: string;
       readonly rows: ReadonlyArray<PriceRow>;
-      /** 0, 1 or 2 square photos, from the rows shown. */
+      /** 0, 1 or 2 photos, from the rows shown. */
       readonly photos: ReadonlyArray<HomePhoto>;
     };
 
-export type GalleryModel =
-  | { readonly status: "loading" | "hidden" }
-  | {
-      readonly status: "ready";
-      readonly photos: ReadonlyArray<HomePhoto>;
-      readonly count: number;
-      readonly minPrice: number | null;
-    };
+export type FaqModel = {
+  readonly photo: PhotoSlot;
+  /** The shortest and longest service durations in the listed menu, or null. */
+  readonly duration: { readonly min: number; readonly max: number } | null;
+};
 
 export type ReviewsModel =
   | { readonly show: false }
   | { readonly show: true; readonly reviews: ReadonlyArray<SiteReview> };
 
+export type PromotionsModel =
+  | { readonly show: false }
+  | { readonly show: true; readonly promotions: ReadonlyArray<SitePromotion> };
+
 export type HomeModel = {
   readonly hero: HeroModel;
-  readonly visit: VisitModel;
+  readonly proof: ProofModel;
+  readonly collection: CollectionModel;
+  readonly why: WhyModel;
+  readonly steps: StepsModel;
   readonly prices: PricesModel;
-  readonly gallery: GalleryModel;
+  readonly visit: VisitModel;
   readonly reviews: ReviewsModel;
+  readonly promotions: PromotionsModel;
+  readonly faq: FaqModel;
 };
 
-export const HERO_FRAMES = 4;
+export const COLLECTION_CARDS = 4;
+export const STEP_PHOTOS = 3;
 export const VISIT_BRANCHES = 2;
 export const PRICE_ROWS = 6;
 export const PRICE_PHOTOS = 2;
-export const GALLERY_PHOTOS = 3;
 export const REVIEW_CARDS = 3;
-/** The strip needs at least the 2 frames the phone shows; fewer → statement. */
-export const HERO_MIN_FRAMES = 2;
+export const PROMOTION_CARDS = 3;
 
-const SUBLINE_TAIL = "Đặt lịch trực tuyến, chọn kỹ thuật viên và giờ hẹn.";
+const { subline: SUBLINE, notice: NOTICE, proof: PROOF } = homeCopy.hero;
+const { links: LINKS, alt: ALT } = homeCopy;
 
 /** The first branch by name: the home default (design.md A-3). */
 export const defaultBranch = (
@@ -149,10 +201,10 @@ const designPhotoUrl = (design: SiteDesign): string | null =>
   design.imageUrl ?? design.images[0] ?? null;
 
 /** "Xem mẫu 29" for "Mẫu 29"; "Xem mẫu yabai01" for "yabai01". */
-export const designLinkLabel = (displayName: string): string =>
-  /^Mẫu\s/.test(displayName)
-    ? `Xem ${displayName.replace(/^Mẫu/, "mẫu")}`
-    : `Xem mẫu ${displayName}`;
+export const designLinkLabel = (displayName: string): string => {
+  const numbered = /^Mẫu\s+(.+)$/.exec(displayName);
+  return numbered ? LINKS.numberedDesign(numbered[1]) : LINKS.design(displayName);
+};
 
 const designPhoto = (design: SiteDesign): HomePhoto | null => {
   const src = designPhotoUrl(design);
@@ -160,7 +212,7 @@ const designPhoto = (design: SiteDesign): HomePhoto | null => {
   return {
     key: `design-${design.id}`,
     src,
-    alt: `Mẫu nail ${design.displayName}`,
+    alt: ALT.design(design.displayName),
     href: `/designs/${encodeURIComponent(design.id)}`,
     linkLabel: designLinkLabel(design.displayName),
   };
@@ -171,7 +223,7 @@ const bannerPhoto = (banner: SiteBanner): HomePhoto => ({
   src: banner.imageUrl,
   alt: banner.alt,
   href: "/designs",
-  linkLabel: "Xem tất cả mẫu nail",
+  linkLabel: LINKS.allDesigns,
 });
 
 const isReady = <T>(source: HomeSource<T>): boolean =>
@@ -179,10 +231,25 @@ const isReady = <T>(source: HomeSource<T>): boolean =>
 
 /**
  * The hero picks first, from banners and designs. Until both have settled,
- * the later design slots wait too, so a photo never jumps between sections.
+ * every later design slot waits too, so a photo never jumps between sections.
  */
 const photosSettling = (input: HomeInputs): boolean =>
   input.feed.isLoading || input.designs.isLoading;
+
+const readyDesigns = (input: HomeInputs): ReadonlyArray<SiteDesign> =>
+  input.designs.error ? [] : input.designs.data.filter((design) => designPhotoUrl(design) !== null);
+
+/** The next unused design photo, re-pointed at `href` when given. */
+const nextDesignPhoto = (
+  input: HomeInputs,
+  used: Set<string>,
+  link?: { href: string; linkLabel: string },
+): PhotoSlot => {
+  if (photosSettling(input)) return undefined;
+  const [design] = pickDistinct(readyDesigns(input), designPhotoUrl, used, 1);
+  const photo = design ? designPhoto(design) : null;
+  return photo && link ? { ...photo, ...link } : photo;
+};
 
 /** The hero sub-line for 0 (or unknown), 1, 2 and 3+ branches. */
 export const heroSubline = (
@@ -191,9 +258,9 @@ export const heroSubline = (
   const sorted = sortBranches(branches);
   if (sorted.length === 1) {
     return [
-      { text: "Chi nhánh " },
+      { text: SUBLINE.oneBefore },
       { text: sorted[0].name, data: true },
-      { text: `. ${SUBLINE_TAIL}` },
+      { text: `${SUBLINE.namesAfter}${SUBLINE.tail}` },
     ];
   }
   if (sorted.length === 2) {
@@ -201,17 +268,17 @@ export const heroSubline = (
     // separate pieces so each one gets its own lang attribute.
     const [first, second] = sorted;
     return [
-      { text: "2 chi nhánh: " },
+      { text: SUBLINE.twoBefore(2) },
       { text: first.name, data: true },
-      { text: " và " },
+      { text: SUBLINE.and },
       { text: second.name, data: true },
-      { text: `. ${SUBLINE_TAIL}` },
+      { text: `${SUBLINE.namesAfter}${SUBLINE.tail}` },
     ];
   }
   if (sorted.length >= 3) {
-    return [{ text: `${sorted.length} chi nhánh tại ${SITE_CITY}. ${SUBLINE_TAIL}` }];
+    return [{ text: `${SUBLINE.many(sorted.length, SITE_CITY)}${SUBLINE.tail}` }];
   }
-  return [{ text: SUBLINE_TAIL }];
+  return [{ text: SUBLINE.tail }];
 };
 
 /** The plain text of mixed pieces (tests, aria). */
@@ -231,39 +298,152 @@ export const heroNotice = (
   if (!promotion) return null;
   const until = promotion.validTo ? formatDate(promotion.validTo).slice(0, 5) : null;
   return [
-    { text: "Ưu đãi: " },
+    { text: NOTICE.promotionBefore },
     { text: promotion.title, data: true },
-    ...(until ? [{ text: `, đến ${until}` }] : []),
+    ...(until ? [{ text: NOTICE.until(until) }] : []),
   ];
 };
 
-const buildHero = (
-  input: HomeInputs,
-  used: Set<string>,
-): HeroModel => {
+/** The first non-empty group of the menu: the featured prices (and the proof price). */
+const featuredGroup = (menu: HomeInputs["menu"]): ServiceGroup | null =>
+  isReady(menu) ? (menu.data.find((group) => group.services.length > 0) ?? null) : null;
+
+const allServices = (menu: HomeInputs["menu"]): ReadonlyArray<SiteService> =>
+  isReady(menu) ? menu.data.flatMap((group) => group.services) : [];
+
+const effectivePrice = (price: number, sale: SiteSale | null): number =>
+  sale && sale.price < price ? sale.price : price;
+
+const buildHero = (input: HomeInputs, used: Set<string>): HeroModel => {
   const subline = input.branches.isLoading
     ? null
     : heroSubline(input.branches.error ? [] : input.branches.data);
   const notice = heroNotice(input.feed, input.promotions);
 
-  if (input.feed.isLoading || input.designs.isLoading) {
-    return { variant: "loading", frames: [], subline, notice };
-  }
+  if (photosSettling(input)) return { variant: "loading", photo: null, subline, notice };
 
   const banners = input.feed.error ? [] : input.feed.data.banners;
-  const designs = input.designs.error ? [] : input.designs.data;
   const candidates: HomePhoto[] = [
     ...banners.map(bannerPhoto),
-    ...designs.map(designPhoto).filter((photo): photo is HomePhoto => photo !== null),
+    ...readyDesigns(input)
+      .map(designPhoto)
+      .filter((photo): photo is HomePhoto => photo !== null),
   ];
-  // Pick on a scratch set first: a strip too short to draw uses nothing.
-  const trial = new Set(used);
-  const frames = pickDistinct(candidates, (photo) => photo.src, trial, HERO_FRAMES);
-  if (frames.length < HERO_MIN_FRAMES) {
-    return { variant: "statement", frames: [], subline, notice };
+  const [photo] = pickDistinct(candidates, (candidate) => candidate.src, used, 1);
+  if (!photo) return { variant: "statement", photo: null, subline, notice };
+  return { variant: "photo", photo, subline, notice };
+};
+
+/**
+ * The proof strip: only figures the API gives, each left out when its source
+ * failed. The price is the lowest in the featured group the price section
+ * lists, never the ¥200 add-on list (design.md A-8).
+ */
+const buildProof = (input: HomeInputs): ProofModel => {
+  const { branches, designs, menu } = input;
+  if (branches.isLoading || designs.isLoading || menu.isLoading) return { status: "loading" };
+
+  const items: ProofItem[] = [];
+  if (isReady(branches) && branches.data.length > 0) {
+    items.push({
+      key: "branches",
+      value: branches.data.length,
+      kind: "count",
+      label: PROOF.branches(SITE_CITY),
+    });
   }
-  for (const frame of frames) used.add(frame.src);
-  return { variant: "strip", frames, subline, notice };
+  const designCount = readyDesigns(input).length;
+  if (isReady(designs) && designCount > 0) {
+    items.push({ key: "designs", value: designCount, kind: "count", label: PROOF.designs });
+  }
+  const services = allServices(menu);
+  if (services.length > 0) {
+    items.push({
+      key: "services",
+      value: services.length,
+      kind: "count",
+      label: PROOF.services,
+    });
+  }
+  const group = featuredGroup(menu);
+  const prices = (group?.services ?? [])
+    .map((service) => effectivePrice(service.price, service.sale))
+    .filter((price) => Number.isFinite(price) && price > 0);
+  if (prices.length > 0) {
+    items.push({ key: "price", value: Math.min(...prices), kind: "price", label: PROOF.price });
+  }
+  return items.length > 0 ? { status: "ready", items } : { status: "hidden" };
+};
+
+const buildCollection = (input: HomeInputs, used: Set<string>): CollectionModel => {
+  if (photosSettling(input)) return { status: "loading" };
+  const withPhoto = readyDesigns(input);
+  if (withPhoto.length === 0) return { status: "hidden" };
+
+  const cards = pickDistinct(withPhoto, designPhotoUrl, used, COLLECTION_CARDS).flatMap(
+    (design) => {
+      const photo = designPhoto(design);
+      return photo
+        ? [{ photo, name: design.displayName, price: design.price, sale: design.sale }]
+        : [];
+    },
+  );
+  if (cards.length === 0) return { status: "hidden" };
+
+  // The headline price comes from the designs' indicative prices only, never
+  // from a service (the ¥200 add-on list is stored as a service, A-8).
+  const prices = withPhoto
+    .map((design) => (design.price === null ? null : effectivePrice(design.price, design.sale)))
+    .filter((price): price is number => typeof price === "number" && Number.isFinite(price) && price > 0);
+  const minPrice = prices.length > 0 ? Math.min(...prices) : null;
+
+  return { status: "ready", cards, count: withPhoto.length, minPrice };
+};
+
+const buildWhy = (input: HomeInputs, used: Set<string>): WhyModel => {
+  const warranties = allServices(input.menu)
+    .map((service) => service.warrantyDays)
+    .filter((days) => Number.isFinite(days) && days > 0);
+  return {
+    photo: nextDesignPhoto(input, used, { href: "/designs", linkLabel: LINKS.allDesigns }),
+    warrantyDays: warranties.length > 0 ? Math.max(...warranties) : null,
+  };
+};
+
+const buildSteps = (input: HomeInputs, used: Set<string>): StepsModel => ({
+  photos: Array.from({ length: STEP_PHOTOS }, () =>
+    nextDesignPhoto(input, used),
+  ),
+});
+
+const buildPrices = (input: HomeInputs, used: Set<string>): PricesModel => {
+  const { branches, menu } = input;
+  if (branches.isLoading) return { status: "loading" };
+  if (branches.error) return { status: "error" };
+  const branch = defaultBranch(branches.data);
+  if (!branch) return { status: "empty", branch: null };
+  if (menu.isLoading) return { status: "loading" };
+  if (menu.error) return { status: "error" };
+
+  const group = featuredGroup(menu);
+  if (!group) return { status: "empty", branch };
+
+  const rows = group.services.slice(0, PRICE_ROWS).map((service) => ({
+    service,
+    href: bookingHref(branch.id, service.id),
+    ariaLabel: LINKS.book(service.name),
+  }));
+  const photos = pickDistinct(rows, (row) => row.service.imageUrl, used, PRICE_PHOTOS).map(
+    (row): HomePhoto => ({
+      key: `service-${row.service.id}`,
+      src: row.service.imageUrl as string,
+      alt: ALT.service(row.service.name),
+      href: row.href,
+      linkLabel: row.ariaLabel,
+    }),
+  );
+
+  return { status: "ready", branch, groupName: group.name, rows, photos };
 };
 
 const buildVisit = (input: HomeInputs, used: Set<string>): VisitModel => {
@@ -276,29 +456,17 @@ const buildVisit = (input: HomeInputs, used: Set<string>): VisitModel => {
   const shown = sorted.slice(0, VISIT_BRANCHES);
   const linkLabel =
     sorted.length > VISIT_BRANCHES
-      ? `Xem tất cả ${sorted.length} chi nhánh`
-      : "Xem tất cả chi nhánh";
+      ? homeCopy.visit.actionMany(sorted.length)
+      : homeCopy.visit.action;
 
   const first = shown[0];
-  let photo: HomePhoto | null | undefined;
+  const link = { href: "/branches", linkLabel: LINKS.allBranches };
+  let photo: PhotoSlot;
   if (first.imageUrl && !used.has(first.imageUrl)) {
     used.add(first.imageUrl);
-    photo = {
-      key: `branch-${first.id}`,
-      src: first.imageUrl,
-      alt: `Chi nhánh ${first.name}`,
-      href: "/branches",
-      linkLabel: "Xem tất cả chi nhánh",
-    };
-  } else if (photosSettling(input)) {
-    photo = undefined;
+    photo = { key: `branch-${first.id}`, src: first.imageUrl, alt: ALT.branch(first.name), ...link };
   } else {
-    const designs = input.designs.error ? [] : input.designs.data;
-    const [design] = pickDistinct(designs, designPhotoUrl, used, 1);
-    const picked = design ? designPhoto(design) : null;
-    photo = picked
-      ? { ...picked, href: "/branches", linkLabel: "Xem tất cả chi nhánh" }
-      : null;
+    photo = nextDesignPhoto(input, used, link);
   }
 
   return {
@@ -310,56 +478,16 @@ const buildVisit = (input: HomeInputs, used: Set<string>): VisitModel => {
   };
 };
 
-const buildPrices = (input: HomeInputs, used: Set<string>): PricesModel => {
-  const { branches, menu } = input;
-  if (branches.isLoading) return { status: "loading" };
-  if (branches.error) return { status: "error" };
-  const branch = defaultBranch(branches.data);
-  if (!branch) return { status: "empty", branch: null };
-  if (menu.isLoading) return { status: "loading" };
-  if (menu.error) return { status: "error" };
-
-  const group = menu.data.find((candidate) => candidate.services.length > 0);
-  if (!group) return { status: "empty", branch };
-
-  const rows = group.services.slice(0, PRICE_ROWS).map((service) => ({
-    service,
-    href: bookingHref(branch.id, service.id),
-    ariaLabel: `Đặt lịch ${service.name}`,
-  }));
-  const photos = pickDistinct(rows, (row) => row.service.imageUrl, used, PRICE_PHOTOS).map(
-    (row): HomePhoto => ({
-      key: `service-${row.service.id}`,
-      src: row.service.imageUrl as string,
-      alt: `Ảnh dịch vụ ${row.service.name}`,
-      href: row.href,
-      linkLabel: row.ariaLabel,
-    }),
-  );
-
-  return { status: "ready", branch, groupName: group.name, rows, photos };
-};
-
-const buildGallery = (input: HomeInputs, used: Set<string>): GalleryModel => {
-  const { designs } = input;
-  if (photosSettling(input)) return { status: "loading" };
-  if (designs.error) return { status: "hidden" };
-  const withPhoto = designs.data.filter((design) => designPhotoUrl(design) !== null);
-  if (withPhoto.length === 0) return { status: "hidden" };
-
-  const photos = pickDistinct(withPhoto, designPhotoUrl, used, GALLERY_PHOTOS)
-    .map(designPhoto)
-    .filter((photo): photo is HomePhoto => photo !== null);
-  if (photos.length === 0) return { status: "hidden" };
-
-  // The headline price comes from the designs' indicative prices only, never
-  // from a service (the ¥200 add-on list is stored as a service, A-8).
-  const prices = withPhoto
-    .map((design) => design.sale?.price ?? design.price)
-    .filter((price): price is number => typeof price === "number" && Number.isFinite(price) && price > 0);
-  const minPrice = prices.length > 0 ? Math.min(...prices) : null;
-
-  return { status: "ready", photos, count: withPhoto.length, minPrice };
+const buildFaq = (input: HomeInputs, used: Set<string>): FaqModel => {
+  const durations = allServices(input.menu)
+    .map((service) => service.durationMinutes)
+    // A listing row such as the add-on price list carries a 1-minute stand-in.
+    .filter((minutes) => Number.isFinite(minutes) && minutes >= 10);
+  return {
+    photo: nextDesignPhoto(input, used, { href: "/designs", linkLabel: LINKS.allDesigns }),
+    duration:
+      durations.length > 0 ? { min: Math.min(...durations), max: Math.max(...durations) } : null,
+  };
 };
 
 const buildReviews = (input: HomeInputs): ReviewsModel => {
@@ -368,19 +496,45 @@ const buildReviews = (input: HomeInputs): ReviewsModel => {
   return { show: true, reviews: reviews.data.slice(0, REVIEW_CARDS) };
 };
 
+const buildPromotions = (input: HomeInputs): PromotionsModel => {
+  const { promotions } = input;
+  if (!isReady(promotions) || promotions.data.length === 0) return { show: false };
+  return { show: true, promotions: promotions.data.slice(0, PROMOTION_CARDS) };
+};
+
 export const buildHomeModel = (input: HomeInputs): HomeModel => {
   const used = new Set<string>();
+  // Page order: each section takes its photos before the next one.
   const hero = buildHero(input, used);
-  const visit = buildVisit(input, used);
+  const collection = buildCollection(input, used);
+  const why = buildWhy(input, used);
+  const steps = buildSteps(input, used);
   const prices = buildPrices(input, used);
-  const gallery = buildGallery(input, used);
-  return { hero, visit, prices, gallery, reviews: buildReviews(input) };
+  const visit = buildVisit(input, used);
+  const faq = buildFaq(input, used);
+  return {
+    hero,
+    proof: buildProof(input),
+    collection,
+    why,
+    steps,
+    prices,
+    visit,
+    reviews: buildReviews(input),
+    promotions: buildPromotions(input),
+    faq,
+  };
 };
+
+const slot = (photo: PhotoSlot): string[] => (photo ? [photo.src] : []);
 
 /** Every photo URL the model places, in page order (tests and the checker). */
 export const placedPhotoUrls = (model: HomeModel): string[] => [
-  ...model.hero.frames.map((frame) => frame.src),
-  ...(model.visit.status === "ready" && model.visit.photo ? [model.visit.photo.src] : []),
+  ...(model.hero.photo ? [model.hero.photo.src] : []),
+  ...(model.collection.status === "ready" ? model.collection.cards.map((card) => card.photo.src) : []),
+  ...slot(model.why.photo),
+  ...model.steps.photos.flatMap(slot),
   ...(model.prices.status === "ready" ? model.prices.photos.map((photo) => photo.src) : []),
-  ...(model.gallery.status === "ready" ? model.gallery.photos.map((photo) => photo.src) : []),
+  ...(model.visit.status === "ready" ? slot(model.visit.photo) : []),
+  ...slot(model.faq.photo),
 ];

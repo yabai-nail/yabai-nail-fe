@@ -8,26 +8,36 @@ import {
   Skeleton,
 } from "@/components/site";
 
+import { homeCopy } from "./home-copy";
 import type { HomePhoto, VisitModel } from "./home-model";
+import { KickedTitle } from "./Kicker";
 
-const TITLE = "Chi nhánh và giờ mở cửa";
-const LEAD = "Địa chỉ, giờ mở cửa và số điện thoại của từng chi nhánh.";
+const COPY = homeCopy.visit;
+const TITLE = <KickedTitle kicker={COPY.kicker} title={COPY.title} />;
+const LEAD = COPY.lead;
 
 /**
  * The branches sit in one row so the section fits one screen at every desktop
  * height (two stacked panels need about 990 px at 1440 and cannot fit 1024×768):
  *
- * - 2 branches, 1280 and up: panel | panel | photo, span-4 each, equal height.
- * - 2 branches, 640–1279: the two panels 6/6; the photo is left out there.
+ * - 2 branches, 1024 and up: panel | panel | photo, span-4 each, equal height
+ *   (the panels pad 24 px below 1280, 48 px from 1280).
+ * - 2 branches, 640–1023: the panels stacked in span-7, the photo span-5 beside
+ *   them at their full height.
  * - 1 branch: panel | photo, 6/6, from 640.
  * - Under 640: the panels stacked, then the photo at 4:3, full width.
  */
 const layout = (count: number, hasPhoto: boolean) => {
   if (count >= 2) {
     return {
-      panel: hasPhoto ? "col-span-12 sm:col-span-6 xl:col-span-4" : "col-span-12 sm:col-span-6",
-      photo: "col-span-12 sm:hidden xl:block xl:col-span-4",
-      sizes: "(min-width:1280px) 384px, 100vw",
+      panel: hasPhoto
+        ? "col-span-12 sm:col-span-7 lg:col-span-4 sm:[&>.site-panel]:p-6 xl:[&>.site-panel]:p-12"
+        : "col-span-12 sm:col-span-6",
+      photo:
+        "col-span-12 sm:col-span-5 sm:col-start-8 sm:row-span-2 sm:row-start-1 lg:col-span-4 lg:col-start-auto lg:row-span-1 lg:row-start-auto",
+      // Beside the stacked panels (640–1023) the frame is tall and narrow: the
+      // 3:4 photo is cropped to its height, so it needs about 70vw of width.
+      sizes: "(min-width:1280px) 384px, (min-width:1024px) 34vw, (min-width:640px) 70vw, 100vw",
     };
   }
   return {
@@ -87,7 +97,7 @@ export const VisitSection = ({
     return (
       <SiteSection id="visit" labelledBy="visit-title">
         <SectionHead id="visit-title" title={TITLE} />
-        <EmptyState title="Chưa có chi nhánh nào nhận đặt lịch trực tuyến." />
+        <EmptyState title={COPY.empty} />
       </SiteSection>
     );
   }
@@ -107,13 +117,13 @@ export const VisitSection = ({
         id="visit-title"
         title={TITLE}
         lead={LEAD}
-        action={{ href: "/branches", label: ready ? visit.linkLabel : "Xem tất cả chi nhánh" }}
+        action={{ href: "/branches", label: ready ? visit.linkLabel : COPY.action }}
       />
 
       {visit.status === "loading" ? <Loading /> : null}
 
       {visit.status === "error" ? (
-        <ErrorState title="Không tải được thông tin chi nhánh." onRetry={onRetry} />
+        <ErrorState title={COPY.error} onRetry={onRetry} />
       ) : null}
 
       {ready && slots ? (

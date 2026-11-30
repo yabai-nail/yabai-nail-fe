@@ -1,7 +1,11 @@
 import { DataText, Photo, SectionHead, SiteSection } from "@/components/site";
 import { formatDate, type SiteReview } from "@/components/site/data";
 
+import { homeCopy } from "./home-copy";
 import type { ReviewsModel } from "./home-model";
+import { KickedTitle } from "./Kicker";
+
+const COPY = homeCopy.reviews;
 
 const Avatar = ({ review }: { review: SiteReview }) =>
   review.avatarUrl ? (
@@ -24,14 +28,15 @@ const ReviewCard = ({ review }: { review: SiteReview }) => (
       <div>
         <DataText text={review.name} as="h3" className="t-name" />
         <p className="t-small text-muted">
-          {review.rating}/5 · {formatDate(review.createdAt)}
+          {COPY.rating(review.rating, formatDate(review.createdAt))}
         </p>
       </div>
     </div>
     <DataText text={review.comment} as="p" className="t-body mt-4" />
     {review.reply ? (
       <p className="t-body mt-4 text-muted">
-        Phản hồi của YABAI: <DataText text={review.reply} />
+        {COPY.replyBefore}
+        <DataText text={review.reply} />
       </p>
     ) : null}
   </article>
@@ -42,7 +47,7 @@ export const ReviewsSection = ({ reviews }: { reviews: ReviewsModel }) => {
   if (!reviews.show) return null;
   return (
     <SiteSection id="reviews" labelledBy="reviews-title" h={1}>
-      <SectionHead id="reviews-title" title="Đánh giá của khách" />
+      <SectionHead id="reviews-title" title={<KickedTitle kicker={COPY.kicker} title={COPY.title} />} />
       <div className="site-grid gap-y-6">
         {reviews.reviews.map((review) => (
           <ReviewCard key={review.key} review={review} />
