@@ -61,7 +61,7 @@ const BookingServicesContent = () => {
       </PageHead>
 
       <SiteSection className="pt-0" busy={!selectedBranchId || isLoading}>
-        <div aria-label="Chọn dịch vụ">
+        <section aria-label="Chọn dịch vụ">
           {!selectedBranchId ? (
             <div className="site-state">
               <p role="status" className="t-body">Đang chờ dữ liệu chi nhánh…</p>
@@ -91,7 +91,7 @@ const BookingServicesContent = () => {
                     <div className="col-start-1 row-span-2 lg:col-span-2 lg:row-span-1">
                       <Photo
                         src={service.imageUrl}
-                        alt={service.name}
+                        alt={`Ảnh dịch vụ ${service.name}`}
                         ratio="1/1"
                         sizes="(min-width:1024px) 180px, (min-width:640px) 120px, 96px"
                       />
@@ -122,7 +122,7 @@ const BookingServicesContent = () => {
               ))}
             </ul>
           )}
-        </div>
+        </section>
       </SiteSection>
     </main>
   );
