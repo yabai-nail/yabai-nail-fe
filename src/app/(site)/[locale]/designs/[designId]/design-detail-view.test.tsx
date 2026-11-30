@@ -107,6 +107,17 @@ describe("design detail in Japanese", () => {
     expect(markup).not.toMatch(/undefined|NaN|href="\/vi/);
   });
 
+  it("keeps the Japanese heading face on its h1: no sans override, no data span (review ja-c note 3)", () => {
+    const named = { ...design, title: "桜フレンチ", number: null };
+    vi.mocked(useDesign).mockReturnValue({ ...ready, design: named, notFound: false });
+    expect(renderSite(<DesignDetailView designId={design.id} />, { locale: "ja" }))
+      .toContain('<h1 id="design-title" class="t-h1">桜フレンチ</h1>');
+    // On a vi page the same Japanese data stays out of Playfair, tagged lang="ja".
+    expect(renderSite(<DesignDetailView designId={design.id} />, { locale: "vi" })).toContain(
+      '<h1 id="design-title" class="t-h1 font-sans font-medium not-italic tracking-normal"><span lang="ja">桜フレンチ</span></h1>',
+    );
+  });
+
   it("words the general booking link, not-found, error and loading in Japanese", () => {
     const general = renderSite(<DesignDetailView designId={design.id} />, { locale: "ja" });
     expect(general).toContain('href="/ja/booking/services"');

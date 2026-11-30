@@ -6,15 +6,17 @@ import {
 } from "@/components/site";
 import { useTranslations } from "next-intl";
 import {
-  designAlt, designLabel, designLinkLabel, pickDistinct, textLang,
+  dataLang, designAlt, designLabel, designLinkLabel, pickDistinct,
   useDesign, useDesignGallery, useSiteBranches,
 } from "@/components/site/data";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 export const meta = { world: "connected", domain: "design-detail" } as const;
 
 export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
   const t = useTranslations("site.designs");
   const common = useTranslations("site.common");
+  const locale = useSiteLocale();
   const detail = useDesign(designId);
   const branches = useSiteBranches();
   const gallery = useDesignGallery();
@@ -61,9 +63,14 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
         <div className="site-grid gap-y-6">
           <div className={`col-span-12 flex min-w-0 flex-col items-start gap-6 ${images.length ? "lg:col-span-6 lg:col-start-7" : ""}`}>
             <TextLink href="/designs" className="inline-flex min-h-12 items-center">{t("detail.back")}</TextLink>
-            <h1 id="design-title" className={textLang(designLabel(design, common)) === "ja"
+            {/* Japanese data on a vi page stays out of Playfair (the sans face). On a ja
+                page the label is in the page language: plain text, so the h1 keeps the
+                Japanese heading face like every other ja h1 (review ja-c note 3). */}
+            <h1 id="design-title" className={dataLang(designLabel(design, common), locale) === "ja"
               ? "t-h1 font-sans font-medium not-italic tracking-normal" : "t-h1"}>
-              <DataText text={designLabel(design, common)} />
+              {dataLang(designLabel(design, common), locale)
+                ? <DataText text={designLabel(design, common)} />
+                : designLabel(design, common)}
             </h1>
             {design.price !== null ? <PriceTag price={design.price} sale={design.sale} prefix="indicative" size="lg" /> : null}
             <p className="t-body measure">{t("detail.guide")}</p>
