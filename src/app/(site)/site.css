@@ -307,12 +307,12 @@
 
   /*
    * Japanese headings and accents in Noto Serif JP (critique item 2): an h1 or
-   * h2 that is Japanese, or Japanese data inside one, is set upright at 600.
-   * `:where()` keeps these at the specificity of the sans rule above, so the
-   * later `.t-jp-serif` accent class (kickers, the tategaki) still wins.
+   * h2 whose own language is Japanese is set upright at 600. Japanese data
+   * inside a Vietnamese heading (the /services groups, /branches names) keeps
+   * the text face above. `:where()` keeps this at the specificity of the sans
+   * rule, so the later `.t-jp-serif` accent class (kickers, the tategaki) wins.
    */
-  .site-shell :where(.t-h1, .t-h2):lang(ja),
-  .site-shell :where(.t-h1, .t-h2) :lang(ja) {
+  .site-shell :where(.t-h1, .t-h2):lang(ja) {
     font-family: var(--site-face-jp-serif);
     font-style: normal;
     font-weight: 600;

@@ -58,7 +58,7 @@ describe("critique item 2: Noto Serif JP for Japanese headings and accents", () 
   });
 
   it("sets Japanese h1 and h2 upright in the JP serif at 600, and the accent class at 500", () => {
-    const headings = rule(".site-shell :where(.t-h1, .t-h2):lang(ja),\n  .site-shell :where(.t-h1, .t-h2) :lang(ja)");
+    const headings = rule(".site-shell :where(.t-h1, .t-h2):lang(ja)");
     expect(headings).toMatch(/font-family: var\(--site-face-jp-serif\)/);
     expect(headings).toMatch(/font-style: normal/);
     expect(headings).toMatch(/font-weight: 600/);
@@ -66,6 +66,10 @@ describe("critique item 2: Noto Serif JP for Japanese headings and accents", () 
     expect(accent).toMatch(/font-family: var\(--site-face-jp-serif\)/);
     expect(accent).toMatch(/font-weight: 500/);
     expect(accent).toMatch(/font-style: normal/);
+  });
+
+  it("leaves Japanese data inside a Vietnamese heading in the text face (the /services and /branches headings)", () => {
+    expect(css).not.toContain(":where(.t-h1, .t-h2) :lang(ja)");
   });
 
   it("orders the JP serif rules after the Japanese sans rule so they win", () => {
