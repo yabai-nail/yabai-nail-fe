@@ -87,12 +87,17 @@ export function ServicesView() {
             action={{ href: "/branches", label: "Xem chi nhánh khác" }} />
         ) : (
           <div className="space-y-12">
-            {menu.groups.map((group) => (
+            {menu.groups.map((group, groupIndex) => (
               <section key={group.id} aria-labelledby={`service-group-${group.id}`}>
                 <h2 id={`service-group-${group.id}`} className="t-h2 mb-8 font-sans font-medium not-italic tracking-normal">
                   <DataText text={group.name} />
                 </h2>
-                <ul>{group.services.map((service) => <ServiceMenuRow key={service.id} service={service} />)}</ul>
+                <ul>
+                  {group.services.map((service, index) => (
+                    // The first photo on the page is the LCP image: load it eagerly (review R2-1).
+                    <ServiceMenuRow key={service.id} service={service} eager={groupIndex === 0 && index === 0} />
+                  ))}
+                </ul>
               </section>
             ))}
           </div>

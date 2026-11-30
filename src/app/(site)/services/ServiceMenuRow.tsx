@@ -3,11 +3,11 @@ import { formatDuration, type SiteService } from "@/components/site/data";
 
 export const meta = { world: "pure", domain: "service-menu-row" } as const;
 
-export function _ServiceMenuRow({ service }: Readonly<{ service: SiteService }>) {
+export function _ServiceMenuRow({ service, eager = false }: Readonly<{ service: SiteService; eager?: boolean }>) {
   return (
     <li className="site-rule-bottom grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-4 py-6 sm:grid-cols-12 sm:gap-x-6">
       {service.imageUrl ? (
-        <Photo src={service.imageUrl} alt={`Ảnh dịch vụ ${service.name}`} ratio="1/1"
+        <Photo src={service.imageUrl} alt={`Ảnh dịch vụ ${service.name}`} ratio="1/1" eager={eager}
           sizes="(min-width:640px) 180px, 96px"
           className="row-span-2 sm:col-span-2 sm:row-span-3 lg:row-span-2" />
       ) : null}

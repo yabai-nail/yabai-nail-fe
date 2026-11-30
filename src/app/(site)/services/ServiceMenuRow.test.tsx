@@ -25,6 +25,13 @@ describe("ServiceMenuRow", () => {
     expect(markup).toContain('alt="Ảnh dịch vụ マグネットネイル"');
   });
 
+  it("loads the photo lazily by default and eagerly for the first row, the LCP (review R2-1)", () => {
+    expect(renderToStaticMarkup(<ServiceMenuRow service={service} />)).toContain('loading="lazy"');
+    const first = renderToStaticMarkup(<ServiceMenuRow service={service} eager />);
+    expect(first).toContain('loading="eager"');
+    expect(first).not.toContain('loading="lazy"');
+  });
+
   it("keeps booking available without a photo, highlights or warranty", () => {
     const markup = renderToStaticMarkup(<ServiceMenuRow service={{ ...service, imageUrl: null, highlights: [], warrantyDays: 0, sale: null }} />);
     expect(markup).not.toContain("<img");

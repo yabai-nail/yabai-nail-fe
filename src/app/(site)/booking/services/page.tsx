@@ -82,7 +82,7 @@ const BookingServicesContent = () => {
             <EmptyState title="Chi nhánh chưa công bố dịch vụ nào." />
           ) : (
             <ul>
-              {services.map((service) => (
+              {services.map((service, index) => (
                 <li
                   key={service.id}
                   className="site-rule-bottom grid grid-cols-[96px_minmax(0,1fr)] gap-3 py-6 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-12"
@@ -93,6 +93,7 @@ const BookingServicesContent = () => {
                         src={service.imageUrl}
                         alt={`Ảnh dịch vụ ${service.name}`}
                         ratio="1/1"
+                        eager={index === 0}
                         sizes="(min-width:1024px) 180px, (min-width:640px) 120px, 96px"
                       />
                     </div>
