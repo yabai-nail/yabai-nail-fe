@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { siteMetadata } from "@/i18n/site/metadata";
+import { isSiteLocale } from "@/i18n/site/routing";
+import { getSiteTranslator } from "@/i18n/site/translator";
 
 import { ServicesLoading, ServicesView } from "./services-view";
 
-export const metadata: Metadata = {
-  title: "Bảng giá dịch vụ — YABAI Nail Studio",
-  description: "Giá và thời gian của từng dịch vụ tại YABAI. Chọn chi nhánh và dịch vụ để đặt lịch.",
-};
+export async function generateMetadata({ params }: PageProps<"/[locale]/services">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isSiteLocale(locale)) return {};
+  const t = await getSiteTranslator(locale, "site.services.meta");
+  return siteMetadata({ locale, path: "/services", title: t("title"), description: t("description") });
+}
 
 export default function ServicesRoute() {
   return <Suspense fallback={<ServicesLoading />}><ServicesView /></Suspense>;

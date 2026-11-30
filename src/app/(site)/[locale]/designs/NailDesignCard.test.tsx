@@ -31,6 +31,28 @@ describe("public nail-design card", () => {
     expect(markup).not.toContain("¥");
   });
 
+  it("names numbered designs once in the link label and the alt text (review R2-4)", () => {
+    const numbered = { ...design, title: null, number: "29" };
+    const vi = renderSite(<NailDesignCard design={numbered} />);
+    expect(vi).toContain('aria-label="Xem mẫu 29"');
+    expect(vi).toContain('alt="Mẫu nail 29"');
+    expect(vi).toContain(">Mẫu 29</h2>");
+    const ja = renderSite(<NailDesignCard design={numbered} />, { locale: "ja" });
+    expect(ja).toContain('aria-label="ネイルデザイン No.29を見る"');
+    expect(ja).toContain('alt="ネイルデザイン No.29"');
+    expect(ja).toContain(">デザイン No.29</h2>");
+  });
+
+  it("renders in Japanese with a /ja link, the indicative price and the title tagged as Vietnamese", () => {
+    const markup = renderSite(<NailDesignCard design={design} />, { locale: "ja" });
+    expect(markup).toContain('href="/ja/designs/design-1"');
+    expect(markup).toContain('aria-label="「Hoa anh đào」のデザインを見る"');
+    expect(markup).toContain('alt="ネイルデザイン「Hoa anh đào」"');
+    expect(markup).toContain('<h2 lang="vi"');
+    expect(markup).toContain("参考価格");
+    expect(markup).toContain("¥10,980");
+  });
+
   it("omits designs without a photograph", () => {
     expect(renderSite(<NailDesignCard design={{ ...design, imageUrl: null }} />)).toBe("");
   });

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { SiteService } from "@/components/site/data";
 import { ServiceMenuRow } from "./ServiceMenuRow";
 
+const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
 const service: SiteService = {
   id: "service-1", branchId: "branch-1", name: "マグネットネイル",
   price: 7980, durationMinutes: 90, warrantyDays: 7,
@@ -30,6 +32,19 @@ describe("ServiceMenuRow", () => {
     const first = renderSite(<ServiceMenuRow service={service} eager />);
     expect(first).toContain('loading="eager"');
     expect(first).not.toContain('loading="lazy"');
+  });
+
+  it("renders the row in Japanese with /ja links and no Vietnamese", () => {
+    const markup = renderSite(<ServiceMenuRow service={service} />, { locale: "ja" });
+    expect(markup).toContain("90分");
+    expect(markup).toContain("7日間保証");
+    expect(markup).toContain("¥6,980");
+    expect(markup).toContain(">予約する<");
+    expect(markup).toContain('aria-label="マグネットネイルを予約する"');
+    expect(markup).toContain('alt="メニュー「マグネットネイル」の写真"');
+    expect(markup).toContain('href="/ja/booking?branchId=branch-1&amp;serviceId=service-1"');
+    expect(markup).not.toMatch(VIETNAMESE);
+    expect(markup).not.toMatch(/undefined|NaN/);
   });
 
   it("keeps booking available without a photo, highlights or warranty", () => {

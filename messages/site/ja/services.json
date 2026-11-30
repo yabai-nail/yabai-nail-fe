@@ -1,1 +1,34 @@
-{}
+{
+  "page": {
+    "title": "<ph>メニュー・</ph><ph>料金</ph>",
+    "lead": "<name>{branch}</name>の各メニューの料金と所要時間をご案内します。メニューを選んでご予約ください。",
+    "branchLabel": "店舗",
+    "noBranches": "オンライン予約を受け付けている店舗はまだありません。",
+    "promotion": "キャンペーン：<name>{title}</name>",
+    "promotionUntil": "キャンペーン：<name>{title}</name>（{date}まで）",
+    "tipsTitle": "<ph>施術前後の</ph><ph>ポイント</ph>"
+  },
+  "tips": {
+    "arrive": "スタッフと一緒にカラーとデザインを選べるよう、数分早めにご来店ください。",
+    "photo": "お好みのデザインの画像を、あらかじめスマートフォンに保存しておいてください。",
+    "water": "施術当日は、熱いお湯に長時間手をつけないようにしてください。",
+    "oil": "手肌をやわらかく保つため、毎晩キューティクルオイルを塗ってください。",
+    "gloves": "食器を洗うときや洗剤を使うときは、手袋を着用してください。"
+  },
+  "row": {
+    "warranty": "{days}日間保証",
+    "book": "予約する",
+    "bookLabel": "{service}を予約する",
+    "photoAlt": "メニュー「{service}」の写真"
+  },
+  "states": {
+    "branchesError": "店舗情報を読み込めませんでした。",
+    "menuError": "料金表を読み込めませんでした。",
+    "emptyMenu": "この店舗の料金は、まだオンラインで公開していません。",
+    "otherBranch": "ほかの店舗を見る"
+  },
+  "meta": {
+    "title": "メニュー・料金｜YABAI Nail Studio",
+    "description": "YABAIの各メニューの料金と所要時間をご案内します。店舗とメニューを選んでご予約ください。"
+  }
+}

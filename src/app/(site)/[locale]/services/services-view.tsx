@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import {
-  BranchSwitcher, DataText, EmptyState, ErrorState, PageHead,
-  SectionHead, SiteSection, SiteWrap, Skeleton,
+  BranchSwitcher, DataText, EmptyState, ErrorState, LoadingText, PageHead,
+  SectionHead, SITE_RICH_TAGS, SiteSection, SiteWrap, Skeleton,
 } from "@/components/site";
 import { useTranslations } from "next-intl";
 import { useHomeFeed, usePromotions, useServiceMenu, useSiteBranches } from "@/components/site/data";
@@ -13,18 +13,10 @@ import { ServiceMenuRow } from "./ServiceMenuRow";
 
 export const meta = { world: "connected", domain: "services" } as const;
 
-const tips = [
-  "Đến sớm vài phút để chọn màu và mẫu cùng kỹ thuật viên.",
-  "Lưu sẵn ảnh mẫu bạn thích trong điện thoại.",
-  "Trong ngày đầu, tránh ngâm tay lâu trong nước nóng.",
-  "Thoa dầu dưỡng viền móng mỗi tối để da tay mềm.",
-  "Đeo găng tay khi rửa bát hoặc dùng chất tẩy rửa.",
-] as const;
-
 function MenuSkeleton() {
   return (
     <div aria-busy="true" className="space-y-12">
-      <span role="status" className="sr-only">Đang tải…</span>
+      <span role="status" className="sr-only"><LoadingText /></span>
       {[0, 1].map((group) => (
         <div key={group}>
           <Skeleton shape="line" className="mb-8 max-w-64" />
@@ -41,9 +33,10 @@ function MenuSkeleton() {
 }
 
 export function ServicesLoading() {
+  const t = useTranslations("site.services");
   return (
     <main id="main">
-      <PageHead title="Bảng giá dịch vụ" lead={<Skeleton shape="line" />}>
+      <PageHead title={t.rich("page.title", SITE_RICH_TAGS)} lead={<Skeleton shape="line" />}>
         <Skeleton shape="block" className="h-12 max-w-64" />
       </PageHead>
       <SiteWrap><MenuSkeleton /></SiteWrap>
@@ -53,6 +46,7 @@ export function ServicesLoading() {
 
 export function ServicesView() {
   const searchParams = useSearchParams();
+  const t = useTranslations("site.services");
   const common = useTranslations("site.common");
   const locale = useSiteLocale();
   const branches = useSiteBranches();
@@ -67,29 +61,31 @@ export function ServicesView() {
 
   return (
     <main id="main">
-      <PageHead title="Bảng giá dịch vụ"
+      <PageHead title={t.rich("page.title", SITE_RICH_TAGS)}
         lead={branches.isLoading ? <Skeleton shape="line" /> : branch ? (
-          <>Giá và thời gian của từng dịch vụ tại <DataText text={branch.name} />. Chọn một dịch vụ để đặt lịch.</>
+          t.rich("page.lead", { ...SITE_RICH_TAGS, branch: branch.name })
         ) : undefined}
         notice={notice ? <DataText text={notice.title} /> : promotion ? (
-          <>Ưu đãi: <DataText text={promotion.title} />{promotionDate ? `, đến ${promotionDate}` : ""}</>
+          promotionDate
+            ? t.rich("page.promotionUntil", { ...SITE_RICH_TAGS, title: promotion.title, date: promotionDate })
+            : t.rich("page.promotion", { ...SITE_RICH_TAGS, title: promotion.title })
         ) : undefined}
       >
         {branches.isLoading ? <Skeleton shape="block" className="h-12 max-w-64" /> : (
           <BranchSwitcher branches={branches.branches} currentId={branch?.id ?? null}
-            hrefFor={(branchId) => ({ pathname: "/services", query: { branchId } })} label="Chi nhánh" />
+            hrefFor={(branchId) => ({ pathname: "/services", query: { branchId } })} label={t("page.branchLabel")} />
         )}
       </PageHead>
       <SiteWrap>
         {branches.isLoading ? <MenuSkeleton /> : branches.error ? (
-          <ErrorState title="Không tải được thông tin chi nhánh." onRetry={branches.retry} />
+          <ErrorState title={t("states.branchesError")} onRetry={branches.retry} />
         ) : !branch ? (
-          <EmptyState title="Chưa có chi nhánh nào nhận đặt lịch trực tuyến." />
+          <EmptyState title={t("page.noBranches")} />
         ) : menu.isLoading ? <MenuSkeleton /> : menu.error ? (
-          <ErrorState title="Không tải được bảng giá." onRetry={menu.retry} />
+          <ErrorState title={t("states.menuError")} onRetry={menu.retry} />
         ) : menu.groups.length === 0 ? (
-          <EmptyState title="Chi nhánh này chưa công bố bảng giá trực tuyến."
-            action={{ href: "/branches", label: "Xem chi nhánh khác" }} />
+          <EmptyState title={t("states.emptyMenu")}
+            action={{ href: "/branches", label: t("states.otherBranch") }} />
         ) : (
           <div className="space-y-12">
             {menu.groups.map((group, groupIndex) => (
@@ -110,9 +106,12 @@ export function ServicesView() {
       </SiteWrap>
       {branch && !branches.error ? (
         <SiteSection labelledBy="service-tips">
-          <SectionHead id="service-tips" title="Trước và sau buổi làm nail" />
+          <SectionHead id="service-tips" title={t.rich("page.tipsTitle", SITE_RICH_TAGS)} />
           <div className="site-grid">
-            {[tips.slice(0, 3), tips.slice(3)].map((column, index) => (
+            {[
+              [t("tips.arrive"), t("tips.photo"), t("tips.water")],
+              [t("tips.oil"), t("tips.gloves")],
+            ].map((column, index) => (
               <ul key={index} className="col-span-12 lg:col-span-6">
                 {column.map((tip) => <li key={tip} className="t-body site-rule-bottom py-6">{tip}</li>)}
               </ul>

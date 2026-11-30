@@ -53,3 +53,38 @@ describe("designs page", () => {
     expect(empty).toContain('href="/vi/services"');
   });
 });
+
+describe("designs page in Japanese", () => {
+  const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+  it("renders the head, the count, the filters and the cards in Japanese", () => {
+    query.value = "style=花";
+    vi.mocked(useDesignGallery).mockReturnValue({
+      ...ready, designs: [design], facets: { styles: ["花"], nailLengths: ["ショート"] },
+    });
+    const markup = renderSite(<DesignsView />, { locale: "ja" });
+    expect(markup).toContain(">ネイルデザイン</h1>");
+    expect(markup).toContain("1点のデザインを参考価格つきで掲載しています。お好みのデザインを選んでご予約ください。");
+    expect(markup).toContain('aria-label="スタイル"');
+    expect(markup).toContain('aria-label="爪の長さ"');
+    expect(markup).toContain(">すべて<");
+    expect(markup).toContain('href="/ja/designs"');
+    expect(markup).toContain('href="/ja/designs/design-1"');
+    expect(markup).toContain("デザイン No.29");
+    expect(markup).not.toMatch(VIETNAMESE);
+    expect(markup).not.toMatch(/undefined|NaN|href="\/vi/);
+  });
+
+  it("words the loading, error and empty states in Japanese", () => {
+    vi.mocked(useDesignGallery).mockReturnValue({ ...ready, designs: [], isLoading: true });
+    expect(renderSite(<DesignsView />, { locale: "ja" })).toContain("読み込み中…");
+    vi.mocked(useDesignGallery).mockReturnValue({ ...ready, designs: [], error: new Error("offline") });
+    expect(renderSite(<DesignsView />, { locale: "ja" })).toContain("ネイルデザインを読み込めませんでした。");
+    vi.mocked(useDesignGallery).mockReturnValue({ ...ready, designs: [] });
+    const empty = renderSite(<DesignsView />, { locale: "ja" });
+    expect(empty).toContain("公開中のデザインはまだありません。");
+    expect(empty).toContain("メニュー・料金を見る");
+    expect(empty).toContain('href="/ja/services"');
+    expect(empty).not.toMatch(VIETNAMESE);
+  });
+});
