@@ -40,6 +40,17 @@ describe("PublicServiceAddonPicker in ja", () => {
     expect(markup).toContain("トップコート");
     expect(markup).toContain("ツヤ");
     expect(markup).toContain("1〜2つ選択");
+    // An optional multi-select group says "up to n", not "0〜n".
+    const optional = renderSite(
+      <PublicServiceAddonPicker
+        groups={[{ ...groups[0], required: false, minSelections: 0, maxSelections: 3 }]}
+        selectedOptionIds={[]}
+        onToggle={vi.fn()}
+      />,
+      { locale: "ja" },
+    );
+    expect(optional).toContain("3つまで選択可");
+    expect(optional).not.toContain("0〜");
     expect(markup).toContain("1つ選択");
     expect(markup).toContain("¥1,500 · 20分");
     expect(markup).toContain("現在ご利用いただけません");

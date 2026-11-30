@@ -9,7 +9,7 @@ const params = (locale: SiteLocale) =>
   ({ params: Promise.resolve({ locale }) }) as PageProps<"/[locale]/account-deletion">;
 
 const NOTICE =
-  "このページは、現在ベトナム語でのみご案内しています。アカウント削除のご依頼やご不明な点は、yabainail@gmail.com までご連絡ください。";
+  "このページは、現在ベトナム語でのみご案内しています。アカウント削除のご依頼は、ご登録の電話番号を添えて yabainail@gmail.com までご連絡ください。ご不明な点も同じアドレスで承ります。";
 
 describe("/[locale]/account-deletion", () => {
   it("renders exactly the Vietnamese document in vi, with no notice", async () => {
@@ -22,6 +22,8 @@ describe("/[locale]/account-deletion", () => {
   it("puts the Japanese notice above the Vietnamese document in ja", async () => {
     const markup = renderSite(await AccountDeletionRoute(params("ja")), { locale: "ja" });
     expect(markup).toContain(NOTICE);
+    // The binding text asks for the registered phone number in the email.
+    expect(NOTICE).toContain("ご登録の電話番号を添えて");
     expect(markup.indexOf(NOTICE)).toBeLessThan(markup.indexOf("lang=\"vi\""));
     expect(markup).toContain("<div lang=\"vi\">");
     expect(markup).toContain("Yêu cầu xóa tài khoản");
@@ -37,5 +39,7 @@ describe("/[locale]/account-deletion", () => {
     const ja = await generateMetadata(params("ja"));
     expect(ja.title).toEqual({ absolute: "アカウント削除のご依頼｜Yabai Nail" });
     expect(ja.alternates).toEqual({ canonical: "/vi/account-deletion" });
+    // The snippet says the page is in Vietnamese, as the notice does.
+    expect(ja.description).toBe("Yabai Nailのアカウントと関連データの削除を依頼する方法のご案内です（現在ベトナム語のみ）。");
   });
 });

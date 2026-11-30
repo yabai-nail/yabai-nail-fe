@@ -46,7 +46,7 @@
     "phone": "電話番号",
     "phonePlaceholder": "電話番号",
     "note": "ご要望・備考（任意）",
-    "notePlaceholder": "例：アレルギーのある製品、ほかにご希望の時間など…",
+    "notePlaceholder": "例：アレルギーのある製品、ほかにご希望の時間など",
     "sending": "送信中…",
     "submit": "この内容で予約する"
   },
@@ -56,14 +56,14 @@
     "instructions": "時間を選ぶ前に、必須の項目をすべてお選びください。",
     "groupFallback": "追加オプション",
     "chooseOne": "1つ選択",
-    "chooseRange": "{minimum}〜{maximum}つ選択",
+    "chooseRange": "{minimum, plural, =0 {{maximum}つまで選択可} other {#〜{maximum}つ選択}}",
     "unavailable": "現在ご利用いただけません",
     "priceDuration": "{price} · {minutes}分",
     "minimumRequired": "{minimum}つ以上お選びください。"
   },
   "confirmation": {
     "eyebrow": "予約完了",
-    "title": "<ph>ご予約</ph><ph>ありがとうございます。</ph>",
+    "title": "<ph>ご予約</ph><ph>ありがとうございます</ph>",
     "lead": "<name>{branch}</name>でのご予約を承りました。ご来店前に、店舗から確認のご連絡を差し上げます。",
     "bookingNumber": "予約番号：{id}",
     "home": "トップページへ"
@@ -71,13 +71,13 @@
   "errors": {
     "generic": "ご予約を完了できませんでした。もう一度お試しください。",
     "signIn": "ログインしてから、もう一度お試しください。",
-    "network": "通信できませんでした。接続をご確認のうえ、もう一度お試しください。",
+    "network": "接続できませんでした。通信環境をご確認のうえ、もう一度お試しください。",
     "invalid": "ご予約の内容に不備があります。ご確認ください。",
-    "outsideWindow": "この日時はご予約いただける期間外です。別の時間をお選びください。",
+    "outsideWindow": "この日時はご予約いただける期間外です。別の日時をお選びください。",
     "slotTaken": "この時間は、ほかのお客様のご予約が入りました。別の時間をお選びください。",
-    "overlap": "この時間帯には、すでにご予約があります。",
+    "overlap": "同じ時間帯に、すでにご予約をいただいています。",
     "openLimit": "現在のご予約が上限の3件に達しています。",
-    "staffUnavailable": "選択したスタッフはこのご予約を担当できません。別のスタッフまたは時間をお選びください。",
+    "staffUnavailable": "担当スタッフがこのご予約をお受けできません。別のスタッフまたは時間をお選びください。",
     "serviceUnavailable": "選択したメニューまたは追加オプションは、現在ご利用いただけません。"
   }
 }
