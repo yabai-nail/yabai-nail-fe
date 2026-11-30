@@ -18,7 +18,7 @@ const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
  */
 const PHOTO_FRAME = [
   "relative overflow-hidden",
-  "h-[max(160px,calc(100svh-var(--site-nav)-var(--site-bar)-460px))]",
+  "h-[max(160px,calc(100svh-var(--site-nav)-var(--site-bar)-540px))]",
   "sm:h-[max(240px,min(50vw,calc(100svh-var(--site-nav)-500px)))]",
   "lg:h-[clamp(320px,calc(100svh-var(--site-nav)-240px),720px)]",
 ].join(" ");
