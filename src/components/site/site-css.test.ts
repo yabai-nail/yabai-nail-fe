@@ -18,6 +18,30 @@ const rule = (selector: string, from = 0): string => {
   return css.slice(at, css.indexOf("}", at));
 };
 
+describe("critique items 7 and 8: home screens", () => {
+  it("centres a home screen's content from 1024 px, with 96 px above and below", () => {
+    const at = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-section[data-h] {");
+    expect(at).toBeGreaterThan(0);
+    const screen = rule(".site-shell .site-section[data-h]", at);
+    expect(screen).toMatch(/min-height: calc\(var\(--h\) \* 100svh\)/);
+    expect(screen).toMatch(/display: flex/);
+    expect(screen).toMatch(/flex-direction: column/);
+    expect(screen).toMatch(/justify-content: center/);
+    expect(screen).toMatch(/--site-padt: 96px/);
+    expect(screen).toMatch(/--site-padb: 96px/);
+  });
+
+  it("gives a phone section without hm its content height on the 96 / 48 paddings", () => {
+    const phone = rule(".site-shell");
+    expect(phone).toMatch(/--site-padt: 96px/);
+    expect(phone).toMatch(/--site-padb: 48px/);
+    // Only an explicit hm forces phone screens; nothing else sets a phone min-height.
+    expect(css).toMatch(/@media \(max-width: 639\.98px\) \{\n {4}\.site-shell \.site-section\[data-hm\] \{\n {6}min-height: calc\(var\(--hm\) \* 100lvh\);/);
+    const phoneOnly = css.slice(css.indexOf("@media (max-width: 639.98px) {\n    .site-shell .site-section[data-hm]"));
+    expect(phoneOnly.slice(0, phoneOnly.indexOf("@media (min-width: 640px)"))).not.toContain("[data-h]");
+  });
+});
+
 describe("critique item 2: Noto Serif JP for Japanese headings and accents", () => {
   it("loads Noto Serif JP 500 and 600 with next/font, swap, no preload, as --site-font-jp-serif on the shell", () => {
     expect(layout).toMatch(/import \{ Noto_Serif_JP \} from "next\/font\/google";/);

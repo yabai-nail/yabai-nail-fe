@@ -96,8 +96,18 @@
     }
   }
 
+  /*
+   * From 1024 a home screen centres its content with 96 px above and below,
+   * instead of hanging it under 120 px with a dead band at the foot
+   * (critique item 7). The wrap keeps its width; content grows into the room.
+   */
   @media (min-width: 1024px) {
     .site-shell .site-section[data-h] {
+      --site-padt: 96px;
+      --site-padb: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
       min-height: calc(var(--h) * 100svh);
     }
   }
