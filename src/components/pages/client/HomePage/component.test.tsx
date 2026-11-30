@@ -95,7 +95,7 @@ describe("_HomePage with today's data", () => {
     expect(text(prices).indexOf("¥7.480")).toBeLessThan(text(prices).indexOf("¥7.980"));
     expect(text(prices)).not.toContain("¥200");
     expect(count(prices, /<img\b/g)).toBe(2);
-    expect(prices).toMatch(/aria-hidden="true"[^>]*>\s*<span[^>]*><img alt=""/);
+    expect(prices).toMatch(/aria-hidden="true"[^>]*>\s*<span[^>]*><img\salt=""/);
   });
 
   it("shows the access moment instead of a nail photo in the branches (critique item 13)", () => {

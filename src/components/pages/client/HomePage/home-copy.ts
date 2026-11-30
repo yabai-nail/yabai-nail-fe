@@ -184,19 +184,16 @@ export const homeCopy = {
     until: (date: string) => `Đến ${date}`,
     action: "Đặt lịch",
   },
-  /** Link labels and alt texts the view model builds around data. */
+  /**
+   * Link labels and alt texts the view model builds around data. Design labels
+   * and alts are the site-wide `designLinkLabel` / `designAlt` (review R-8).
+   */
   links: {
     allDesigns: "Xem mẫu nail",
     allBranches: "Xem tất cả chi nhánh",
-    design: (name: string) => `Xem mẫu ${name}`,
-    /** "Mẫu 29" reads "Xem mẫu 29", not "Xem mẫu Mẫu 29". */
-    numberedDesign: (number: string) => `Xem mẫu ${number}`,
     book: (serviceName: string) => `Đặt lịch ${serviceName}`,
   },
   alt: {
-    design: (name: string) => `Mẫu nail ${name}`,
-    /** "Mẫu 29" reads "Mẫu nail 29", not "Mẫu nail Mẫu 29" (review R-8). */
-    numberedDesign: (number: string) => `Mẫu nail ${number}`,
     service: (name: string) => `Ảnh dịch vụ ${name}`,
     branch: (name: string) => `Chi nhánh ${name}`,
   },

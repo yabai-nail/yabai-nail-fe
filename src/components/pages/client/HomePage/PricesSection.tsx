@@ -24,13 +24,13 @@ const DETAIL_SIZES = "(min-width:1024px) 600px, 64vw";
 
 /**
  * The section must stay one screen (h 1, ht 1) inside the 96 px paddings. From
- * 640 px the rows shown follow the screen height: 6 from 960 px, 5 from 860 px,
- * 3 below (the head link leads to the full price list, and the cheapest sets
- * come first). Phones (content height) always list all 6; tablets (640–1023)
+ * 1024 px the rows shown follow the screen height: 6 from 1040 px, 5 from
+ * 960 px, 4 from 860 px, 3 below (the head link leads to the full price list,
+ * and the cheapest sets come first). Phones (content height) always list all 6; tablets (640–1023)
  * list 5 beside the photo.
  */
 const ROWS_CLASS =
-  "[@media(min-width:640px)_and_(max-width:1023.98px)]:[&>li:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:959.98px)]:[&>li:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:859.98px)]:[&>li:nth-child(n+4)]:hidden";
+  "[@media(min-width:640px)_and_(max-width:1023.98px)]:[&>li:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:1039.98px)]:[&>li:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:959.98px)]:[&>li:nth-child(n+5)]:hidden [@media(min-width:1024px)_and_(max-height:859.98px)]:[&>li:nth-child(n+4)]:hidden";
 
 /**
  * Rows and photos: 6/6 from 1024 (the pair side by side); at 640–1023 the rows
@@ -72,7 +72,7 @@ const Loading = () => (
   <div className="site-grid items-start sm:gap-y-6">
     <div className={ROWS_COL}>
       <Skeleton shape="line" className="mb-4 w-1/3" />
-      <div className="flex flex-col [@media(min-width:1024px)_and_(max-height:959.98px)]:[&>span:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:859.98px)]:[&>span:nth-child(n+4)]:hidden">
+      <div className="flex flex-col [@media(min-width:1024px)_and_(max-height:1039.98px)]:[&>span:nth-child(n+6)]:hidden [@media(min-width:1024px)_and_(max-height:959.98px)]:[&>span:nth-child(n+5)]:hidden [@media(min-width:1024px)_and_(max-height:859.98px)]:[&>span:nth-child(n+4)]:hidden">
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} shape="block" className="h-16 site-rule-bottom" />
         ))}

@@ -1,5 +1,7 @@
 import {
   SITE_CITY,
+  designAlt,
+  designLinkLabel,
   formatDate,
   pickDistinct,
   sortBranches,
@@ -203,20 +205,8 @@ export const bookingStartHref = (branchId: string | null): string =>
 const designPhotoUrl = (design: SiteDesign): string | null =>
   design.imageUrl ?? design.images[0] ?? null;
 
-const numberedName = (displayName: string): string | null =>
-  /^Mẫu\s+(.+)$/.exec(displayName)?.[1] ?? null;
-
-/** "Xem mẫu 29" for "Mẫu 29"; "Xem mẫu yabai01" for "yabai01". */
-export const designLinkLabel = (displayName: string): string => {
-  const numbered = numberedName(displayName);
-  return numbered ? LINKS.numberedDesign(numbered) : LINKS.design(displayName);
-};
-
-/** "Mẫu nail 29" for "Mẫu 29" (review R-8); "Mẫu nail yabai01" for "yabai01". */
-export const designAlt = (displayName: string): string => {
-  const numbered = numberedName(displayName);
-  return numbered ? ALT.numberedDesign(numbered) : ALT.design(displayName);
-};
+/** The shared design labels (review R-8: one rule for home, the grid and the detail page). */
+export { designAlt, designLinkLabel };
 
 const designPhoto = (design: SiteDesign): HomePhoto | null => {
   const src = designPhotoUrl(design);
