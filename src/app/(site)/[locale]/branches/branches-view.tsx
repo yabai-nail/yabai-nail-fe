@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { EmptyState, ErrorState, PageHead, SiteWrap, Skeleton } from "@/components/site";
+import { EmptyState, ErrorState, LoadingText, PageHead, SiteWrap, Skeleton } from "@/components/site";
 import { useSalon, useSiteBranches, type SiteBranch } from "@/components/site/data";
 import { BranchBookingCard } from "./BranchBookingCard";
 
@@ -14,16 +14,17 @@ function BranchBlock({ branch }: Readonly<{ branch: SiteBranch }>) {
 
 export function BranchesView() {
   const { branches, isLoading, error, retry } = useSiteBranches();
+  const t = useTranslations("site.branches");
   const common = useTranslations("site.common");
   return (
     <main id="main">
-      <PageHead title="Chi nhánh" lead={isLoading ? <Skeleton shape="line" /> : !error && branches.length > 0 ? (
-        <>{branches.length} chi nhánh tại {common("city")}. Địa chỉ, giờ mở cửa và cách đặt lịch ở từng nơi.</>
+      <PageHead title={t("page.title")} lead={isLoading ? <Skeleton shape="line" /> : !error && branches.length > 0 ? (
+        t("page.lead", { count: branches.length, city: common("city") })
       ) : undefined} />
       <SiteWrap className="pb-12 sm:pb-16">
         {isLoading ? (
           <div aria-busy="true">
-            <span role="status" className="sr-only">Đang tải…</span>
+            <span role="status" className="sr-only"><LoadingText /></span>
             {[0, 1].map((index) => (
               <div key={index} className="site-grid site-rule-bottom gap-y-6 py-12 first:pt-0">
                 <Skeleton shape="lines" lines={6} className="col-span-12 lg:col-span-6" />
@@ -32,9 +33,9 @@ export function BranchesView() {
             ))}
           </div>
         ) : error ? (
-          <ErrorState title="Không tải được danh sách chi nhánh." onRetry={retry} />
+          <ErrorState title={t("states.error")} onRetry={retry} />
         ) : branches.length === 0 ? (
-          <EmptyState title="Chưa có chi nhánh nào được công bố." />
+          <EmptyState title={t("states.empty")} />
         ) : <ul>{branches.map((branch) => <BranchBlock key={branch.id} branch={branch} />)}</ul>}
       </SiteWrap>
     </main>

@@ -47,6 +47,26 @@ describe("BranchBookingCard", () => {
     expect(markup.indexOf("Giờ mở cửa")).toBeLessThan(markup.indexOf("<img"));
   });
 
+  it("renders the facts in Japanese with code labels, salon hours and /ja links", () => {
+    const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+    const markup = renderSite(<BranchBookingCard branch={{ ...branch, imageUrl: "/branch.webp" }} salon={salon} />, { locale: "ja" });
+    expect(markup).toContain('href="/ja/booking/services?branchId=branch-tenjin"');
+    expect(markup).toContain("この店舗で予約する");
+    expect(markup).toContain("地図を見る");
+    expect(markup).toContain("（新しいタブで開きます）");
+    expect(markup).toContain("営業時間");
+    expect(markup).toContain("10:00〜20:00");
+    expect(markup).toContain("最終受付");
+    expect(markup).toContain("設備・サービス");
+    expect(markup).toContain("Wi-Fi · ドリンクサービス");
+    expect(markup).toContain("お支払い方法");
+    expect(markup).toContain("現金 · PayPay");
+    expect(markup).toContain('alt="天神店の店舗写真"');
+    expect(markup).not.toContain('lang="ja"');
+    expect(markup).not.toMatch(VIETNAMESE);
+    expect(markup).not.toMatch(/undefined|NaN|WIFI|CASH|href="\/vi/);
+  });
+
   it("announces loading while keeping the branch contacts available", () => {
     const markup = renderSite(<BranchBookingCard branch={branch} />);
     expect(markup).toContain('aria-busy="true"');
