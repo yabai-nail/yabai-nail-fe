@@ -1,1 +1,69 @@
-{}
+{
+  "metadata": {
+    "title": "予約｜YABAI Nail Studio",
+    "stepOneTitle": "予約するメニューを選ぶ",
+    "stepTwoTitle": "スタッフと日時を選ぶ"
+  },
+  "stepOne": {
+    "step": "ステップ 1／2",
+    "lead": "ご希望のメニューを選び、次にスタッフと日時をお選びください。",
+    "branch": "店舗",
+    "chooseService": "メニューを選ぶ",
+    "chooseServiceForBooking": "予約するメニューを選ぶ",
+    "serviceAlt": "メニューの画像：{name}",
+    "serviceDuration": "所要時間：{duration}分",
+    "chooseThisService": "このメニューを選ぶ",
+    "chooseServiceAria": "{name}を選ぶ",
+    "waitingBranches": "店舗情報を確認しています…",
+    "loadingServices": "メニューを読み込み中…",
+    "loadingServicesFallback": "メニューを読み込み中…",
+    "loadServicesError": "メニューを読み込めませんでした。もう一度お試しください。",
+    "noServices": "この店舗のメニューは、まだ公開していません。"
+  },
+  "stepTwo": {
+    "step": "ステップ 2／2",
+    "missingParams": "先にメニューをお選びください。",
+    "branchFallback": "店舗",
+    "serviceFallback": "メニュー",
+    "loadingAddons": "追加オプションを読み込み中…",
+    "loadAddonsError": "追加オプションを読み込めませんでした。もう一度お試しください。",
+    "staff": "担当スタッフ",
+    "anyStaff": "指名なし",
+    "dateTime": "日時",
+    "chooseDateTime": "日時を選ぶ",
+    "appointmentDate": "ご希望日",
+    "finishAddonsFirst": "先に必須の追加オプションをお選びください。",
+    "loadingSlots": "空き時間を読み込み中…",
+    "noAvailableSlots": "この日に空き時間はありません。",
+    "contact": "ご連絡先",
+    "yourInfo": "お客様情報",
+    "name": "お名前",
+    "fullNamePlaceholder": "お名前",
+    "phone": "電話番号",
+    "phonePlaceholder": "電話番号",
+    "note": "ご要望・備考（任意）",
+    "notePlaceholder": "例：苦手な成分、ご希望の時間帯など…",
+    "sending": "送信中…",
+    "confirm": "この内容で予約する"
+  },
+  "addons": {
+    "ariaLabel": "追加オプション",
+    "heading": "追加オプション",
+    "instructions": "日時を選ぶ前に、必須項目をお選びください。",
+    "chooseOne": "1つ選択",
+    "chooseRange": "{minimum}〜{maximum}つ選択",
+    "unavailable": "現在ご利用いただけません",
+    "priceDuration": "{price} · {duration}分",
+    "minimumRequired": "{minimum}つ以上お選びください。"
+  },
+  "confirmation": {
+    "eyebrow": "予約完了",
+    "thanks": "ご予約ありがとうございます。",
+    "lead": "{branch}でのご予約を承りました。ご来店前に、店舗から確認のご連絡を差し上げます。",
+    "bookingNumber": "予約番号：{id}",
+    "home": "トップページへ"
+  },
+  "errors": {
+    "generic": "予約を作成できませんでした。もう一度お試しください。"
+  }
+}

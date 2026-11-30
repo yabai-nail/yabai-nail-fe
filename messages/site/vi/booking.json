@@ -1,1 +1,69 @@
-{}
+{
+  "metadata": {
+    "title": "Đặt lịch — YABAI Nail Studio",
+    "stepOneTitle": "Chọn dịch vụ để đặt lịch",
+    "stepTwoTitle": "Chọn kỹ thuật viên và thời gian"
+  },
+  "stepOne": {
+    "step": "Bước 1 trên 2",
+    "lead": "Chọn dịch vụ bạn muốn để tiếp tục chọn kỹ thuật viên và thời gian.",
+    "branch": "Chi nhánh",
+    "chooseService": "Chọn dịch vụ",
+    "chooseServiceForBooking": "Chọn dịch vụ để đặt lịch",
+    "serviceAlt": "Ảnh dịch vụ {name}",
+    "serviceDuration": "{duration} phút",
+    "chooseThisService": "Chọn dịch vụ này",
+    "chooseServiceAria": "Chọn dịch vụ {name}",
+    "waitingBranches": "Đang chờ dữ liệu chi nhánh…",
+    "loadingServices": "Đang tải dịch vụ…",
+    "loadingServicesFallback": "Đang tải dịch vụ…",
+    "loadServicesError": "Không tải được dịch vụ. Vui lòng thử lại.",
+    "noServices": "Chi nhánh chưa công bố dịch vụ nào."
+  },
+  "stepTwo": {
+    "step": "Bước 2 trên 2",
+    "missingParams": "Vui lòng chọn dịch vụ trước khi tiếp tục.",
+    "branchFallback": "Chi nhánh",
+    "serviceFallback": "Dịch vụ",
+    "loadingAddons": "Đang tải tùy chọn dịch vụ…",
+    "loadAddonsError": "Không tải được tùy chọn dịch vụ. Vui lòng thử lại.",
+    "staff": "Kỹ thuật viên",
+    "anyStaff": "Bất kỳ ai rảnh",
+    "dateTime": "Thời gian",
+    "chooseDateTime": "Chọn ngày và giờ",
+    "appointmentDate": "Ngày hẹn",
+    "finishAddonsFirst": "Hoàn tất tùy chọn dịch vụ trước khi chọn khung giờ.",
+    "loadingSlots": "Đang tải khung giờ…",
+    "noAvailableSlots": "Không có khung giờ khả dụng cho ngày này.",
+    "contact": "Thông tin liên hệ",
+    "yourInfo": "Thông tin của bạn",
+    "name": "Tên",
+    "fullNamePlaceholder": "Họ và tên của bạn",
+    "phone": "Số điện thoại",
+    "phonePlaceholder": "Số điện thoại của bạn",
+    "note": "Ghi chú (tùy chọn)",
+    "notePlaceholder": "Ví dụ: dị ứng sản phẩm nào đó, thời gian mong muốn khác…",
+    "sending": "Đang gửi…",
+    "confirm": "Xác nhận đặt lịch"
+  },
+  "addons": {
+    "ariaLabel": "Tùy chọn dịch vụ",
+    "heading": "Tùy chọn dịch vụ",
+    "instructions": "Chọn đủ các mục bắt buộc trước khi chọn giờ.",
+    "chooseOne": "Chọn một",
+    "chooseRange": "Chọn từ {minimum} đến {maximum}",
+    "unavailable": "Hiện không khả dụng",
+    "priceDuration": "{price} · {duration} phút",
+    "minimumRequired": "Vui lòng chọn ít nhất {minimum} tùy chọn."
+  },
+  "confirmation": {
+    "eyebrow": "Đặt lịch thành công",
+    "thanks": "Cảm ơn bạn!",
+    "lead": "Lịch hẹn của bạn tại {branch} đã được ghi nhận. Chúng tôi sẽ liên hệ xác nhận trước giờ hẹn.",
+    "bookingNumber": "Mã lịch hẹn: {id}",
+    "home": "Về trang chủ"
+  },
+  "errors": {
+    "generic": "Không thể tạo lịch hẹn. Vui lòng thử lại."
+  }
+}
