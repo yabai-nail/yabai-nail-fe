@@ -385,7 +385,7 @@ describe("buildHomeModel in ja", () => {
 
   it("writes every sub-line as one Japanese sentence, the names as data", () => {
     expect(piecesText(heroSubline([], ja))).toBe(
-      "デザイン、担当スタッフ、ご希望の日時を選んで、アカウント登録なしでオンライン予約いただけます。",
+      "デザイン、担当スタッフ、ご希望の日時を選んで、オンラインでご予約いただけます。",
     );
     expect(piecesText(heroSubline([HAKATA], ja))).toMatch(/^博多店で、デザイン/);
     const two = heroSubline([TENJIN, HAKATA], ja);
@@ -403,7 +403,7 @@ describe("buildHomeModel in ja", () => {
       value: "3分",
       label: [{ text: "博多駅", data: true }, { text: "・" }, { text: "天神駅", data: true }, { text: "から徒歩" }],
     });
-    expect(cellOf(cells, "hours")?.label).toEqual([{ text: "博多店", data: true }, { text: "の営業終了時間" }]);
+    expect(cellOf(cells, "hours")?.label).toEqual([{ text: "博多店", data: true }, { text: "の閉店" }]);
     expect(cellOf(cells, "warranty")).toMatchObject({ value: "7日間", label: [{ text: "施術後の保証" }] });
     expect(cellOf(cells, "payments")).toEqual({
       key: "payments",
@@ -425,7 +425,7 @@ describe("buildHomeModel in ja", () => {
     );
     expect(model.prices.status === "ready" && model.prices.rows[0].ariaLabel).toBe(`${service(10).name}を予約する`);
     expect(withPhoto.visit.status === "ready" && withPhoto.visit.photo).toMatchObject({
-      alt: "博多店の写真",
+      alt: "博多店の店舗写真",
       linkLabel: "店舗一覧を見る",
     });
     expect(model.visit.status === "ready" && model.visit.linkLabel).toBe("店舗一覧を見る");

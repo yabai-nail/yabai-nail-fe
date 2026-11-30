@@ -10,7 +10,7 @@ const base: ShellFooterData = {
   homeLabel: "YABAI — Trang chủ",
   showClose: true,
   closeTitle: "Đặt lịch làm nail tại YABAI",
-  closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
+  closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần đăng ký tài khoản — chỉ cần xác nhận số điện thoại bằng mã SMS khi đặt lịch.",
   bookingHref: "/booking/services",
   bookingLabel: "Đặt lịch",
   description: "Tiệm nail tại Fukuoka. Đặt lịch trực tuyến.",
@@ -54,7 +54,7 @@ describe("customer footer", () => {
     expect(markup).toContain(
       '<div class="site-close"><div class="site-wrap wrap site-close-wrap"><h2 class="t-h1 site-close-title">Đặt lịch làm nail tại YABAI</h2>',
     );
-    expect(markup).toContain('<p class="t-lead site-close-line">Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.</p>');
+    expect(markup).toContain('<p class="t-lead site-close-line">Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần đăng ký tài khoản — chỉ cần xác nhận số điện thoại bằng mã SMS khi đặt lịch.</p>');
     expect(markup).toContain(
       'class="site-btn site-btn--primary site-btn--lg site-close-book max-sm:hidden" href="/vi/booking/services">Đặt lịch</a>',
     );
@@ -123,7 +123,8 @@ describe("customer footer", () => {
     expect(markup).toContain(
       '<h2 class="t-h1 site-close-title"><span class="site-ph">YABAIで</span><span class="site-ph">ネイルのご予約を</span></h2>',
     );
-    expect(markup).toContain("メニュー・店舗・日時をお選びください。アカウント登録は不要です。");
+    // No registration, but the phone is confirmed by SMS: never "no sign-in needed".
+    expect(markup).toContain("メニュー・店舗・日時をお選びください。アカウント登録は不要です。ご予約の際にSMSで電話番号を確認します。");
     expect(markup).toContain("福岡のネイルサロンです。オンラインでご予約いただけます。");
     expect(markup).toContain('aria-label="YABAI トップページ"');
     expect(markup).toContain('aria-label="ご案内"');

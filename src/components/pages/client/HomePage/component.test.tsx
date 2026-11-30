@@ -255,13 +255,13 @@ describe("_HomePage in ja", () => {
     for (const kicker of ["Gallery", "Menu &amp; Price", "Why YABAI", "Access", "How to book", "FAQ"]) {
       expect(html).toMatch(new RegExp(`font-display italic[^"]*"[^>]*>(<span[^>]*></span>)?${kicker}<`));
     }
-    // The tategaki stays Japanese: set vertically it labels the photo, it does not repeat the h1.
-    expect(html).toMatch(/lang="ja"[^>]*>福岡のネイルサロン</);
+    // The tategaki stays Japanese: set vertically it labels the photo, it does not repeat the h1 (review ja-h).
+    expect(html).toMatch(/lang="ja"[^>]*>ネイルケア・ネイルデザイン</);
   });
 
   it("states the facts in Japanese, with ja prices and durations", () => {
     const hero = flat(section(html, "hero"));
-    for (const fact of ["3分博多駅・天神駅から徒歩", "23:00博多店の営業終了時間", "7日間施術後の保証", "PayPay現金・Visa・Mastercardにも対応"]) {
+    for (const fact of ["3分博多駅・天神駅から徒歩", "23:00博多店の閉店", "7日間施術後の保証", "PayPay現金・Visa・Mastercardにも対応"]) {
       expect(hero).toContain(fact);
     }
     expect(text(section(html, "prices"))).toMatch(/180分・7日間保証/);
@@ -281,7 +281,7 @@ describe("_HomePage in ja", () => {
     expect(text(renderJa({ branches: failed([]) }))).toContain("店舗情報を読み込めませんでした。");
     expect(text(renderJa({ menu: failed([]) }))).toContain("料金表を読み込めませんでした。");
     expect(text(renderJa({ menu: ready([group("empty", [])]) }))).toContain("この店舗の料金は、まだオンラインで公開していません。");
-    expect(text(renderJa({ branches: ready([]) }))).toContain("現在、オンライン予約を受け付けている店舗はありません。");
+    expect(text(renderJa({ branches: ready([]) }))).toContain("オンライン予約を受け付けている店舗はまだありません。");
 
     const withData = renderJa({
       reviews: ready([{ ...review(1), comment: "とても綺麗でした。", reply: "ありがとうございます" }]),

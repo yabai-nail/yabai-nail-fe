@@ -10,11 +10,11 @@
     "primary": "Đặt lịch",
     "secondary": "Xem mẫu nail",
     "subline": {
-      "short": "Chọn kỹ thuật viên và giờ hẹn, đặt lịch không cần tài khoản.",
-      "none": "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
-      "one": "Chi nhánh <name>{branch}</name>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
-      "two": "{count} chi nhánh: <names></names>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.",
-      "many": "{count} chi nhánh tại {city}. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản."
+      "short": "Chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.",
+      "none": "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.",
+      "one": "Chi nhánh <name>{branch}</name>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.",
+      "two": "{count} chi nhánh: <names></names>. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.",
+      "many": "{count} chi nhánh tại {city}. Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến."
     },
     "notice": {
       "promotion": "Ưu đãi: <name>{title}</name>",
@@ -99,7 +99,7 @@
   "guide": {
     "kicker": "ご予約の流れ",
     "title": "Đặt lịch trong ba bước",
-    "lead": "Chọn dịch vụ, chọn kỹ thuật viên và giờ, rồi xác nhận. Không cần tạo tài khoản.",
+    "lead": "Chọn dịch vụ, chọn kỹ thuật viên và giờ, rồi xác nhận. Không cần đăng ký tài khoản — chỉ cần xác nhận số điện thoại bằng mã SMS khi đặt lịch.",
     "steps": {
       "service": {
         "title": "Chọn dịch vụ",
@@ -111,7 +111,7 @@
       },
       "confirm": {
         "title": "Xác nhận lịch hẹn",
-        "body": "Nhập tên và số điện thoại. Lịch hẹn được ghi nhận ngay, kèm mã lịch hẹn."
+        "body": "Nhập tên và số điện thoại, rồi xác nhận số điện thoại bằng mã SMS. Lịch hẹn được ghi nhận ngay, kèm mã lịch hẹn."
       }
     },
     "action": "Đặt lịch",
@@ -120,7 +120,7 @@
     "faq": {
       "account": {
         "question": "Tôi có cần tài khoản để đặt lịch không?",
-        "answer": "Không. Bạn chỉ cần nhập tên và số điện thoại ở bước cuối."
+        "answer": "Không cần đăng ký tài khoản — chỉ cần xác nhận số điện thoại bằng mã SMS khi đặt lịch."
       },
       "duration": {
         "question": "Làm một bộ nail mất bao lâu?",

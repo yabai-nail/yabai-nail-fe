@@ -28,7 +28,7 @@
   },
   "footer": {
     "closeTitle": "<ph>YABAIで</ph><ph>ネイルのご予約を</ph>",
-    "closeLine": "メニュー・店舗・日時をお選びください。アカウント登録は不要です。",
+    "closeLine": "メニュー・店舗・日時をお選びください。アカウント登録は不要です。ご予約の際にSMSで電話番号を確認します。",
     "description": "{city}のネイルサロンです。オンラインでご予約いただけます。",
     "pagesLabel": "ページ",
     "branchesLabel": "店舗",

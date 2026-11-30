@@ -56,6 +56,22 @@ describe("site catalogues", () => {
       "<¥7,980>[〜]",
     );
   });
+
+  // Owner ruling (2026-11-30): booking needs no registration, but POST /appointments
+  // needs a customer sign-in, which confirms the phone by an SMS code. So any line
+  // that says "no account needed" must also say the SMS confirmation.
+  it("never claims booking needs no account without the SMS phone confirmation", () => {
+    const NO_ACCOUNT = /không cần (tạo |đăng ký )?tài khoản|アカウント登録(は不要|不要|なし)|登録不要/i;
+    const valuesOf = (value: unknown, path = ""): Array<[string, string]> =>
+      value && typeof value === "object"
+        ? Object.entries(value).flatMap(([key, child]) => valuesOf(child, path ? `${path}.${key}` : key))
+        : [[path, String(value)]];
+    const claims = SITE_LOCALES.flatMap((locale) =>
+      valuesOf(getSiteMessages(locale).site).filter(([, text]) => NO_ACCOUNT.test(text)).map(([key, text]) => ({ locale, key, text })),
+    );
+    expect(claims.length).toBeGreaterThan(0);
+    for (const claim of claims) expect(claim, `${claim.locale} ${claim.key}`).toMatchObject({ text: expect.stringContaining("SMS") });
+  });
 });
 
 describe("site 404", () => {

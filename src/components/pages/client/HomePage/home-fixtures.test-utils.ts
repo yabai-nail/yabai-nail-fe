@@ -32,7 +32,8 @@ export const vi = VI;
 
 export const MEDIA = "https://api.example.test/api/v1/media";
 export const TAIL =
-  "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.";
+  // No "no account" claim in the hero: booking verifies the phone by SMS (owner ruling, 2026-11-30).
+  "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.";
 
 export const ready = <T>(data: T): HomeSource<T> => ({ data, isLoading: false, error: undefined });
 export const loading = <T>(data: T): HomeSource<T> => ({ data, isLoading: true, error: undefined });
