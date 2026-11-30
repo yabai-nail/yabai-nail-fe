@@ -200,6 +200,13 @@
     padding: calc(var(--site-padt) - 24px) 0 48px;
   }
 
+  /* Less air above an inner page's h1 on desktop (critique item 18). */
+  @media (min-width: 1024px) {
+    .site-shell .site-pagehead {
+      padding-top: 64px;
+    }
+  }
+
   .site-shell .site-pagehead-notice {
     margin-bottom: 16px;
   }

@@ -42,6 +42,14 @@ describe("critique items 7 and 8: home screens", () => {
   });
 });
 
+describe("critique item 18: inner page head", () => {
+  it("has 64 px above the h1 from 1024", () => {
+    const at = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-pagehead {");
+    expect(at).toBeGreaterThan(0);
+    expect(rule(".site-shell .site-pagehead", at)).toMatch(/padding-top: 64px/);
+  });
+});
+
 describe("critique item 14: the footer close", () => {
   it("is a full-bleed --surface-secondary band, centred, 96 px padding (128 px from 1024)", () => {
     const band = rule(".site-shell .site-close");
