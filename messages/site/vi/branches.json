@@ -1,1 +1,21 @@
-{}
+{
+  "page": {
+    "title": "Chi nhánh",
+    "lead": "{count} chi nhánh tại {city}. Địa chỉ, giờ mở cửa và cách đặt lịch ở từng nơi."
+  },
+  "facts": {
+    "hours": "Giờ mở cửa",
+    "lastBooking": "Nhận lịch hẹn cuối",
+    "amenities": "Tiện ích",
+    "payments": "Thanh toán",
+    "branchPhotoAlt": "Chi nhánh {branch}"
+  },
+  "states": {
+    "error": "Không tải được danh sách chi nhánh.",
+    "empty": "Chưa có chi nhánh nào được công bố."
+  },
+  "meta": {
+    "title": "Chi nhánh — YABAI Nail Studio",
+    "description": "Địa chỉ, giờ mở cửa và cách đặt lịch tại từng chi nhánh YABAI ở Fukuoka."
+  }
+}

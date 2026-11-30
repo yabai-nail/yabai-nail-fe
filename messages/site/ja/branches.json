@@ -1,1 +1,21 @@
-{}
+{
+  "page": {
+    "title": "店舗",
+    "lead": "{city}に{count}店舗ございます。住所、営業時間、ご予約方法をご案内します。"
+  },
+  "facts": {
+    "hours": "営業時間",
+    "lastBooking": "最終受付",
+    "amenities": "設備・サービス",
+    "payments": "お支払い方法",
+    "branchPhotoAlt": "{branch}の写真"
+  },
+  "states": {
+    "error": "店舗一覧を読み込めませんでした。",
+    "empty": "公開中の店舗はまだありません。"
+  },
+  "meta": {
+    "title": "店舗｜YABAI Nail Studio",
+    "description": "福岡にあるYABAI各店舗の住所、営業時間、ご予約方法をご案内します。"
+  }
+}

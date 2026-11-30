@@ -1,1 +1,33 @@
-{}
+{
+  "page": {
+    "title": "Bảng giá dịch vụ",
+    "lead": "Giá và thời gian của từng dịch vụ tại {branch}. Chọn một dịch vụ để đặt lịch.",
+    "branchLabel": "Chi nhánh",
+    "noBranches": "Chưa có chi nhánh nào nhận đặt lịch trực tuyến.",
+    "announcement": "Ưu đãi: {title}, đến {date}",
+    "tipsTitle": "Trước và sau buổi làm nail",
+    "tips": [
+      "Đến sớm vài phút để chọn màu và mẫu cùng kỹ thuật viên.",
+      "Lưu sẵn ảnh mẫu bạn thích trong điện thoại.",
+      "Trong ngày đầu, tránh ngâm tay lâu trong nước nóng.",
+      "Thoa dầu dưỡng viền móng mỗi tối để da tay mềm.",
+      "Đeo găng tay khi rửa bát hoặc dùng chất tẩy rửa."
+    ]
+  },
+  "row": {
+    "warranty": "bảo hành {days} ngày",
+    "book": "Đặt lịch",
+    "bookLabel": "Đặt lịch {service}",
+    "photoAlt": "Ảnh dịch vụ {service}"
+  },
+  "states": {
+    "branchesError": "Không tải được thông tin chi nhánh.",
+    "menuError": "Không tải được bảng giá.",
+    "emptyMenu": "Chi nhánh này chưa công bố bảng giá trực tuyến.",
+    "otherBranch": "Xem chi nhánh khác"
+  },
+  "meta": {
+    "title": "Bảng giá dịch vụ — YABAI Nail Studio",
+    "description": "Giá và thời gian của từng dịch vụ tại YABAI. Chọn chi nhánh và dịch vụ để đặt lịch."
+  }
+}
