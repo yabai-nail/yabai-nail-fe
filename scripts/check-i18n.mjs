@@ -372,6 +372,155 @@ for (const file of SITE_SCOPE.flatMap((directory) => walk(directory))) {
   }
 }
 
+// -- S6. leaks in the site scope ------------------------------------------------------
+/**
+ * Hard-coded customer copy: a quoted literal or JSX text holding Vietnamese
+ * diacritics or kana/kanji. Notes while the pages are converted (phase B);
+ * the lead flips SITE_ENFORCE_LEAKS in the integration commit. Tests, fixtures,
+ * test utilities and the two frozen Vietnamese legal documents are out of
+ * scope, as is any line carrying `i18n-check: allow <reason>`.
+ */
+const SITE_ENFORCE_LEAKS = false;
+const JAPANESE_TEXT = /[぀-ヿ㐀-䶿一-鿿]/;
+const SITE_COPY = new RegExp(`${VIETNAMESE.source}|${JAPANESE_TEXT.source}`);
+const isSiteSource = (path) =>
+  /\.tsx?$/.test(path) &&
+  !/\.test\.tsx?$/.test(path) &&
+  !/\.test-utils\.tsx?$/.test(path) &&
+  !/[\\/]test-utils\.tsx?$/.test(path) &&
+  !/-fixtures\.tsx?$/.test(path) &&
+  !/-document-vi\.tsx$/.test(path);
+
+function findSiteLeaks() {
+  const found = [];
+  for (const path of SITE_SCOPE.flatMap((directory) => walkAll(directory)).filter(isSiteSource)) {
+    const lines = readFileSync(path, "utf8").split(/\r?\n/);
+    let inJsxComment = false;
+    let inBlockComment = false;
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (inBlockComment) {
+        if (line.includes("*/")) inBlockComment = false;
+        return;
+      }
+      if (trimmed.startsWith("/*")) {
+        if (!line.includes("*/")) inBlockComment = true;
+        return;
+      }
+      if (inJsxComment) {
+        if (line.includes("*/}")) inJsxComment = false;
+        return;
+      }
+      if (trimmed.startsWith("{/*")) {
+        if (!line.includes("*/}")) inJsxComment = true;
+        return;
+      }
+      if (trimmed.startsWith("//") || trimmed.startsWith("*")) return;
+      if (line.includes("i18n-check: allow")) return;
+      const code = line.replace(/\s\/\/.*$/, "");
+      if (!SITE_COPY.test(code)) return;
+      const quoted = code.match(/"[^"]*"|'[^']*'|`[^`]*`/g) ?? [];
+      const jsxText = code.match(/>[^<>{}]+</g) ?? [];
+      const plainJsxText = /^[^<>{};=]*$/.test(code.trim()) && SITE_COPY.test(code) ? [code.trim()] : [];
+      const hits = [...quoted, ...jsxText, ...plainJsxText].filter((value) => SITE_COPY.test(value));
+      if (hits.length) found.push({ file: relative(process.cwd(), path), line: index + 1 });
+    });
+  }
+  return found;
+}
+
+/** Like walk(), without its admin data.ts exclusion: the site filter above decides. */
+function walkAll(directory, files = []) {
+  let entries;
+  try {
+    entries = readdirSync(directory);
+  } catch {
+    return files;
+  }
+  for (const entry of entries) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) walkAll(path, files);
+    else files.push(path);
+  }
+  return files;
+}
+
+const siteLeaks = findSiteLeaks();
+if (siteLeaks.length) {
+  const byFile = new Map();
+  for (const leak of siteLeaks) byFile.set(leak.file, (byFile.get(leak.file) ?? 0) + 1);
+  const message = `${siteLeaks.length} hardcoded Vietnamese or Japanese line(s) in ${byFile.size} site file(s) still to convert`;
+  if (SITE_ENFORCE_LEAKS) {
+    siteFailures.push(message);
+    for (const leak of siteLeaks.slice(0, 40)) siteFailures.push(`    ${leak.file}:${leak.line}`);
+  } else {
+    siteNotes.push(message);
+    for (const [file, count] of [...byFile].sort((a, b) => b[1] - a[1])) siteNotes.push(`    ${file} (${count})`);
+  }
+}
+
+// -- S7. site glossary drift (note) ---------------------------------------------------
+/** docs/specs/i18n-site-glossary.md: the `| VI | JA | Note |` tables of the site glossary. */
+function readSiteGlossary() {
+  const rows = [];
+  let text = "";
+  try {
+    text = readFileSync(join("docs", "specs", "i18n-site-glossary.md"), "utf8");
+  } catch {
+    siteFailures.push("docs/specs/i18n-site-glossary.md is missing");
+    return rows;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const cells = line.split("|").map((cell) => cell.trim());
+    if (cells.length < 5 || !cells[1] || cells[1] === "VI" || cells[1].startsWith("---")) continue;
+    const vi = cells[1].replace(/`/g, "");
+    if (!VIETNAMESE.test(vi) || /[{}]/.test(vi)) continue;
+    const ja = cells[2].replace(/`/g, "").split(/\s+\/\s+/).map((term) => term.trim()).filter(Boolean);
+    if (ja.length) rows.push({ vi, ja });
+  }
+  return rows;
+}
+
+const siteGlossary = readSiteGlossary();
+if (!siteGlossary.length) siteFailures.push("site glossary table parsed as empty — docs/specs/i18n-site-glossary.md has changed shape");
+const siteDrift = [];
+for (const [key, viValue] of siteVi) {
+  const jaValue = siteJa.get(key);
+  if (jaValue === undefined || isFileMarker(key, viValue)) continue;
+  const lowerVi = viValue.toLowerCase();
+  const matched = siteGlossary.filter((term) => lowerVi.includes(term.vi.toLowerCase()));
+  const terms = matched.filter((term) => !matched.some((other) => other !== term && other.vi.toLowerCase().includes(term.vi.toLowerCase())));
+  for (const term of terms) {
+    if (!term.ja.some((expected) => jaValue.includes(expected))) {
+      siteDrift.push(`${key}: vi says "${term.vi}", glossary says "${term.ja.join(" / ")}", ja says "${jaValue}"`);
+    }
+  }
+}
+if (siteDrift.length) {
+  siteNotes.push(`${siteDrift.length} ja value(s) do not use the site glossary term — substring matching, so expect false alarms on rephrasing:`);
+  for (const entry of siteDrift.slice(0, 20)) siteNotes.push(`    ${entry}`);
+  if (siteDrift.length > 20) siteNotes.push(`    …and ${siteDrift.length - 20} more`);
+}
+
+// -- S8. Japanese style (note) ----------------------------------------------------------
+/** glossary.md section 2: full-width punctuation, 〜 for ranges, no space inside Japanese, never あなた. */
+const KANA_KANJI = "\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff";
+const JA_STYLE = [
+  [new RegExp(`[${KANA_KANJI}][?!,.]|[?!,.][${KANA_KANJI}]`), "a half-width ? ! , . next to Japanese"],
+  [/~|\d\s?-\s?\d/, "~ or - used as a range (use 〜)"],
+  [new RegExp(`[${KANA_KANJI}\\u3000-\\u303f\\uff01-\\uff60] +[${KANA_KANJI}\\u3000-\\u303f\\uff01-\\uff60]`), "a space between two Japanese characters"],
+  [/あなた/, "あなた (drop the subject or say お客様)"],
+];
+const styleNotes = [];
+for (const [key, value] of siteJa) {
+  for (const [pattern, reason] of JA_STYLE) if (pattern.test(value)) styleNotes.push(`${key}: ${reason}: ${JSON.stringify(value)}`);
+}
+if (styleNotes.length) {
+  siteNotes.push(`${styleNotes.length} ja style note(s):`);
+  for (const entry of styleNotes.slice(0, 20)) siteNotes.push(`    ${entry}`);
+  if (styleNotes.length > 20) siteNotes.push(`    …and ${styleNotes.length - 20} more`);
+}
+
 // -- report ----------------------------------------------------------------------
 for (const note of notes) console.log(note.startsWith("    ") ? note : `note: ${note}`);
 for (const failure of failures) console.error(`fail: ${failure}`);
