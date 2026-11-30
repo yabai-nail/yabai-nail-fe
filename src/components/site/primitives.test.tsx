@@ -240,6 +240,15 @@ describe("site primitives", () => {
       expect(facts.match(/site-link site-target/g)).toHaveLength(2);
     });
 
+    // Review R-5: the address and phone links were 19 px tall in the footer, the phone menu and the panel.
+    it("gives the BranchFacts address and phone links the target class in both variants", () => {
+      for (const variant of ["compact", "panel"] as const) {
+        const markup = renderToStaticMarkup(<BranchFacts branch={HAKATA} salon={null} variant={variant} />);
+        expect(markup).toMatch(/<a href="https:\/\/www\.google\.com\/maps\/search\/[^"]*" lang="ja" class="site-link site-link--ink site-target"/);
+        expect(markup).toMatch(/<a href="tel:05068725942" aria-label="Gọi 050-6872-5942" class="site-link site-link--ink site-target">/);
+      }
+    });
+
     it("makes the target class at least 44 px tall without changing the text size", () => {
       const css = readFileSync(join(process.cwd(), "src/app/(site)/site.css"), "utf8");
       const rule = css.match(/\.site-shell \.site-target \{([^}]*)\}/)?.[1] ?? "";

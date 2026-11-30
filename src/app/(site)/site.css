@@ -666,10 +666,11 @@
 
   /* ---- branch facts and switcher ---------------------------------------- */
 
+  /* No gap between fact lines: the 44 px link targets carry their own air (review R-5). */
   .site-shell .site-facts {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0;
   }
 
   .site-shell .site-facts-name {
@@ -685,15 +686,23 @@
     flex-wrap: wrap;
     gap: 0 24px;
     /* The links are 44 px targets; their own height gives the space above. */
-    margin-top: 4px;
+    margin-top: 0;
   }
 
+  /* Compact: two 44 px rows, the name with the phone beside it, then the address. */
   .site-shell .site-facts--compact {
-    gap: 2px;
+    gap: 0;
+  }
+
+  .site-shell .site-facts-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
   }
 
   .site-shell .site-facts--compact .site-facts-name {
-    margin-bottom: 4px;
+    margin-bottom: 0;
   }
 
   .site-shell .site-switch {
@@ -1204,7 +1213,6 @@
   .site-shell .site-dir-branch-list {
     display: grid;
     gap: 16px;
-    padding-top: 10px;
   }
 
   .site-shell .site-legal {

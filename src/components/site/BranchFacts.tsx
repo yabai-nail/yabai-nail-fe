@@ -13,7 +13,8 @@ import { mapsHref, telHref, textLang, type SiteBranch, type SiteSalon } from "./
  * them on their own (design.md section 7.6) and the home visit panel must fit
  * one screen (section 7.2).
  *
- * `compact` (footer, phone menu): name, address, phone.
+ * `compact` (footer, phone menu): the name with the phone beside it, then
+ * the address. Every link here is a 44 px target (.site-target).
  *
  * `salon`: undefined = loading (the hours lines are a Skeleton);
  * null = unavailable (the hours lines are omitted).
@@ -33,14 +34,20 @@ export function BranchFacts({
 }) {
   const address = branch.address ? (
     <p className="t-body">
-      <TextLink href={mapsHref(branch.address)} external tone="ink" lang={textLang(branch.address)}>
+      <TextLink
+        href={mapsHref(branch.address)}
+        external
+        tone="ink"
+        lang={textLang(branch.address)}
+        className="site-target"
+      >
         {branch.address}
       </TextLink>
     </p>
   ) : null;
   const phone = branch.phone ? (
     <p className="t-body">
-      <TextLink href={telHref(branch.phone)} tone="ink" ariaLabel={`Gọi ${branch.phone}`}>
+      <TextLink href={telHref(branch.phone)} tone="ink" ariaLabel={`Gọi ${branch.phone}`} className="site-target">
         <span className="site-nowrap">{branch.phone}</span>
       </TextLink>
     </p>
@@ -48,10 +55,13 @@ export function BranchFacts({
 
   if (variant === "compact") {
     return (
+      // Two 44 px rows (review R-5): the name with the phone beside it, then the address.
       <div className="site-facts site-facts--compact">
-        <DataText as="p" text={branch.name} className="t-body site-facts-name font-medium" />
+        <div className="site-facts-head">
+          <DataText as="p" text={branch.name} className="t-body site-facts-name font-medium" />
+          {phone}
+        </div>
         {address}
-        {phone}
       </div>
     );
   }
