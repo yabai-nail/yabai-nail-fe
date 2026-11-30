@@ -42,6 +42,50 @@ describe("critique items 7 and 8: home screens", () => {
   });
 });
 
+describe("critique item 28: photos in the dark theme", () => {
+  it("dims the white-ground photos a little and frames them in the dark theme only", () => {
+    expect(rule(".site-shell .site-photo-img:where(.dark *)")).toMatch(/filter: brightness\(0\.88\) contrast\(1\.04\)/);
+    const frame = rule(".site-shell .site-photo:where(.dark *)");
+    expect(frame).toMatch(/outline: 1px solid var\(--site-rule\)/);
+    expect(frame).toMatch(/outline-offset: -1px/);
+  });
+
+  it("returns a linked photo to full brightness on hover, over the 600 ms image transition", () => {
+    expect(rule(".site-shell .site-photo-img")).toMatch(/filter var\(--m-image\)/);
+    const hover = css.slice(css.indexOf("@media (hover: hover) and (pointer: fine) {"));
+    expect(hover).toMatch(/\.site-photo-link:hover \.site-photo-img,\n\s+\.site-shell \.site-card:hover \.site-photo-img \{\n\s+filter: none;/);
+  });
+});
+
+describe("critique item 18: inner page head", () => {
+  it("has 64 px above the h1 from 1024", () => {
+    const at = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-pagehead {");
+    expect(at).toBeGreaterThan(0);
+    expect(rule(".site-shell .site-pagehead", at)).toMatch(/padding-top: 64px/);
+  });
+});
+
+describe("critique item 14: the footer close", () => {
+  it("is a full-bleed --surface-secondary band, centred, 96 px padding (128 px from 1024)", () => {
+    const band = rule(".site-shell .site-close");
+    expect(band).toMatch(/background: var\(--surface-secondary\)/);
+    expect(band).toMatch(/padding: 96px 0/);
+    expect(band).toMatch(/text-align: center/);
+    const desk = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-close {");
+    expect(desk).toBeGreaterThan(0);
+    expect(rule(".site-shell .site-close", desk)).toMatch(/padding: 128px 0/);
+  });
+
+  it("drops the name moment and the one-screen footer height", () => {
+    expect(css).not.toContain(".site-close-moment");
+    expect(css).not.toMatch(/\.site-closing\[data-close\] \{\n\s+min-height: 100svh/);
+  });
+
+  it("offers a 56 px button size", () => {
+    expect(rule(".site-shell .site-btn--lg")).toMatch(/min-height: 56px/);
+  });
+});
+
 describe("critique item 11: section heading scale and head row", () => {
   const sizes = (block: string) => {
     const at = css.indexOf(block);

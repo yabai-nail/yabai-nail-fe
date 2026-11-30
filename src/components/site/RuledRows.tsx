@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { textLang } from "./data/model";
+import { ServiceName } from "./ServiceName";
 import type { Href } from "./types";
 
 export type RuledRow = {
   key: string;
-  /** API text (lang="ja" applied inside). */
+  /** API text (lang="ja" applied inside; drawn through ServiceName, critique item 16). */
   title: string;
   /** The whole row becomes a link (the title link is stretched over the row). */
   href?: Href;
@@ -25,7 +26,7 @@ export function RuledRows({ rows, className }: { rows: ReadonlyArray<RuledRow>; 
       {rows.map((row) => {
         const title = (
           <span className="site-row-title" lang={textLang(row.title)}>
-            <span className="site-row-title-text">{row.title}</span>
+            <ServiceName name={row.title} textClassName="site-row-title-text" />
           </span>
         );
         return (

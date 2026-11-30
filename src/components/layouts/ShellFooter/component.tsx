@@ -50,31 +50,25 @@ const FooterLinks = ({ links }: { readonly links: ReadonlyArray<ShellFooterLink>
 );
 
 /**
- * Draw the customer footer (design.md section 7.1): row 1 is the booking
- * close with the name moment `YABAI` across the wrap; row 2 is the
- * directory (brand, pages, branches, legal pages) and the legal row.
+ * Draw the customer footer (design.md section 7.1, critique item 14): row 1
+ * is the booking close, a centred band with the heading, one line and the
+ * button (the logo stays the only wordmark); row 2 is the directory (brand,
+ * pages, branches, legal pages) and the legal row. Content height.
  */
 export const _ShellFooter = ({ props }: ShellFooterProps) => {
   const branches = props.branches;
   return (
     <footer className="closing site-closing" data-close={props.showClose ? "" : undefined}>
       {props.showClose ? (
-        <div className="close-word site-close">
+        // A centred band on --surface-secondary. Under 640 the action bar is the
+        // call to action, so the close shows no button of its own (critique item 14).
+        <div className="site-close">
           <SiteWrap className="site-close-wrap">
-            <div className="site-close-head">
-              <div>
-                <h2 className="t-h2">{props.closeTitle}</h2>
-                <p className="t-lead site-close-line">{props.closeLine}</p>
-              </div>
-              <ButtonLink href={props.bookingHref} block className="site-close-book">
-                {props.bookingLabel}
-              </ButtonLink>
-            </div>
-            <div className="site-close-moment">
-              <span aria-hidden="true" className="t-moment">
-                {props.brand}
-              </span>
-            </div>
+            <h2 className="t-h1 site-close-title">{props.closeTitle}</h2>
+            <p className="t-lead site-close-line">{props.closeLine}</p>
+            <ButtonLink href={props.bookingHref} className="site-btn--lg site-close-book max-sm:hidden">
+              {props.bookingLabel}
+            </ButtonLink>
           </SiteWrap>
         </div>
       ) : null}

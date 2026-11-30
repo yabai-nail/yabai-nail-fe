@@ -44,21 +44,25 @@ const base: ShellFooterData = {
 const render = (props: Partial<ShellFooterData> = {}) => renderToStaticMarkup(<_ShellFooter props={{ ...base, ...props }} />);
 
 describe("customer footer", () => {
-  it("is the checker's closing footer with the booking close and the name moment", () => {
+  // Critique item 14: one brand (no second wordmark), a centred close band, one button on phones.
+  it("is the checker's closing footer with a centred booking close band and no name moment", () => {
     const markup = render();
     expect(markup).toMatch(/^<footer class="closing site-closing" data-close="">/);
-    expect(markup).toContain('<div class="close-word site-close">');
-    expect(markup).toContain('<h2 class="t-h2">Đặt lịch làm nail tại YABAI</h2>');
-    expect(markup).toContain('class="site-btn site-btn--primary site-btn--block site-close-book" href="/booking/services">Đặt lịch</a>');
-    expect(markup).toContain('<span aria-hidden="true" class="t-moment">YABAI</span>');
-    expect(markup).toContain('class="site-wrap wrap site-close-wrap"');
+    expect(markup).toContain(
+      '<div class="site-close"><div class="site-wrap wrap site-close-wrap"><h2 class="t-h1 site-close-title">Đặt lịch làm nail tại YABAI</h2>',
+    );
+    expect(markup).toContain('<p class="t-lead site-close-line">Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.</p>');
+    expect(markup).toContain(
+      'class="site-btn site-btn--primary site-btn--lg site-close-book max-sm:hidden" href="/booking/services">Đặt lịch</a>',
+    );
+    expect(markup).not.toContain("t-moment");
+    expect(markup).not.toContain("close-word");
   });
 
   it("leaves the close out on the booking flow", () => {
     const markup = render({ showClose: false });
     expect(markup).toMatch(/^<footer class="closing site-closing">/);
-    expect(markup).not.toContain("close-word");
-    expect(markup).not.toContain("t-moment");
+    expect(markup).not.toContain("site-close");
     expect(markup).toContain("© 2026 YABAI Nail Studio");
   });
 

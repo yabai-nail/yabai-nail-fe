@@ -200,6 +200,13 @@
     padding: calc(var(--site-padt) - 24px) 0 48px;
   }
 
+  /* Less air above an inner page's h1 on desktop (critique item 18). */
+  @media (min-width: 1024px) {
+    .site-shell .site-pagehead {
+      padding-top: 64px;
+    }
+  }
+
   .site-shell .site-pagehead-notice {
     margin-bottom: 16px;
   }
@@ -450,6 +457,12 @@
     color: var(--foreground);
   }
 
+  /* The large size, for the one closing call to action (critique item 14). */
+  .site-shell .site-btn--lg {
+    min-height: 56px;
+    padding: 0 32px;
+  }
+
   .site-shell .site-btn:active:not(:disabled) {
     transform: translateY(1px) scale(0.985);
     transition-duration: var(--m-press);
@@ -550,7 +563,23 @@
   .site-shell .site-photo-img {
     object-fit: cover;
     object-position: center;
-    transition: transform var(--m-image) var(--m-ease);
+    transition:
+      transform var(--m-image) var(--m-ease),
+      filter var(--m-image) var(--m-ease);
+  }
+
+  /*
+   * Dark theme (critique item 28): the studio photos are shot on white, so they
+   * glare on the near-black ground. Dim them slightly and sit each frame in
+   * the ground with a 1 px inset rule. Tokens and colours are unchanged.
+   */
+  .site-shell .site-photo-img:where(.dark *) {
+    filter: brightness(0.88) contrast(1.04);
+  }
+
+  .site-shell .site-photo:where(.dark *) {
+    outline: 1px solid var(--site-rule);
+    outline-offset: -1px;
   }
 
   .site-shell .site-photo-link {
@@ -613,6 +642,26 @@
     line-height: 24px;
     font-weight: 500;
     color: var(--foreground);
+  }
+
+  /*
+   * ServiceName (critique item 16): the 【tag】 on its own muted line, phrases
+   * that never break inside, and Japanese line breaking on Japanese names.
+   */
+  .site-shell .site-svc-tag {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-svc-phrase {
+    display: inline-block;
+  }
+
+  .site-shell .site-svc:lang(ja),
+  .site-shell .site-row-title:lang(ja) {
+    word-break: auto-phrase;
+    line-break: strict;
   }
 
   .site-shell .site-row-meta {
@@ -1139,80 +1188,62 @@
     padding-bottom: var(--site-bar);
   }
 
+  /*
+   * The close (critique item 14): a full-bleed --surface-secondary band, the
+   * heading at h1 size, one line and a 56 px button, all centred. The logo is
+   * the only wordmark. The footer takes its content height.
+   */
+  .site-shell .site-close {
+    padding: 96px 0;
+    background: var(--surface-secondary);
+    text-align: center;
+  }
+
   @media (min-width: 640px) {
-    .site-shell .site-closing[data-close] {
-      min-height: 100svh;
+    .site-shell .site-close {
+      padding: 112px 0;
     }
   }
 
-  .site-shell .site-close {
-    display: flex;
-    flex: 1 0 auto;
-    /* The sticky header sits over the top of the footer when it is in view. */
-    padding-top: calc(var(--site-nav) + 24px);
+  @media (min-width: 1024px) {
+    .site-shell .site-close {
+      padding: 128px 0;
+    }
   }
 
   .site-shell .site-close-wrap {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
+    align-items: center;
   }
 
-  .site-shell .site-close-head {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 24px;
+  .site-shell .site-close-title {
+    max-width: 24ch;
+    text-wrap: balance;
   }
 
   .site-shell .site-close-line {
-    margin-top: 12px;
+    max-width: 48ch;
+    margin-top: 16px;
   }
 
-  /* From 640 the button sits beside the text, level with the line. */
-  @media (min-width: 640px) {
-    .site-shell .site-close-head {
-      flex-direction: row;
-      align-items: flex-end;
-      justify-content: space-between;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .site-shell .site-close-head {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--site-gap);
-      align-items: end;
-    }
-
-    .site-shell .site-close-head > :first-child {
-      grid-column: 1 / 7;
-    }
-
-    .site-shell .site-close-book {
-      grid-column: 7 / 13;
-      justify-self: start;
-    }
-  }
-
-  /*
-   * The name moment spans the wrap: Playfair italic "YABAI" advances 2.651 em
-   * (letter-spacing -0.03em) and its ink runs 0.09 em to 2.75 em, so a
-   * -0.045 em shift keeps both the box and the ink within 2 % of the wrap.
-   */
-  .site-shell .site-close-moment {
-    container-type: inline-size;
-  }
-
-  .site-shell .site-close-moment .t-moment {
-    font-size: calc(100cqi / 2.651);
-    margin-left: -0.045em;
+  .site-shell .site-close-book {
+    margin-top: 32px;
   }
 
   .site-shell .site-directory {
-    padding: 32px 0 16px;
+    padding: 64px 0 16px;
+  }
+
+  .site-shell .site-closing[data-close] .site-dir-grid {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  @media (max-width: 639.98px) {
+    .site-shell .site-directory {
+      padding-top: 48px;
+    }
   }
 
   .site-shell .site-closing:not([data-close]) .site-directory {
@@ -1369,6 +1400,12 @@
     .site-shell .site-photo-link:hover .site-photo-img,
     .site-shell .site-card:hover .site-photo-img {
       transform: scale(1.03);
+    }
+
+    /* A linked photo returns to full brightness while it is pointed at (dark only dims). */
+    .site-shell .site-photo-link:hover .site-photo-img,
+    .site-shell .site-card:hover .site-photo-img {
+      filter: none;
     }
 
     .site-shell .site-chip:hover:not([aria-current]) {
