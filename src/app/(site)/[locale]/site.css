@@ -401,7 +401,11 @@
     text-wrap: balance;
   }
 
-  .site-shell:lang(ja) :where(.t-body, .t-small) {
+  /*
+   * `.t-name` too: long API service names (【当店】ハンドソフトジェルオフのみ) left one
+   * character on their last line at 375 (…の / み, …つけ放 / 題); pretty avoids that.
+   */
+  .site-shell:lang(ja) :where(.t-body, .t-small, .t-name) {
     text-wrap: pretty;
   }
 
