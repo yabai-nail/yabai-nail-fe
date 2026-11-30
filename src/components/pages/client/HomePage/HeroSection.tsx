@@ -20,6 +20,8 @@ const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
 const PHOTO_FRAME = [
   "relative overflow-hidden",
   "max-sm:-mx-[var(--site-gut)] max-sm:h-[max(280px,calc(100svh-var(--site-nav)-var(--site-bar)-330px))]",
+  // ja: the two Mincho h1 lines at 1.45 are about 20 px taller than vi's.
+  "max-sm:[&:lang(ja)]:h-[max(280px,calc(100svh-var(--site-nav)-var(--site-bar)-350px))]",
   "sm:h-[max(240px,min(50vw,calc(100svh-var(--site-nav)-560px)))]",
   "lg:h-[min(735px,calc(100svh-var(--site-nav)-96px))]",
   // The work sits a little above the centre of the studio shots.
