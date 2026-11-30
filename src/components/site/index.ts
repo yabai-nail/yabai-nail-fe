@@ -18,6 +18,7 @@ export { AddressText, DataText } from "./DataText";
 export { ServiceName, splitServiceName } from "./ServiceName";
 export { BranchFacts } from "./BranchFacts";
 export { BranchSwitcher } from "./BranchSwitcher";
+export { LanguageSwitcher, type LanguageSwitcherVariant } from "./LanguageSwitcher";
 export { DataChunk, DurationText, LoadingText, NameList, NewTabText, RetryText, SITE_RICH_TAGS } from "./SiteText";
 
 /** Source-level tier marker: every primitive here is pure. */

@@ -1373,6 +1373,30 @@
     color: var(--muted);
   }
 
+  /* The language switcher (site-i18n plan section 2.6): header from 640 px, footer list at every width. */
+  .site-shell .site-lang--header {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-lang--header {
+      display: inline-flex;
+    }
+  }
+
+  .site-shell .site-lang-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-lang-list .site-navword {
+    font-size: 14px;
+  }
+
   @media (min-width: 640px) {
     .site-shell .site-legal {
       grid-column: 1 / -1;
