@@ -320,7 +320,9 @@ for (const [key, value] of siteJa) {
 
 // -- S3. placeholder and tag parity ---------------------------------------------------
 const icuArguments = (value) => new Set([...value.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]));
-const icuTags = (value) => new Set([...value.matchAll(/<([A-Za-z]\w*)\s*\/?>/g)].map((match) => match[1]));
+// `ph` (phrase span) is Japanese line-breaking typography, which plan section 8 allows in ja only,
+// so it is left out of the parity check. Every other tag must match between vi and ja.
+const icuTags = (value) => new Set([...value.matchAll(/<([A-Za-z]\w*)\s*\/?>/g)].map((match) => match[1]).filter((tag) => tag !== "ph"));
 const sameSet = (a, b) => a.size === b.size && [...a].every((item) => b.has(item));
 for (const [key, viValue] of siteVi) {
   const jaValue = siteJa.get(key);
