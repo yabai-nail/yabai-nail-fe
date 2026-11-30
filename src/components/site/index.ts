@@ -12,7 +12,7 @@ export { Photo, isOptimizableImage } from "./Photo";
 export { PriceTag } from "./PriceTag";
 export { RuledRows, type RuledRow } from "./RuledRows";
 export { Skeleton, EmptyState, ErrorState } from "./States";
-export { DataText } from "./DataText";
+export { AddressText, DataText } from "./DataText";
 export { ServiceName, splitServiceName } from "./ServiceName";
 export { BranchFacts } from "./BranchFacts";
 export { BranchSwitcher } from "./BranchSwitcher";

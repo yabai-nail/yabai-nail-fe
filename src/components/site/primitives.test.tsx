@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  AddressText,
   BranchFacts,
   BranchSwitcher,
   ButtonLink,
@@ -59,6 +60,27 @@ describe("site primitives", () => {
       expect(renderToStaticMarkup(<DataText text="Mẫu 29" as="p" className="t-name" />)).toBe(
         '<p class="t-name">Mẫu 29</p>',
       );
+    });
+  });
+
+  // Critique item 24: an address breaks after 都道府県市区町村, never inside the block number.
+  describe("AddressText", () => {
+    it("keeps the trailing block number whole and offers breaks after the prefecture, city and ward", () => {
+      expect(renderToStaticMarkup(<AddressText text="福岡県福岡市博多区博多駅南1-10-18-4F" />)).toBe(
+        '福岡県<wbr/>福岡市<wbr/>博多区<wbr/>博多駅南<span class="site-nowrap">1-10-18-4F</span>',
+      );
+      expect(renderToStaticMarkup(<AddressText text="天神2丁目3-10 天神パインクレスト 901号" />)).toBe(
+        '天神2丁目3-10 天神パインクレスト <span class="site-nowrap">901号</span>',
+      );
+    });
+
+    it("leaves an address without a block number as it is", () => {
+      expect(renderToStaticMarkup(<AddressText text="Thảo Điền" />)).toBe("Thảo Điền");
+    });
+
+    it("is what BranchFacts prints for the address", () => {
+      const markup = renderToStaticMarkup(<BranchFacts branch={HAKATA} variant="compact" />);
+      expect(markup).toContain('<span class="site-nowrap">1-10-18-4F</span>');
     });
   });
 
@@ -354,7 +376,7 @@ describe("site primitives", () => {
     it("keeps the compact variant to name, address and phone", () => {
       const markup = renderToStaticMarkup(<BranchFacts branch={{ ...HAKATA, phone: null }} variant="compact" />);
       expect(markup).toContain("博多店");
-      expect(markup).toContain("福岡県福岡市博多区博多駅南1-10-18-4F");
+      expect(markup.replace(/<[^>]+>/g, "")).toContain("福岡県福岡市博多区博多駅南1-10-18-4F");
       expect(markup).not.toContain("tel:");
       expect(markup).not.toContain("Chỉ đường");
     });

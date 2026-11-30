@@ -1,4 +1,4 @@
-import { DataText } from "./DataText";
+import { AddressText, DataText } from "./DataText";
 import { Skeleton } from "./States";
 import { TextLink } from "./TextLink";
 import { mapsHref, telHref, textLang, type SiteBranch, type SiteSalon } from "./data/model";
@@ -41,7 +41,7 @@ export function BranchFacts({
         lang={textLang(branch.address)}
         className="site-target"
       >
-        {branch.address}
+        <AddressText text={branch.address} />
       </TextLink>
     </p>
   ) : null;
