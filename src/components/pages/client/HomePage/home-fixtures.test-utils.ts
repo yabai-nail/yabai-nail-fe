@@ -1,6 +1,8 @@
 /**
  * Test fixtures for the home page, shaped like the production data
- * (design.md section 0.1). Used by home-model.test.ts and component.test.tsx.
+ * (design.md section 0.1, the live GETs of 2026-11-30). Used by
+ * home-model.test.ts and component.test.tsx only: not a module path app code
+ * imports (review R-11).
  */
 import type {
   ServiceGroup,
@@ -28,17 +30,26 @@ export const branch = (id: string, name: string, imageUrl: string | null = null)
   address: `${name} の住所`,
   timezone: "Asia/Tokyo",
   phone: "050-6872-5942",
-  accessNote: "駅から徒歩3分",
+  // "博多店" → "博多駅から徒歩3分", as the API gives it.
+  accessNote: `${name.replace(/店$/, "")}駅から徒歩3分`,
   imageUrl,
 });
 
 export const HAKATA = branch("bee49259", "博多店");
 export const TENJIN = branch("a4079696", "天神店");
 
+const PAYMENTS = ["Tiền mặt", "PayPay", "Visa", "Mastercard"];
+
 export const salon: SiteSalon = {
   hours: { open: "09:00", close: "23:00", lastBooking: "22:00" },
   amenities: ["Wi-Fi"],
-  payments: ["Tiền mặt"],
+  payments: PAYMENTS,
+};
+
+export const tenjinSalon: SiteSalon = {
+  hours: { open: "10:00", close: "20:00", lastBooking: "19:00" },
+  amenities: ["Wi-Fi"],
+  payments: PAYMENTS,
 };
 
 export const design = (n: number, price: number | null = 7980 + n * 100): SiteDesign => ({
@@ -96,15 +107,33 @@ export const review = (n: number): SiteReview => ({
   createdAt: `2026-11-0${n}T10:00:00.000Z`,
 });
 
-/** Production today: 2 branches, 1 banner, 30 designs, 15 services, 0 reviews/promotions/announcements. */
+/**
+ * The ten nail sets in the API order, with their real prices and durations
+ * (the cheapest, ¥7,480, is tenth).
+ */
+export const SET_PRICES = [10480, 9980, 12980, 8980, 8680, 8180, 7980, 8680, 11980, 7480];
+const SET_MINUTES = [180, 180, 210, 180, 180, 150, 160, 180, 180, 160];
+export const sets = (): SiteService[] =>
+  SET_PRICES.map((price, index) =>
+    service(index + 1, { price, durationMinutes: SET_MINUTES[index], warrantyDays: 7 }),
+  );
+
+/** The four removal-only rows: no warranty, 30–40 minutes. */
+export const removals = (): SiteService[] =>
+  [2500, 3000, 3500, 4500].map((price, index) =>
+    service(30 + index, { price, durationMinutes: index < 2 ? 40 : 30, warrantyDays: 0 }),
+  );
+
+/** Production today: 2 branches, 1 banner, 30 designs, 10 sets + 4 removals + the add-on sheet, 0 reviews/promotions/announcements. */
 export const today = (overrides: Partial<HomeInputs> = {}): HomeInputs => ({
   branches: ready([TENJIN, HAKATA]),
-  salons: { [HAKATA.id]: salon, [TENJIN.id]: salon },
+  salons: { [HAKATA.id]: salon, [TENJIN.id]: tenjinSalon },
   feed: ready({ banners: [banner(1)], notices: [] }),
   designs: ready(designs(30)),
   menu: ready([
     group("empty", []),
-    group("main", Array.from({ length: 10 }, (_, index) => service(index + 1))),
+    group("main", sets()),
+    group("off", removals()),
     // The add-on price list, stored as a ¥200 service (design.md A-8).
     group("extra", [service(20, { price: 200, durationMinutes: 1, warrantyDays: 0, imageUrl: null })]),
   ]),

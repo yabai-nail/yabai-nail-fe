@@ -6,6 +6,7 @@ import type { SiteBranch, SiteDesign, SitePromotion } from "@/components/site/da
 import {
   HAKATA,
   MEDIA,
+  SET_PRICES,
   TAIL,
   TENJIN,
   banner,
@@ -16,88 +17,73 @@ import {
   group,
   loading,
   ready,
+  removals,
   review,
+  salon,
   service,
+  sets,
   today,
-} from "./home-fixtures";
+} from "./home-fixtures.test-utils";
 import {
+  bookingStartHref,
   buildHomeModel,
+  designAlt,
   designLinkLabel,
   heroSubline,
+  parseAccess,
   piecesText,
   placedPhotoUrls,
-  type ProofItem,
+  type FactCell,
 } from "./home-model";
 
 const EMPTY_FEED = { banners: [], notices: [] };
 const designUrl = (n: number) => `${MEDIA}/design-${n}/public-content`;
-const proofOf = (items: ReadonlyArray<ProofItem>, key: ProofItem["key"]) =>
-  items.find((item) => item.key === key);
+const cellOf = (cells: ReadonlyArray<FactCell>, key: FactCell["key"]) =>
+  cells.find((cell) => cell.key === key);
 
-const expectNoRepeats = (urls: string[]) => {
-  expect(new Set(urls).size).toBe(urls.length);
-};
-
-describe("buildHomeModel: distinct photos in page order", () => {
-  it("never places one photo URL twice across every section", () => {
+describe("buildHomeModel: photos in page order", () => {
+  it("places 8 distinct photos: hero, the 5-photo band, one service photo, the why photo", () => {
     const model = buildHomeModel(today());
     const urls = placedPhotoUrls(model);
 
-    // hero 1, collection 4, why 1, steps 3, prices 2, visit 1, FAQ 1
-    expect(urls).toHaveLength(13);
-    expectNoRepeats(urls);
+    expect(urls).toHaveLength(8);
+    expect(new Set(urls).size).toBe(8);
+    expect(model.hero.photo).toMatchObject({ key: "banner-banner-1", href: "/designs" });
+    expect(model.collection.status === "ready" && model.collection.photos.map((photo) => photo.src)).toEqual(
+      [1, 2, 3, 4, 5].map(designUrl),
+    );
+    expect(model.why.photo?.src).toBe(designUrl(6));
   });
 
-  it("gives the hero the banner, then the designs in order to the later sections", () => {
+  it("never stands a nail photo in for a branch (critique item 13)", () => {
     const model = buildHomeModel(today());
 
-    expect(model.hero).toMatchObject({
-      variant: "photo",
-      photo: { key: "banner-banner-1", href: "/designs", alt: "Mẫu nail tại YABAI" },
-    });
-    expect(model.collection.status === "ready" && model.collection.cards.map((card) => card.photo.src)).toEqual(
-      [1, 2, 3, 4].map(designUrl),
-    );
-    expect(model.why.photo?.src).toBe(designUrl(5));
-    expect(model.steps.photos.map((photo) => photo?.src)).toEqual([6, 7, 8].map(designUrl));
-    expect(model.visit.status === "ready" && model.visit.photo?.src).toBe(designUrl(9));
-    expect(model.faq.photo?.src).toBe(designUrl(10));
+    expect(model.visit.status === "ready" && model.visit.photo).toBeNull();
   });
 
-  it("skips a design whose photo the banner already shows, and an already used branch photo", () => {
-    const [first, second] = sortBranches([TENJIN, HAKATA]);
-    const model = buildHomeModel(
-      today({
-        feed: ready({ banners: [banner(1, designUrl(1))], notices: [] }),
-        branches: ready([second, branch(first.id, first.name, designUrl(2))]),
-      }),
-    );
-
-    expectNoRepeats(placedPhotoUrls(model));
-    expect(model.hero.photo?.src).toBe(designUrl(1));
-    expect(model.collection.status === "ready" && model.collection.cards[0].photo.src).toBe(designUrl(2));
-    // The branch photo was taken by the collection: visit falls back to the next design.
-    expect(model.visit.status === "ready" && model.visit.photo?.alt).toMatch(/^Mẫu nail /);
-  });
-
-  it("uses the first branch's own photo for visit when it is free", () => {
-    const photo = `${MEDIA}/branch-first/public-content`;
-    const [first, second] = sortBranches([TENJIN, HAKATA]);
-    const model = buildHomeModel(today({ branches: ready([second, branch(first.id, first.name, photo)]) }));
+  it("uses the first branch's own photo when the data has one", () => {
+    const photo = `${MEDIA}/branch-hakata/public-content`;
+    const model = buildHomeModel(today({ branches: ready([TENJIN, branch(HAKATA.id, HAKATA.name, photo)]) }));
 
     expect(model.visit.status === "ready" && model.visit.photo).toMatchObject({
       src: photo,
-      alt: `Chi nhánh ${first.name}`,
+      alt: "Chi nhánh 博多店",
       href: "/branches",
     });
   });
 
-  it("leaves out designs that have no photo", () => {
+  it("skips a design whose photo the banner already shows, and designs with no photo", () => {
     const noPhoto: SiteDesign = { ...design(99), imageUrl: null, images: [] };
-    const model = buildHomeModel(today({ designs: ready([noPhoto, ...designs(12)]) }));
+    const model = buildHomeModel(
+      today({
+        feed: ready({ banners: [banner(1, designUrl(1))], notices: [] }),
+        designs: ready([noPhoto, ...designs(12)]),
+      }),
+    );
 
-    expect(placedPhotoUrls(model).some((url) => url.includes("design-99"))).toBe(false);
+    expect(model.collection.status === "ready" && model.collection.photos[0].src).toBe(designUrl(2));
     expect(model.collection.status === "ready" && model.collection.count).toBe(12);
+    expect(placedPhotoUrls(model).some((url) => url.includes("design-99"))).toBe(false);
   });
 
   it("waits with every design slot while banners or designs load", () => {
@@ -106,17 +92,18 @@ describe("buildHomeModel: distinct photos in page order", () => {
     expect(model.hero.variant).toBe("loading");
     expect(model.collection.status).toBe("loading");
     expect(model.why.photo).toBeUndefined();
-    expect(model.steps.photos).toEqual([undefined, undefined, undefined]);
-    expect(model.visit.status === "ready" && model.visit.photo).toBeUndefined();
-    expect(model.faq.photo).toBeUndefined();
   });
 
-  it("drops the later slots, never repeating a photo, when designs run out", () => {
-    const model = buildHomeModel(today({ feed: ready(EMPTY_FEED), designs: ready(designs(6)) }));
-
-    expectNoRepeats(placedPhotoUrls(model));
-    expect(model.steps.photos[2]).toBeNull();
-    expect(model.faq.photo).toBeNull();
+  it("falls back to the statement hero when there is no photo at all", () => {
+    for (const overrides of [
+      { feed: ready(EMPTY_FEED), designs: ready([]) },
+      { feed: failed(EMPTY_FEED), designs: failed([]) },
+    ]) {
+      const model = buildHomeModel(today(overrides));
+      expect(model.hero).toMatchObject({ variant: "statement", photo: null });
+      expect(model.collection.status).toBe("hidden");
+      expect(model.why.photo).toBeNull();
+    }
   });
 });
 
@@ -129,166 +116,209 @@ describe("buildHomeModel: hero", () => {
     expect(piecesText(heroSubline(list))).toBe(text);
   });
 
-  it("writes the 2-branch sub-line with both names joined, sorted by name, each as data", () => {
+  it("writes the 2-branch sub-line, 博多店 first (review R-2), each name as data", () => {
     const pieces = heroSubline([TENJIN, HAKATA]);
-    const names = sortBranches([TENJIN, HAKATA]).map((item) => item.name);
 
-    expect(piecesText(pieces)).toBe(`2 chi nhánh: ${joinNames(names)}. ${TAIL}`);
-    expect(pieces.filter((piece) => piece.data).map((piece) => piece.text)).toEqual(names);
+    expect(piecesText(pieces)).toBe(`2 chi nhánh: ${joinNames(["博多店", "天神店"])}. ${TAIL}`);
+    expect(pieces.filter((piece) => piece.data).map((piece) => piece.text)).toEqual(["博多店", "天神店"]);
   });
 
-  it("keeps the sub-line as a skeleton while branches load, and falls back on a branch error", () => {
-    expect(buildHomeModel(today({ branches: loading([]) })).hero.subline).toBeNull();
-    expect(piecesText(buildHomeModel(today({ branches: failed([]) })).hero.subline ?? [])).toBe(TAIL);
+  it("links booking to the branch the price section shows (critique item 21)", () => {
+    const model = buildHomeModel(today());
+
+    expect(model.hero.bookingHref).toBe(`/booking/services?branchId=${HAKATA.id}`);
+    expect(model.guide.bookingHref).toBe(model.hero.bookingHref);
+    expect(buildHomeModel(today({ branches: failed([]) })).hero.bookingHref).toBe("/booking/services");
+    expect(bookingStartHref(null)).toBe("/booking/services");
+  });
+});
+
+describe("buildHomeModel: facts band (critique item 5)", () => {
+  it("states the walk, the latest closing time, the warranty and the payments from the data", () => {
+    const model = buildHomeModel(today());
+
+    expect(model.facts.status).toBe("ready");
+    if (model.facts.status !== "ready") return;
+    const cells = model.facts.cells;
+    expect(cells.map((cell) => cell.key)).toEqual(["walk", "hours", "warranty", "payments"]);
+    expect(cellOf(cells, "walk")).toEqual({
+      key: "walk",
+      value: "3 phút",
+      label: [
+        { text: "đi bộ từ " },
+        { text: "博多駅", data: true },
+        { text: " · " },
+        { text: "天神駅", data: true },
+      ],
+    });
+    expect(cellOf(cells, "hours")).toEqual({
+      key: "hours",
+      value: "23:00",
+      label: [{ text: "博多店", data: true }, { text: " mở cửa đến" }],
+    });
+    expect(cellOf(cells, "warranty")).toMatchObject({ value: "7 ngày" });
+    expect(cellOf(cells, "payments")).toEqual({
+      key: "payments",
+      value: "PayPay",
+      label: [{ text: "và Tiền mặt · Visa · Mastercard" }],
+    });
   });
 
-  it("falls back to the statement hero when there is no photo at all", () => {
-    for (const overrides of [
-      { feed: ready(EMPTY_FEED), designs: ready([]) },
-      { feed: failed(EMPTY_FEED), designs: failed([]) },
-    ]) {
-      const model = buildHomeModel(today(overrides));
-      expect(model.hero).toMatchObject({ variant: "statement", photo: null });
-      expect(model.collection.status).toBe("hidden");
+  it("prints no count of branches, designs or services, and no 'from' price (critique items 5, 22)", () => {
+    const model = buildHomeModel(today());
+    const text = model.facts.status === "ready" ? model.facts.cells.map((cell) => cell.value).join(" ") : "";
+
+    expect(text).not.toMatch(/¥|từ/);
+  });
+
+  it("drops the walk unless every branch states the same minutes", () => {
+    const differ = buildHomeModel(
+      today({ branches: ready([HAKATA, { ...TENJIN, accessNote: "天神駅から徒歩5分" }]) }),
+    );
+    const missing = buildHomeModel(today({ branches: ready([HAKATA, { ...TENJIN, accessNote: null }]) }));
+
+    for (const model of [differ, missing]) {
+      expect(model.facts.status === "ready" && model.facts.cells.map((cell) => cell.key)).not.toContain("walk");
     }
   });
 
-  it("takes a design for the hero when the banners fail", () => {
-    const model = buildHomeModel(today({ feed: failed(EMPTY_FEED) }));
+  it("waits for every salon, and drops the hours when no salon answers", () => {
+    const waiting = buildHomeModel(today({ salons: { [HAKATA.id]: undefined, [TENJIN.id]: salon } }));
+    const none = buildHomeModel(today({ salons: { [HAKATA.id]: null, [TENJIN.id]: null } }));
 
-    expect(model.hero).toMatchObject({ variant: "photo", photo: { src: designUrl(1), href: "/designs/design-1" } });
-  });
-});
-
-describe("buildHomeModel: proof strip", () => {
-  it("states only real figures: branches, designs, services and the lowest featured price", () => {
-    const model = buildHomeModel(today());
-
-    expect(model.proof.status).toBe("ready");
-    if (model.proof.status !== "ready") return;
-    expect(model.proof.items).toEqual([
-      { key: "branches", value: 2, kind: "count", label: "chi nhánh tại Fukuoka" },
-      { key: "designs", value: 30, kind: "count", label: "mẫu nail để chọn" },
-      { key: "services", value: 11, kind: "count", label: "dịch vụ trong bảng giá" },
-      { key: "price", value: 7980, kind: "price", label: "cho một bộ nail" },
-    ]);
+    expect(waiting.facts).toEqual({ status: "loading" });
+    expect(none.facts.status === "ready" && none.facts.cells.map((cell) => cell.key)).toEqual(["walk", "warranty"]);
   });
 
-  it("never takes the headline price from the ¥200 add-on list (A-8)", () => {
-    const model = buildHomeModel(today());
-
-    expect(model.proof.status === "ready" && proofOf(model.proof.items, "price")?.value).not.toBe(200);
-    expect(model.collection.status === "ready" && model.collection.minPrice).toBe(8080);
-  });
-
-  it("uses a sale price when it is lower", () => {
-    const onSale = { ...service(1), sale: { price: 5980, endsAt: null } };
-    const model = buildHomeModel(today({ menu: ready([group("main", [onSale, service(2)])]) }));
-
-    expect(model.proof.status === "ready" && proofOf(model.proof.items, "price")?.value).toBe(5980);
-  });
-
-  it("leaves out each figure whose source failed, and hides when none is left", () => {
-    const partial = buildHomeModel(today({ menu: failed([]) }));
-    const none = buildHomeModel(
-      today({ branches: failed([]), designs: failed([]), feed: ready(EMPTY_FEED), menu: failed([]) }),
+  it("is hidden when no fact is known", () => {
+    const model = buildHomeModel(
+      today({ branches: ready([]), menu: ready([]), salons: {} }),
     );
 
-    expect(partial.proof.status === "ready" && partial.proof.items.map((item) => item.key)).toEqual([
-      "branches",
-      "designs",
-    ]);
-    expect(none.proof).toEqual({ status: "hidden" });
+    expect(model.facts).toEqual({ status: "hidden" });
   });
 
-  it("is loading while branches, designs or the menu load", () => {
-    expect(buildHomeModel(today({ menu: loading([]) })).proof).toEqual({ status: "loading" });
-    expect(buildHomeModel(today({ branches: loading([]) })).proof).toEqual({ status: "loading" });
+  it("reads half- and full-width minutes, and needs a station", () => {
+    expect(parseAccess([HAKATA, { ...TENJIN, accessNote: "天神駅から徒歩３分" }])).toEqual({
+      minutes: 3,
+      stations: ["博多駅", "天神駅"],
+    });
+    expect(parseAccess([{ ...HAKATA, accessNote: "徒歩3分" }])).toBeNull();
+    expect(parseAccess([])).toBeNull();
   });
 });
 
-describe("buildHomeModel: collection, why and FAQ data", () => {
-  it("builds 4 linked cards with name and indicative price, plus the count and lowest price", () => {
+describe("buildHomeModel: prices (critique item 6)", () => {
+  it("lists the featured sets cheapest first, so the lowest price is always shown, capped at 6", () => {
     const model = buildHomeModel(today());
 
-    expect(model.collection.status).toBe("ready");
-    if (model.collection.status !== "ready") return;
-    expect(model.collection.cards).toHaveLength(4);
-    expect(model.collection.cards[0]).toMatchObject({
-      name: "Mẫu 1",
-      price: 8080,
-      photo: { href: "/designs/design-1", linkLabel: "Xem mẫu 1", alt: "Mẫu nail Mẫu 1" },
+    expect(model.prices.status).toBe("ready");
+    if (model.prices.status !== "ready") return;
+    expect(model.prices.rows.map((row) => row.service.price)).toEqual(
+      [...SET_PRICES].sort((a, b) => a - b).slice(0, 6),
+    );
+    expect(model.prices.rows[0].service.price).toBe(Math.min(...SET_PRICES));
+    expect(model.prices.rows[0]).toMatchObject({
+      href: `/booking?branchId=${HAKATA.id}&serviceId=service-10`,
+      ariaLabel: `Đặt lịch ${service(10).name}`,
     });
-    expect(model.collection.count).toBe(30);
   });
 
-  it("drops the lowest price when no design has one", () => {
+  it("never lists the ¥200 add-on sheet or a removal-only row (A-8)", () => {
+    const model = buildHomeModel(today());
+
+    expect(model.prices.status === "ready" && model.prices.rows.some((row) => row.service.price <= 4500)).toBe(false);
+  });
+
+  it("keeps the API order between equal prices, and uses a lower sale price", () => {
+    const onSale = { ...service(1, { price: 9980 }), sale: { price: 6980, endsAt: null } };
+    const model = buildHomeModel(
+      today({ menu: ready([group("main", [service(2, { price: 8680 }), onSale, service(3, { price: 8680 })])]) }),
+    );
+
+    expect(model.prices.status === "ready" && model.prices.rows.map((row) => row.service.id)).toEqual([
+      "service-1",
+      "service-2",
+      "service-3",
+    ]);
+  });
+
+  it("takes its one photo from the first row shown that has one", () => {
+    const withGap = buildHomeModel(
+      today({ menu: ready([group("main", [service(1, { price: 7000, imageUrl: null }), service(2, { price: 8000 })])]) }),
+    );
+    const none = buildHomeModel(today({ menu: ready([group("main", [service(1, { imageUrl: null })])]) }));
+
+    expect(withGap.prices.status === "ready" && withGap.prices.photo?.key).toBe("service-service-2");
+    expect(none.prices.status === "ready" && none.prices.photo).toBeNull();
+  });
+
+  it("maps loading, error and empty menus to their states", () => {
+    expect(buildHomeModel(today({ menu: loading([]) })).prices.status).toBe("loading");
+    expect(buildHomeModel(today({ menu: failed([]) })).prices.status).toBe("error");
+    expect(buildHomeModel(today({ menu: ready([group("empty", [])]) })).prices.status).toBe("empty");
+    expect(buildHomeModel(today({ branches: ready([]) })).prices).toEqual({ status: "empty", branch: null });
+  });
+});
+
+describe("buildHomeModel: figures come from the featured sets only (review R-3)", () => {
+  it("reads the duration range and the warranty from the 10 sets, not the 4 removals or the add-on sheet", () => {
+    const model = buildHomeModel(today());
+
+    expect(model.guide.duration).toEqual({ min: 150, max: 210 });
+    expect(model.why.warrantyDays).toBe(7);
+  });
+
+  it("has no range and no warranty pillar when the featured group has none", () => {
+    const model = buildHomeModel(today({ menu: ready([group("off", removals())]) }));
+
+    expect(model.guide.duration).toEqual({ min: 30, max: 40 });
+    expect(model.why.warrantyDays).toBeNull();
+    expect(buildHomeModel(today({ menu: failed([]) })).guide.duration).toBeNull();
+  });
+
+  it("uses the first non-empty group, whatever comes after it", () => {
+    const model = buildHomeModel(today({ menu: ready([group("main", sets()), group("off", removals())]) }));
+
+    expect(model.guide.duration).toEqual({ min: 150, max: 210 });
+  });
+});
+
+describe("buildHomeModel: collection", () => {
+  it("states the count and the indicative price range of the designs", () => {
+    const model = buildHomeModel(today());
+
+    expect(model.collection).toMatchObject({ status: "ready", count: 30, minPrice: 8080, maxPrice: 10980 });
+  });
+
+  it("drops the range when no design has a price", () => {
     const model = buildHomeModel(today({ designs: ready(designs(8).map((item) => ({ ...item, price: null }))) }));
 
-    expect(model.collection.status === "ready" && model.collection.minPrice).toBeNull();
-  });
-
-  it("reads the longest warranty from the menu, or none", () => {
-    expect(buildHomeModel(today()).why.warrantyDays).toBe(7);
-    expect(
-      buildHomeModel(today({ menu: ready([group("main", [service(1, { warrantyDays: 0 })])]) })).why.warrantyDays,
-    ).toBeNull();
-  });
-
-  it("reads the duration range from the menu, leaving out the 1-minute add-on listing", () => {
-    const model = buildHomeModel(
-      today({
-        menu: ready([
-          group("main", [service(1, { durationMinutes: 150 }), service(2, { durationMinutes: 210 })]),
-          group("off", [service(3, { durationMinutes: 30 }), service(4, { durationMinutes: 1 })]),
-        ]),
-      }),
-    );
-
-    expect(model.faq.duration).toEqual({ min: 30, max: 210 });
-    expect(buildHomeModel(today({ menu: failed([]) })).faq.duration).toBeNull();
+    expect(model.collection).toMatchObject({ minPrice: null, maxPrice: null });
   });
 });
 
 describe("buildHomeModel: notice line", () => {
   const promotion = (validTo: string | null): SitePromotion => ({ id: "promo-1", title: "冬のキャンペーン", validTo });
 
-  it("shows nothing today (no announcements, no promotions)", () => {
+  it("shows nothing today, the first announcement first, else the first promotion", () => {
     expect(buildHomeModel(today()).hero.notice).toBeNull();
-  });
-
-  it("uses the first announcement first", () => {
-    const model = buildHomeModel(
-      today({
-        feed: ready({ banners: [banner(1)], notices: [{ id: "n1", title: "年末年始のお知らせ" }] }),
-        promotions: ready([promotion("2026-12-24T03:00:00.000Z")]),
-      }),
-    );
-
-    expect(model.hero.notice).toEqual([{ text: "年末年始のお知らせ", data: true }]);
-  });
-
-  it("falls back to the first promotion, with its end date when it has one", () => {
+    expect(
+      buildHomeModel(
+        today({
+          feed: ready({ banners: [banner(1)], notices: [{ id: "n1", title: "年末年始のお知らせ" }] }),
+          promotions: ready([promotion(null)]),
+        }),
+      ).hero.notice,
+    ).toEqual([{ text: "年末年始のお知らせ", data: true }]);
     expect(piecesText(buildHomeModel(today({ promotions: ready([promotion("2026-12-24T03:00:00.000Z")]) })).hero.notice ?? [])).toBe(
       "Ưu đãi: 冬のキャンペーン, đến 24/12",
-    );
-    expect(piecesText(buildHomeModel(today({ promotions: ready([promotion(null)]) })).hero.notice ?? [])).toBe(
-      "Ưu đãi: 冬のキャンペーン",
-    );
-  });
-
-  it("renders nothing while the feed loads, and uses the promotion when the feed fails", () => {
-    const promotions = ready([promotion(null)]);
-
-    expect(buildHomeModel(today({ feed: loading(EMPTY_FEED), promotions })).hero.notice).toBeNull();
-    expect(piecesText(buildHomeModel(today({ feed: failed(EMPTY_FEED), promotions })).hero.notice ?? [])).toBe(
-      "Ưu đãi: 冬のキャンペーン",
     );
   });
 });
 
 describe("buildHomeModel: visit", () => {
-  it("shows at most 2 branches sorted by name, with their salons", () => {
+  it("shows at most 2 branches, 博多店 first, with the access moment", () => {
     const third = branch("c", "小倉店");
     const model = buildHomeModel(today({ branches: ready([TENJIN, third, HAKATA]) }));
 
@@ -298,48 +328,13 @@ describe("buildHomeModel: visit", () => {
       sortBranches([TENJIN, third, HAKATA]).slice(0, 2).map((item) => item.id),
     );
     expect(model.visit.linkLabel).toBe("Xem tất cả 3 chi nhánh");
+    expect(model.visit.access?.minutes).toBe(3);
   });
 
   it("maps loading, error and 0 branches to their states", () => {
     expect(buildHomeModel(today({ branches: loading([]) })).visit.status).toBe("loading");
     expect(buildHomeModel(today({ branches: failed([]) })).visit.status).toBe("error");
     expect(buildHomeModel(today({ branches: ready([]) })).visit.status).toBe("empty");
-  });
-});
-
-describe("buildHomeModel: prices", () => {
-  it("uses the first branch by name and the first non-empty group, capped at 6 rows", () => {
-    const model = buildHomeModel(today());
-    const first = sortBranches([TENJIN, HAKATA])[0];
-
-    expect(model.prices.status).toBe("ready");
-    if (model.prices.status !== "ready") return;
-    expect(model.prices.branch.id).toBe(first.id);
-    expect(model.prices.rows).toHaveLength(6);
-    expect(model.prices.rows[0]).toMatchObject({
-      href: `/booking?branchId=${first.id}&serviceId=service-1`,
-      ariaLabel: `Đặt lịch ${service(1).name}`,
-    });
-  });
-
-  it.each([
-    { services: [service(1), service(2), service(3)], expected: ["service-1", "service-2"] },
-    { services: [service(1, { imageUrl: null }), service(2), service(3)], expected: ["service-2", "service-3"] },
-    { services: [service(1, { imageUrl: null }), service(2), service(3, { imageUrl: null })], expected: ["service-2"] },
-    { services: [service(1, { imageUrl: null }), service(2, { imageUrl: null })], expected: [] },
-  ])("takes the pair from the rows shown ($expected.length images)", ({ services, expected }) => {
-    const model = buildHomeModel(today({ menu: ready([group("main", services)]) }));
-
-    expect(model.prices.status === "ready" && model.prices.photos.map((photo) => photo.key)).toEqual(
-      expected.map((id) => `service-${id}`),
-    );
-  });
-
-  it("maps loading, error and empty menus to their states", () => {
-    expect(buildHomeModel(today({ menu: loading([]) })).prices.status).toBe("loading");
-    expect(buildHomeModel(today({ menu: failed([]) })).prices.status).toBe("error");
-    expect(buildHomeModel(today({ menu: ready([group("empty", [])]) })).prices.status).toBe("empty");
-    expect(buildHomeModel(today({ branches: ready([]) })).prices).toEqual({ status: "empty", branch: null });
   });
 });
 
@@ -364,9 +359,11 @@ describe("buildHomeModel: reviews and promotions", () => {
   });
 });
 
-describe("designLinkLabel", () => {
-  it("names the destination for numeric and named designs", () => {
+describe("design labels (review R-8)", () => {
+  it("never doubles the word Mẫu", () => {
     expect(designLinkLabel("Mẫu 29")).toBe("Xem mẫu 29");
     expect(designLinkLabel("yabai01")).toBe("Xem mẫu yabai01");
+    expect(designAlt("Mẫu 29")).toBe("Mẫu nail 29");
+    expect(designAlt("yabai01")).toBe("Mẫu nail yabai01");
   });
 });
