@@ -1,1 +1,14 @@
-{}
+{
+  "privacy": {
+    "title": "Chính sách quyền riêng tư",
+    "metadataTitle": "Chính sách quyền riêng tư — Yabai Nail",
+    "description": "Cách ứng dụng Yabai Nail thu thập, sử dụng và bảo vệ thông tin của bạn.",
+    "notice": ""
+  },
+  "accountDeletion": {
+    "title": "Yêu cầu xóa tài khoản",
+    "metadataTitle": "Yêu cầu xóa tài khoản — Yabai Nail",
+    "description": "Cách yêu cầu xóa tài khoản Yabai Nail và dữ liệu liên quan của bạn.",
+    "notice": ""
+  }
+}
