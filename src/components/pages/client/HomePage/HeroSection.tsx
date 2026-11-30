@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import { ButtonLink, Photo, SiteSection, Skeleton, TextLink } from "@/components/site";
+import { ButtonLink, Photo, SITE_RICH_TAGS, SiteSection, Skeleton, TextLink } from "@/components/site";
 
 import { FactsBand } from "./FactsBand";
 import type { FactsModel, HeroModel } from "./home-model";
@@ -56,7 +56,8 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
             id="hero-title"
             className="t-h1 text-balance xl:text-[64px] xl:leading-[68px] lg:max-xl:[&:lang(ja)]:leading-[58px]"
           >
-            {t("title")}
+            {/* ja marks its phrases (<ph>): iOS Safari has no auto-phrase. */}
+            {t.rich("title", SITE_RICH_TAGS)}
           </h1>
           {hero.subline ? (
             <>
