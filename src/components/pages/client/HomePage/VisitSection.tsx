@@ -1,0 +1,145 @@
+import {
+  BranchFacts,
+  EmptyState,
+  ErrorState,
+  Photo,
+  SectionHead,
+  SiteSection,
+  Skeleton,
+} from "@/components/site";
+
+import type { HomePhoto, VisitModel } from "./home-model";
+
+const TITLE = "Chi nhánh và giờ mở cửa";
+const LEAD = "Địa chỉ, giờ mở cửa và số điện thoại của từng chi nhánh.";
+
+/**
+ * The branches sit in one row so the section fits one screen at every desktop
+ * height (two stacked panels need about 990 px at 1440 and cannot fit 1024×768):
+ *
+ * - 2 branches, 1280 and up: panel | panel | photo, span-4 each, equal height.
+ * - 2 branches, 640–1279: the two panels 6/6; the photo is left out there.
+ * - 1 branch: panel | photo, 6/6, from 640.
+ * - Under 640: the panels stacked, then the photo at 4:3, full width.
+ */
+const layout = (count: number, hasPhoto: boolean) => {
+  if (count >= 2) {
+    return {
+      panel: hasPhoto ? "col-span-12 sm:col-span-6 xl:col-span-4" : "col-span-12 sm:col-span-6",
+      photo: "col-span-12 sm:hidden xl:block xl:col-span-4",
+      sizes: "(min-width:1280px) 384px, 100vw",
+    };
+  }
+  return {
+    panel: "col-span-12 sm:col-span-6",
+    photo: "col-span-12 sm:col-span-6",
+    sizes: "(min-width:640px) 50vw, 100vw",
+  };
+};
+
+/** A photo that is 4:3 on its own (phone) and takes the row's height beside the panels. */
+const RowPhoto = ({ photo, sizes }: { photo: HomePhoto; sizes: string }) => (
+  <div className="relative aspect-[4/3] sm:aspect-auto sm:h-full">
+    <Photo
+      src={photo.src}
+      alt={photo.alt}
+      ratio="4/3"
+      frame="parent"
+      sizes={sizes}
+      href={photo.href}
+      linkLabel={photo.linkLabel}
+      className="absolute inset-0"
+    />
+  </div>
+);
+
+const PanelSkeleton = () => (
+  <div className="site-panel h-full">
+    <Skeleton shape="lines" lines={8} className="t-body" />
+  </div>
+);
+
+const Loading = () => {
+  const slots = layout(2, true);
+  return (
+    <div className="site-grid gap-y-3 sm:gap-y-6">
+      <div className={slots.panel}>
+        <PanelSkeleton />
+      </div>
+      <div className={slots.panel}>
+        <PanelSkeleton />
+      </div>
+      <div className={slots.photo}>
+        <Skeleton shape="block" className="aspect-[4/3] h-full sm:aspect-auto" />
+      </div>
+    </div>
+  );
+};
+
+export const VisitSection = ({
+  visit,
+  onRetry,
+}: {
+  visit: VisitModel;
+  onRetry: () => void;
+}) => {
+  if (visit.status === "empty") {
+    return (
+      <SiteSection id="visit" labelledBy="visit-title">
+        <SectionHead id="visit-title" title={TITLE} />
+        <EmptyState title="Chưa có chi nhánh nào nhận đặt lịch trực tuyến." />
+      </SiteSection>
+    );
+  }
+
+  const ready = visit.status === "ready";
+  const slots = ready ? layout(visit.branches.length, visit.photo !== null) : null;
+  return (
+    <SiteSection
+      id="visit"
+      labelledBy="visit-title"
+      h={1}
+      ht={1}
+      hm={2}
+      busy={visit.status === "loading" || (ready && visit.photo === undefined)}
+    >
+      <SectionHead
+        id="visit-title"
+        title={TITLE}
+        lead={LEAD}
+        action={{ href: "/branches", label: ready ? visit.linkLabel : "Xem tất cả chi nhánh" }}
+      />
+
+      {visit.status === "loading" ? <Loading /> : null}
+
+      {visit.status === "error" ? (
+        <ErrorState title="Không tải được thông tin chi nhánh." onRetry={onRetry} />
+      ) : null}
+
+      {ready && slots ? (
+        <div className="site-grid gap-y-3 sm:gap-y-6">
+          {visit.branches.map(({ branch, salon }) => (
+            <div key={branch.id} className={`${slots.panel} [&>.site-panel]:h-full`}>
+              <BranchFacts
+                branch={branch}
+                salon={salon}
+                variant="panel"
+                headingLevel={3}
+                showBookingLink
+              />
+            </div>
+          ))}
+          {visit.photo === undefined ? (
+            <div className={slots.photo}>
+              <Skeleton shape="block" className="aspect-[4/3] h-full sm:aspect-auto" />
+            </div>
+          ) : visit.photo ? (
+            <div className={slots.photo}>
+              <RowPhoto photo={visit.photo} sizes={slots.sizes} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </SiteSection>
+  );
+};
