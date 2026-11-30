@@ -5,7 +5,7 @@ import { toSiteDesign, type SiteDesign } from "@/components/site/data";
 import { NailDesignCard } from "./NailDesignCard";
 
 const design: SiteDesign = {
-  id: "design-1", displayName: "Hoa anh đào", imageUrl: "/design.webp",
+  id: "design-1", title: "Hoa anh đào", number: null, imageUrl: "/design.webp",
   images: ["/design.webp"], price: 10980, sale: null, relatedService: null,
 };
 
@@ -23,7 +23,7 @@ describe("public nail-design card", () => {
   });
 
   it("keeps legacy data and invalid prices in the shared adapter", () => {
-    const legacy = toSiteDesign({ id: "legacy", name: "Legacy", imageUrl: "/legacy.webp", indicativePrice: -1 });
+    const legacy = toSiteDesign({ id: "legacy", name: "Legacy", imageUrl: "/legacy.webp", indicativePrice: -1 }, "vi");
     expect(legacy).not.toBeNull();
     const markup = renderSite(<NailDesignCard design={legacy!} />);
     expect(markup).toContain("Legacy");

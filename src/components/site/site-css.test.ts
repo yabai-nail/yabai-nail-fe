@@ -157,3 +157,41 @@ describe("critique item 2: Noto Serif JP for Japanese headings and accents", () 
     expect(css.indexOf(".site-shell .t-jp-serif {")).toBeGreaterThan(sans);
   });
 });
+
+describe("site-i18n plan section 8: the Japanese page", () => {
+  it("applies kinsoku and anywhere-wrapping on a ja shell only", () => {
+    const shell = rule(".site-shell:lang(ja)");
+    expect(shell).toMatch(/line-break: strict/);
+    expect(shell).toMatch(/overflow-wrap: anywhere/);
+  });
+
+  it("breaks ja headings and leads by phrase, balanced, and sets paragraphs pretty", () => {
+    const headings = rule(".site-shell:lang(ja) :where(.t-h1, .t-h2, .t-lead)");
+    expect(headings).toMatch(/word-break: auto-phrase/);
+    expect(headings).toMatch(/text-wrap: balance/);
+    expect(rule(".site-shell:lang(ja) :where(.t-body, .t-small)")).toMatch(/text-wrap: pretty/);
+  });
+
+  it("sets the ja rhythm: body 1.8, h1 and h2 1.45", () => {
+    expect(rule(".site-shell:lang(ja) .t-body")).toMatch(/line-height: 1\.8;/);
+    expect(css).toMatch(/\.site-shell:lang\(ja\) \.t-h1,\n {2}\.site-shell:lang\(ja\) \.t-h2 \{\n {4}line-height: 1\.45;/);
+  });
+
+  it("keeps YABAI and the step digits in Playfair italic on a ja page, after the Japanese sans rule", () => {
+    const display = rule(".site-shell:lang(ja) :where(.t-moment, .t-step)");
+    expect(display).toMatch(/font-family: var\(--site-face-display\)/);
+    expect(display).toMatch(/font-style: italic/);
+    expect(css.indexOf(".site-shell:lang(ja) :where(.t-moment, .t-step)")).toBeGreaterThan(css.indexOf(".site-shell :lang(ja) {"));
+  });
+
+  it("keeps a <ph> phrase whole", () => {
+    expect(rule(".site-shell .site-ph")).toMatch(/display: inline-block/);
+  });
+
+  it("scopes every new ja page rule to the ja shell, never to Japanese data on a vi page", () => {
+    const block = css.slice(css.indexOf("The Japanese page (site-i18n plan section 8)"), css.indexOf(".site-shell .site-ph {"));
+    const selectors = [...block.matchAll(/^ {2}(\.site-shell[^{\n]*)[{,]$/gm)].map((match) => match[1].trim());
+    expect(selectors.length).toBeGreaterThan(5);
+    for (const selector of selectors) expect(selector.startsWith(".site-shell:lang(ja)"), selector).toBe(true);
+  });
+});

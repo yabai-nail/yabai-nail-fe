@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE_LOCALES } from "@/i18n/site/routing";
+import { createSiteTranslator } from "@/i18n/site/translator";
 import {
-  OTHER_GROUP_NAME,
-  SITE_CITY,
-  amenityLabel,
+  AMENITY_CODES,
+  PAYMENT_CODES,
+  amenityCode,
+  dataLang,
   designAlt,
+  designLabel,
   designLinkLabel,
-  formatDate,
-  formatDuration,
   groupServices,
-  joinNames,
   listItems,
   mapsHref,
-  paymentLabel,
+  paymentCode,
   pickDistinct,
+  pickLocalized,
   sortBranches,
   telHref,
   textLang,
@@ -109,11 +111,17 @@ const DESIGN = {
   sale: null,
 };
 
-const siteService = (id: string): SiteService => toSiteService(service(id))!;
+const common = { vi: createSiteTranslator("vi", "site.common"), ja: createSiteTranslator("ja", "site.common") };
+const siteService = (id: string): SiteService => toSiteService(service(id), "vi")!;
 
 describe("site data model", () => {
-  it("names the city once", () => {
-    expect(SITE_CITY).toBe("Fukuoka");
+  describe("pickLocalized", () => {
+    it("takes the first non-empty trimmed string of the locale's chain", () => {
+      const chains = { ja: [null, " ", " 博多 ", "x"], vi: [undefined, 3, "Hà Nội"] };
+      expect(pickLocalized("ja", chains)).toBe("博多");
+      expect(pickLocalized("vi", chains)).toBe("Hà Nội");
+      expect(pickLocalized("vi", { ja: ["a"], vi: [null, ""] })).toBeNull();
+    });
   });
 
   describe("listItems", () => {
@@ -185,24 +193,28 @@ describe("site data model", () => {
   });
 
   describe("toSiteSalon", () => {
-    it("reads hours and labels amenities and payments", () => {
+    it("reads hours and the amenity and payment codes", () => {
       expect(toSiteSalon(HOME)).toEqual({
         hours: { open: "09:00", close: "23:00", lastBooking: "22:00" },
-        amenities: ["Wi-Fi", "Đồ uống", "Sạc điện thoại", "Gửi hành lý"],
-        payments: ["Tiền mặt", "PayPay", "Visa", "Mastercard"],
+        amenities: ["WIFI", "REFRESHMENTS", "PHONE_CHARGING", "LUGGAGE_STORAGE"],
+        payments: ["CASH", "PAYPAY", "VISA", "MASTERCARD"],
       });
     });
 
-    it("drops unknown amenity and payment codes", () => {
+    it("drops unknown codes, normalises case and never repeats a code", () => {
       const salon = toSiteSalon({
-        salon: { ...HOME.salon, amenities: ["WIFI", "SPA_JACUZZI", 7], paymentMethods: ["CASH", "BITCOIN", "JCB", "AMEX"] },
+        salon: { ...HOME.salon, amenities: ["WIFI", "SPA_JACUZZI", 7, "wifi"], paymentMethods: ["CASH", "BITCOIN", "jcb", "AMEX"] },
       });
-      expect(salon?.amenities).toEqual(["Wi-Fi"]);
-      expect(salon?.payments).toEqual(["Tiền mặt", "JCB", "American Express"]);
+      expect(salon?.amenities).toEqual(["WIFI"]);
+      expect(salon?.payments).toEqual(["CASH", "JCB", "AMEX"]);
+      expect(amenityCode("luggage_storage")).toBe("LUGGAGE_STORAGE");
+      expect(amenityCode("SAUNA")).toBeNull();
+      expect(paymentCode("PayPay")).toBe("PAYPAY");
+      expect(paymentCode("CRYPTO")).toBeNull();
     });
 
     it("drops only the hours it cannot read", () => {
-      expect(toSiteSalon({ salon: { amenities: ["WIFI"] } })).toEqual({ hours: null, amenities: ["Wi-Fi"], payments: [] });
+      expect(toSiteSalon({ salon: { amenities: ["WIFI"] } })).toEqual({ hours: null, amenities: ["WIFI"], payments: [] });
       expect(toSiteSalon({ salon: { openingHours: { openTime: "10:00" } } })?.hours).toBeNull();
       expect(toSiteSalon({ salon: { openingHours: { openTime: "10:00", closeTime: "20:00" } } })?.hours).toEqual({
         open: "10:00",
@@ -215,11 +227,21 @@ describe("site data model", () => {
       expect(toSiteSalon({ hero: {}, sections: [] })).toBeNull();
       expect(toSiteSalon(undefined)).toBeNull();
     });
+
+    it("has a label for every code in both locales", () => {
+      for (const locale of SITE_LOCALES) {
+        for (const code of AMENITY_CODES) expect(common[locale].has(`amenity.${code}`), `${locale} ${code}`).toBe(true);
+        for (const code of PAYMENT_CODES) expect(common[locale].has(`payment.${code}`), `${locale} ${code}`).toBe(true);
+      }
+      expect(common.ja("amenity.LUGGAGE_STORAGE")).toBe("荷物のお預かり");
+      expect(common.vi("amenity.LUGGAGE_STORAGE")).toBe("Gửi hành lý");
+      expect(common.vi("payment.AMEX")).toBe("American Express");
+    });
   });
 
   describe("toSiteService", () => {
     it("reads the production service", () => {
-      expect(toSiteService(service("s1", { sale: { saleId: "x", name: "Sale", price: 8980, endsAt: null } }))).toEqual({
+      expect(toSiteService(service("s1", { sale: { saleId: "x", name: "Sale", price: 8980, endsAt: null } }), "vi")).toEqual({
         id: "s1",
         branchId: "",
         name: "💝【人気No.1】長さ出し10本★マグネット s1",
@@ -232,6 +254,16 @@ describe("site data model", () => {
       });
     });
 
+    it("picks the name per locale: ja nameJa, name, localizedName; vi localizedName, name, nameJa", () => {
+      const raw = service("s9", { nameJa: "ジェル", name: "Gel name", localizedName: "Sơn gel" });
+      expect(toSiteService(raw, "ja")?.name).toBe("ジェル");
+      expect(toSiteService(raw, "vi")?.name).toBe("Sơn gel");
+      expect(toSiteService({ ...raw, nameJa: null }, "ja")?.name).toBe("Gel name");
+      expect(toSiteService({ ...raw, nameJa: null, name: "" }, "ja")?.name).toBe("Sơn gel");
+      expect(toSiteService({ ...raw, localizedName: undefined }, "vi")?.name).toBe("Gel name");
+      expect(toSiteService({ ...raw, localizedName: undefined, name: " " }, "vi")?.name).toBe("ジェル");
+    });
+
     it("drops missing and invalid fields", () => {
       const raw = service("s2", {
         branchId: "b1",
@@ -241,7 +273,7 @@ describe("site data model", () => {
         imageUrl: null,
         sale: { price: "free" },
       });
-      expect(toSiteService(raw)).toMatchObject({
+      expect(toSiteService(raw, "vi")).toMatchObject({
         branchId: "b1",
         durationMinutes: 0,
         warrantyDays: 0,
@@ -252,11 +284,13 @@ describe("site data model", () => {
     });
 
     it("rejects a service without an id, a name or a readable price", () => {
-      expect(toSiteService(service("s3", { id: "" }))).toBeNull();
-      expect(toSiteService(service("s3", { name: "", nameJa: null }))).toBeNull();
-      expect(toSiteService(service("s3", { price: Number.NaN }))).toBeNull();
-      expect(toSiteService(service("s3", { price: -1 }))).toBeNull();
-      expect(toSiteService(service("s3", { active: false }))).toBeNull();
+      for (const locale of SITE_LOCALES) {
+        expect(toSiteService(service("s3", { id: "" }), locale)).toBeNull();
+        expect(toSiteService(service("s3", { name: "", nameJa: null }), locale)).toBeNull();
+        expect(toSiteService(service("s3", { price: Number.NaN }), locale)).toBeNull();
+        expect(toSiteService(service("s3", { price: -1 }), locale)).toBeNull();
+        expect(toSiteService(service("s3", { active: false }), locale)).toBeNull();
+      }
     });
   });
 
@@ -272,10 +306,27 @@ describe("site data model", () => {
     const list = ["s1", "s2", "s3", "s4", "s5", "s6"].map(siteService);
 
     it("orders groups by sortOrder, keeps API order inside, drops empty groups and collects leftovers last", () => {
-      const groups = groupServices(categories, list);
-      expect(groups.map((group) => group.name)).toEqual(["大人気ネイルメニュー", "オフのみ", "その他", OTHER_GROUP_NAME]);
+      const groups = groupServices(categories, list, "vi");
+      expect(groups.map((group) => group.name)).toEqual(["大人気ネイルメニュー", "オフのみ", "その他", null]);
       expect(groups[0].services.map((item) => item.id)).toEqual(["s2", "s1"]);
-      expect(groups[3]).toEqual({ id: "other", name: "Dịch vụ khác", services: [siteService("s4"), siteService("s6")] });
+      expect(groups[3]).toEqual({ id: "other", name: null, services: [siteService("s4"), siteService("s6")] });
+    });
+
+    it("picks the group name per locale and never shows a code", () => {
+      const named = [{ id: "c", code: "NAIL_REMOVAL", nameJa: "オフ", nameVi: "Tháo nail", localizedName: "Tháo nail (vi)", name: "Off", services: [service("s1")] }];
+      expect(groupServices(named, [], "ja")[0].name).toBe("オフ");
+      expect(groupServices(named, [], "vi")[0].name).toBe("Tháo nail (vi)");
+      expect(groupServices([{ ...named[0], localizedName: null }], [], "vi")[0].name).toBe("Tháo nail");
+      expect(groupServices([{ ...named[0], nameJa: null }], [], "ja")[0].name).toBe("Off");
+      // A NAIL_REMOVAL-style category with no name at all is dropped and its services fall to the leftover group.
+      const bare = [{ id: "c", code: "NAIL_REMOVAL", services: [service("s1")] }];
+      for (const locale of SITE_LOCALES) {
+        const groups = groupServices(bare, [siteService("s1")], locale);
+        expect(groups).toEqual([{ id: "other", name: null, services: [siteService("s1")] }]);
+        expect(JSON.stringify(groups)).not.toContain("NAIL_REMOVAL");
+      }
+      expect(common.vi("otherGroup")).toBe("Dịch vụ khác");
+      expect(common.ja("otherGroup")).toBe("その他のメニュー");
     });
 
     it("prefers the branch list copy and never puts a service in two groups", () => {
@@ -284,88 +335,123 @@ describe("site data model", () => {
         { id: "a", name: "A", sortOrder: 0, services: [service("s1")] },
         { id: "b", name: "B", sortOrder: 1, services: [service("s1"), service("s2")] },
       ];
-      const groups = groupServices(twice, [listed, siteService("s2")]);
+      const groups = groupServices(twice, [listed, siteService("s2")], "vi");
       expect(groups.map((group) => group.services.map((item) => item.id))).toEqual([["s1"], ["s2"]]);
       expect(groups[0].services[0].branchId).toBe("branch-1");
     });
 
     it("joins serviceIds when a category lists them", () => {
-      const groups = groupServices([{ id: "a", name: "A", serviceIds: ["s2"] }], [siteService("s1"), siteService("s2")]);
+      const groups = groupServices([{ id: "a", name: "A", serviceIds: ["s2"] }], [siteService("s1"), siteService("s2")], "vi");
       expect(groups.map((group) => [group.name, group.services.map((item) => item.id)])).toEqual([
         ["A", ["s2"]],
-        [OTHER_GROUP_NAME, ["s1"]],
+        [null, ["s1"]],
       ]);
     });
 
     it("falls back to one group from the services when categories are missing", () => {
-      expect(groupServices([], list)).toEqual([{ id: "other", name: OTHER_GROUP_NAME, services: list }]);
+      expect(groupServices([], list, "ja")).toEqual([{ id: "other", name: null, services: list }]);
     });
 
     it("uses the embedded services when the service list is missing", () => {
-      const groups = groupServices(categories, []);
+      const groups = groupServices(categories, [], "vi");
       expect(groups.map((group) => group.services.length)).toEqual([2, 1, 1]);
     });
 
     it("is empty when there is nothing to show", () => {
-      expect(groupServices([], [])).toEqual([]);
+      expect(groupServices([], [], "vi")).toEqual([]);
     });
   });
 
   describe("toSiteDesign", () => {
-    it("shows a numeric name as Mẫu 29 and reads the photos and price", () => {
-      expect(toSiteDesign(DESIGN)).toEqual({
-        id: DESIGN.id,
-        displayName: "Mẫu 29",
-        imageUrl: `${MEDIA}/93ba/public-content`,
-        images: [`${MEDIA}/93ba/public-content`],
-        price: 8980,
-        sale: null,
-        relatedService: null,
-      });
+    it("reads a numeric name as a number, and the photos and price", () => {
+      for (const locale of SITE_LOCALES) {
+        expect(toSiteDesign(DESIGN, locale)).toEqual({
+          id: DESIGN.id,
+          title: null,
+          number: "29",
+          imageUrl: `${MEDIA}/93ba/public-content`,
+          images: [`${MEDIA}/93ba/public-content`],
+          price: 8980,
+          sale: null,
+          relatedService: null,
+        });
+      }
     });
 
-    it("keeps a non-numeric name and falls back across legacy fields", () => {
-      expect(toSiteDesign({ ...DESIGN, localizedName: "yabai01" })?.displayName).toBe("yabai01");
-      const legacy = toSiteDesign({ id: "legacy", name: "Legacy", imageUrl: "/legacy.webp", indicativePrice: -1 });
-      expect(legacy).toMatchObject({ displayName: "Legacy", imageUrl: "/legacy.webp", images: ["/legacy.webp"], price: null });
+    it("picks the name per locale: ja nameJa, nameVi, title, name; vi localizedName, nameVi, title, name, nameJa", () => {
+      const raw = { ...DESIGN, nameJa: "桜", nameVi: "Hoa anh đào", localizedName: "Hoa (vi)", title: "Sakura", name: "sakura" };
+      expect(toSiteDesign(raw, "ja")?.title).toBe("桜");
+      expect(toSiteDesign(raw, "vi")?.title).toBe("Hoa (vi)");
+      expect(toSiteDesign({ ...raw, nameJa: null }, "ja")?.title).toBe("Hoa anh đào");
+      expect(toSiteDesign({ ...raw, localizedName: null }, "vi")?.title).toBe("Hoa anh đào");
+      expect(toSiteDesign({ ...raw, nameJa: null, nameVi: null }, "ja")?.title).toBe("Sakura");
+      expect(toSiteDesign({ id: "j", nameJa: "桜" }, "vi")?.title).toBe("桜");
+      expect(toSiteDesign({ ...DESIGN, localizedName: "yabai01" }, "vi")).toMatchObject({ title: "yabai01", number: null });
+    });
+
+    it("keeps legacy fields and leaves an unnamed design without a title or number", () => {
+      const legacy = toSiteDesign({ id: "legacy", name: "Legacy", imageUrl: "/legacy.webp", indicativePrice: -1 }, "vi");
+      expect(legacy).toMatchObject({ title: "Legacy", number: null, imageUrl: "/legacy.webp", images: ["/legacy.webp"], price: null });
+      expect(toSiteDesign({ id: "anon", imageUrl: "/a.webp" }, "ja")).toMatchObject({ title: null, number: null });
     });
 
     it("leaves the photo null when the design has none", () => {
-      expect(toSiteDesign({ id: "bare", localizedName: "Bare" })).toMatchObject({ imageUrl: null, images: [] });
+      expect(toSiteDesign({ id: "bare", localizedName: "Bare" }, "vi")).toMatchObject({ imageUrl: null, images: [] });
     });
 
     it("reads the related service and the sale", () => {
-      const design = toSiteDesign({
-        ...DESIGN,
-        sale: { price: 7980, endsAt: "2026-12-31T00:00:00Z" },
-        relatedService: service("s1", { branchId: HAKATA.id }),
-      });
+      const design = toSiteDesign(
+        {
+          ...DESIGN,
+          sale: { price: 7980, endsAt: "2026-12-31T00:00:00Z" },
+          relatedService: service("s1", { branchId: HAKATA.id }),
+        },
+        "ja",
+      );
       expect(design?.sale).toEqual({ price: 7980, endsAt: "2026-12-31T00:00:00Z" });
       expect(design?.relatedService).toMatchObject({ id: "s1", branchId: HAKATA.id, durationMinutes: 180 });
     });
 
     it("rejects a design without an id", () => {
-      expect(toSiteDesign({ ...DESIGN, id: null })).toBeNull();
-      expect(toSiteDesign("29")).toBeNull();
+      expect(toSiteDesign({ ...DESIGN, id: null }, "vi")).toBeNull();
+      expect(toSiteDesign("29", "vi")).toBeNull();
     });
   });
 
   // Review R-8: one label and one alt for a design everywhere, never "Mẫu nail Mẫu 29" or "Xem Mẫu 29".
   describe("design labels", () => {
-    it("names a numbered design once in its link label and alt", () => {
-      expect(designLinkLabel("Mẫu 29")).toBe("Xem mẫu 29");
-      expect(designAlt("Mẫu 29")).toBe("Mẫu nail 29");
+    const numbered = { title: null, number: "29" };
+    const named = { title: "yabai01", number: null };
+    const unnamed = { title: null, number: null };
+
+    it("names a numbered design once in its label, link label and alt", () => {
+      expect(designLabel(numbered, common.vi)).toBe("Mẫu 29");
+      expect(designLinkLabel(numbered, common.vi)).toBe("Xem mẫu 29");
+      expect(designAlt(numbered, common.vi)).toBe("Mẫu nail 29");
+      expect(designLabel(numbered, common.ja)).toBe("デザイン No.29");
+      expect(designLinkLabel(numbered, common.ja)).toBe("ネイルデザイン No.29を見る");
+      expect(designAlt(numbered, common.ja)).toBe("ネイルデザイン No.29");
     });
 
     it("keeps a named design's name", () => {
-      expect(designLinkLabel("yabai01")).toBe("Xem mẫu yabai01");
-      expect(designAlt("yabai01")).toBe("Mẫu nail yabai01");
+      expect(designLabel(named, common.vi)).toBe("yabai01");
+      expect(designLinkLabel(named, common.vi)).toBe("Xem mẫu yabai01");
+      expect(designAlt(named, common.vi)).toBe("Mẫu nail yabai01");
+      expect(designLinkLabel(named, common.ja)).toBe("「yabai01」のデザインを見る");
+      expect(designAlt(named, common.ja)).toBe("ネイルデザイン「yabai01」");
+      expect(designLinkLabel({ title: "Mẫu hoa", number: null }, common.vi)).toBe("Xem mẫu hoa");
+    });
+
+    it("names a design without any name from the catalogue, never toNailDesignCard's Vietnamese", () => {
+      expect(designLabel(unnamed, common.vi)).toBe("Mẫu nail YABAI");
+      expect(designLabel(unnamed, common.ja)).toBe("YABAIのネイルデザイン");
+      expect(designAlt(unnamed, common.ja)).toBe("ネイルデザイン「YABAIのネイルデザイン」");
     });
 
     it("works on the mapper's output", () => {
-      const design = toSiteDesign(DESIGN)!;
-      expect(designLinkLabel(design.displayName)).toBe("Xem mẫu 29");
-      expect(designAlt(design.displayName)).toBe("Mẫu nail 29");
+      const design = toSiteDesign(DESIGN, "vi")!;
+      expect(designLinkLabel(design, common.vi)).toBe("Xem mẫu 29");
+      expect(designAlt(design, common.vi)).toBe("Mẫu nail 29");
     });
   });
 
@@ -401,27 +487,35 @@ describe("site data model", () => {
   });
 
   describe("toSitePromotion", () => {
-    it("reads the real promotion shape", () => {
-      expect(
-        toSitePromotion({
-          id: "p1",
-          code: "WINTER",
-          title: "Giảm 10%",
-          localizedName: "Giảm 10%",
-          discountPercent: 10,
-          validTo: "2026-12-31T14:59:59.000Z",
-        }),
-      ).toEqual({ id: "p1", title: "Giảm 10%", validTo: "2026-12-31T14:59:59.000Z" });
+    const promotion = {
+      id: "p1",
+      code: "WINTER",
+      title: "Giảm 10%",
+      localizedName: "Giảm 10%",
+      discountPercent: 10,
+      validTo: "2026-12-31T14:59:59.000Z",
+    };
+
+    it("reads the /promotions shape (no nameJa): the Vietnamese title in both locales", () => {
+      for (const locale of SITE_LOCALES) {
+        expect(toSitePromotion(promotion, locale)).toEqual({ id: "p1", title: "Giảm 10%", validTo: "2026-12-31T14:59:59.000Z" });
+      }
+    });
+
+    it("picks nameJa on ja and nameVi on vi from the customer-home payload", () => {
+      const active = { ...promotion, nameJa: "冬の10%オフ", nameVi: "Ưu đãi mùa đông" };
+      expect(toSitePromotion(active, "ja")?.title).toBe("冬の10%オフ");
+      expect(toSitePromotion(active, "vi")?.title).toBe("Ưu đãi mùa đông");
     });
 
     it("keeps a missing end date as null and rejects a promotion without a title", () => {
-      expect(toSitePromotion({ id: "p2", localizedName: "冬", validTo: null })).toEqual({ id: "p2", title: "冬", validTo: null });
-      expect(toSitePromotion({ id: "p3", title: " " })).toBeNull();
+      expect(toSitePromotion({ id: "p2", localizedName: "冬", validTo: null }, "vi")).toEqual({ id: "p2", title: "冬", validTo: null });
+      expect(toSitePromotion({ id: "p3", title: " " }, "ja")).toBeNull();
     });
   });
 
   describe("toHomeFeed", () => {
-    it("reads banners, ignores their links, and gives a meaningful alt", () => {
+    it("reads banners, ignores their links, and leaves a meaningless alt to the catalogue", () => {
       const feed = toHomeFeed({
         ...HOME,
         heroBanners: [
@@ -432,11 +526,13 @@ describe("site data model", () => {
         announcements: [{ id: "a1", title: "Nghỉ lễ 31/12" }, { id: "a2", title: "" }],
       });
       expect(feed.banners).toEqual([
-        { id: HOME.heroBanners[0].id, imageUrl: `${MEDIA}/a8f3/public-content`, alt: "Mẫu nail tại YABAI" },
+        { id: HOME.heroBanners[0].id, imageUrl: `${MEDIA}/a8f3/public-content`, alt: null },
         { id: "b2", imageUrl: `${MEDIA}/b2/public-content`, alt: "Mẫu nail mùa đông" },
       ]);
       expect(JSON.stringify(feed)).not.toContain("bing.com");
       expect(feed.notices).toEqual([{ id: "a1", title: "Nghỉ lễ 31/12" }]);
+      expect(common.vi("bannerAlt")).toBe("Mẫu nail tại YABAI");
+      expect(common.ja("bannerAlt")).toBe("YABAIのネイルデザイン");
     });
 
     it("is empty for the declared-but-wrong frontend type and for nothing", () => {
@@ -445,13 +541,22 @@ describe("site data model", () => {
     });
   });
 
-  describe("formatting", () => {
-    it("tags Japanese text only", () => {
+  describe("text helpers", () => {
+    it("detects Japanese and Vietnamese text", () => {
       expect(textLang("博多店")).toBe("ja");
       expect(textLang("💝【人気No.1】")).toBe("ja");
       expect(textLang("ネイル")).toBe("ja");
-      expect(textLang("Dịch vụ")).toBeUndefined();
-      expect(textLang("Mẫu 29")).toBeUndefined();
+      expect(textLang("Dịch vụ")).toBe("vi");
+      expect(textLang("Mẫu 29")).toBe("vi");
+      expect(textLang("yabai01")).toBeUndefined();
+    });
+
+    it("sets lang only for text in the other language than the page", () => {
+      expect(dataLang("博多店", "vi")).toBe("ja");
+      expect(dataLang("博多店", "ja")).toBeUndefined();
+      expect(dataLang("Giảm 10%", "ja")).toBe("vi");
+      expect(dataLang("Giảm 10%", "vi")).toBeUndefined();
+      expect(dataLang("PayPay", "ja")).toBeUndefined();
     });
 
     it("builds a Google Maps search link", () => {
@@ -463,32 +568,6 @@ describe("site data model", () => {
     it("builds a tel link from digits, keeping a leading +", () => {
       expect(telHref("050-6872-5942")).toBe("tel:05068725942");
       expect(telHref(" +81 50 6872 5942 ")).toBe("tel:+815068725942");
-    });
-
-    it("formats durations without printing 0 or NaN", () => {
-      expect(formatDuration(180)).toBe("180 phút");
-      expect(formatDuration(0)).toBe("");
-      expect(formatDuration(Number.NaN)).toBe("");
-    });
-
-    it("formats dates as dd/MM/yyyy in Asia/Tokyo", () => {
-      expect(formatDate("2026-11-29T20:00:00.000Z")).toBe("30/11/2026");
-      expect(formatDate("not a date")).toBe("");
-    });
-
-    it("labels amenity and payment codes from the copy deck", () => {
-      expect(amenityLabel("WIFI")).toBe("Wi-Fi");
-      expect(amenityLabel("LUGGAGE_STORAGE")).toBe("Gửi hành lý");
-      expect(amenityLabel("UNKNOWN")).toBeNull();
-      expect(paymentLabel("AMEX")).toBe("American Express");
-      expect(paymentLabel("CRYPTO")).toBeNull();
-    });
-
-    it("joins names with và", () => {
-      expect(joinNames([])).toBe("");
-      expect(joinNames(["博多店"])).toBe("博多店");
-      expect(joinNames(["博多店", "天神店"])).toBe("博多店 và 天神店");
-      expect(joinNames(["A", "B", "C"])).toBe("A, B và C");
     });
   });
 
@@ -518,4 +597,3 @@ describe("site data model", () => {
     });
   });
 });
-

@@ -352,14 +352,19 @@ for (const file of SITE_SCOPE.flatMap((directory) => walk(directory))) {
   const hooks = [
     ...source.matchAll(/const (\w+) = useTranslations\("([^"]+)"\)/g),
     ...source.matchAll(/const (\w+) = (?:await )?(?:getSiteTranslator|createSiteTranslator)\([^,()]+, "([^"]+)"\)/g),
-  ];
-  for (const [, variable, namespace] of hooks) {
+  ].sort((a, b) => a.index - b.index);
+  for (const [position, hook] of hooks.entries()) {
+    const [, variable, namespace] = hook;
     if (!namespace.startsWith("site.")) {
       siteFailures.push(`${file} reads the namespace ${namespace}; site code reads only site.*`);
       continue;
     }
     if (!siteHas(namespace)) siteFailures.push(`${file} asks for the namespace ${namespace}, which no site catalogue holds`);
-    const calls = source.matchAll(new RegExp(String.raw`\b${variable}(?:\.rich|\.markup|\.raw)?\("([^"{}]+)"`, "g"));
+    // A file may declare `t` more than once (one per component): each declaration
+    // owns the calls up to the next declaration of the same name.
+    const next = hooks.slice(position + 1).find((other) => other[1] === variable);
+    const scope = source.slice(hook.index, next ? next.index : source.length);
+    const calls = scope.matchAll(new RegExp(String.raw`\b${variable}(?:\.rich|\.markup|\.raw)?\("([^"{}]+)"`, "g"));
     for (const [, key] of calls) {
       const full = `${namespace}.${key}`;
       if (!siteHas(full)) siteFailures.push(`${file} asks for ${full}, which no site catalogue holds`);

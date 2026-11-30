@@ -12,13 +12,9 @@
     "indicative": "<prefix>参考価格 </prefix><amount>{price}</amount>",
     "original": "通常価格"
   },
-  "units": {
-    "minutes": "{minutes}分",
-    "hoursRange": "{open}〜{close}"
-  },
   "facts": {
     "hours": "営業時間 <time>{range}</time>",
-    "lastBooking": "最終受付 <time>{time}</time>",
+    "lastBooking": "最終受付 <time>{value}</time>",
     "call": "{phone}に電話をかける",
     "bookHere": "この店舗で予約する",
     "bookHereLabel": "{branch}で予約する",

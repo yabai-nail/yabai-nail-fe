@@ -10,7 +10,7 @@ const branch: SiteBranch = {
 };
 const salon: SiteSalon = {
   hours: { open: "10:00", close: "20:00", lastBooking: "19:00" },
-  amenities: ["Wi-Fi", "Đồ uống"], payments: ["Tiền mặt", "PayPay"],
+  amenities: ["WIFI", "REFRESHMENTS"], payments: ["CASH", "PAYPAY"],
 };
 
 describe("BranchBookingCard", () => {

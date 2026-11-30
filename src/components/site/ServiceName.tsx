@@ -1,4 +1,7 @@
-import { textLang } from "./data/model";
+"use client";
+
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
+import { dataLang } from "./data/model";
 
 /** A leading emoji run (with its joiners and variation selectors) and a 【tag】, then any spaces. */
 const LEADING_TAG = /^[\p{Extended_Pictographic}‍️\s]*【([^】]+)】\s*/u;
@@ -28,10 +31,11 @@ export function splitServiceName(name: string): { tag: string | null; phrases: s
  * underline there).
  */
 export function ServiceName({ name, textClassName }: { name: string; textClassName?: string }) {
+  const locale = useSiteLocale();
   const { tag, phrases } = splitServiceName(name);
   if (!tag && phrases.length <= 1) return <span className={textClassName}>{name}</span>;
   return (
-    <span lang={textLang(name)} className="site-svc">
+    <span lang={dataLang(name, locale)} className="site-svc">
       <span className="sr-only">{name}</span>
       <span aria-hidden="true">
         {tag ? <span className="t-label site-svc-tag">{tag}</span> : null}
