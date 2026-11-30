@@ -54,7 +54,11 @@ function SalonFacts({ salon }: Readonly<{ salon?: SiteSalon | null }>) {
   );
 }
 
-export function _BranchBookingCard({ branch, salon }: BranchBookingCardProps) {
+export function _BranchBookingCard(props: BranchBookingCardProps) {
+  return <BranchCard {...props} />;
+}
+
+function BranchCard({ branch, salon }: BranchBookingCardProps) {
   const t = useTranslations("site.branches.facts");
   const facts = useTranslations("site.common.facts");
   return (

@@ -4,7 +4,13 @@ import type { SiteService } from "@/components/site/data";
 
 export const meta = { world: "pure", domain: "service-menu-row" } as const;
 
-export function _ServiceMenuRow({ service, eager = false }: Readonly<{ service: SiteService; eager?: boolean }>) {
+type ServiceMenuRowProps = Readonly<{ service: SiteService; eager?: boolean }>;
+
+export function _ServiceMenuRow(props: ServiceMenuRowProps) {
+  return <ServiceRow {...props} />;
+}
+
+function ServiceRow({ service, eager = false }: ServiceMenuRowProps) {
   const t = useTranslations("site.services.row");
   return (
     <li className="site-rule-bottom grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 gap-y-4 py-6 sm:grid-cols-12 sm:gap-x-6">
