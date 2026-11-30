@@ -53,7 +53,7 @@ export function EmptyState({
       <p className="t-name">{title}</p>
       {body ? <p className="t-body site-state-body measure">{body}</p> : null}
       {action ? (
-        <TextLink href={action.href} arrow>
+        <TextLink href={action.href} arrow className="site-target">
           {action.label}
         </TextLink>
       ) : null}

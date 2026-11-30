@@ -1,0 +1,88 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { _ShellFooter, type ShellFooterData } from "./component";
+
+const base: ShellFooterData = {
+  brand: "YABAI",
+  showClose: true,
+  closeTitle: "Đặt lịch làm nail tại YABAI",
+  closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
+  bookingHref: "/booking/services",
+  bookingLabel: "Đặt lịch",
+  description: "Tiệm nail tại Fukuoka. Đặt lịch trực tuyến.",
+  pagesLabel: "Trang",
+  pages: [
+    { id: "services", href: "/services", label: "Dịch vụ" },
+    { id: "designs", href: "/designs", label: "Mẫu nail" },
+    { id: "branches", href: "/branches", label: "Chi nhánh" },
+    { id: "booking", href: "/booking/services", label: "Đặt lịch" },
+  ],
+  branchesLabel: "Chi nhánh",
+  branches: {
+    status: "ready",
+    branches: [
+      {
+        id: "b1",
+        name: "博多店",
+        address: "福岡県福岡市博多区博多駅南1-10-18-4F",
+        timezone: "Asia/Tokyo",
+        phone: "050-6872-5942",
+        accessNote: "博多駅から徒歩3分",
+        imageUrl: null,
+      },
+    ],
+  },
+  infoLabel: "Thông tin",
+  info: [
+    { id: "privacy", href: "/privacy", label: "Chính sách quyền riêng tư" },
+    { id: "account-deletion", href: "/account-deletion", label: "Yêu cầu xóa tài khoản" },
+  ],
+  copyright: "© 2026 YABAI Nail Studio",
+};
+
+const render = (props: Partial<ShellFooterData> = {}) => renderToStaticMarkup(<_ShellFooter props={{ ...base, ...props }} />);
+
+describe("customer footer", () => {
+  it("is the checker's closing footer with the booking close and the name moment", () => {
+    const markup = render();
+    expect(markup).toMatch(/^<footer class="closing site-closing" data-close="">/);
+    expect(markup).toContain('<div class="close-word site-close">');
+    expect(markup).toContain('<h2 class="t-h2">Đặt lịch làm nail tại YABAI</h2>');
+    expect(markup).toContain('class="site-btn site-btn--primary site-btn--block site-close-book" href="/booking/services">Đặt lịch</a>');
+    expect(markup).toContain('<span aria-hidden="true" class="t-moment">YABAI</span>');
+    expect(markup).toContain('class="site-wrap wrap site-close-wrap"');
+  });
+
+  it("leaves the close out on the booking flow", () => {
+    const markup = render({ showClose: false });
+    expect(markup).toMatch(/^<footer class="closing site-closing">/);
+    expect(markup).not.toContain("close-word");
+    expect(markup).not.toContain("t-moment");
+    expect(markup).toContain("© 2026 YABAI Nail Studio");
+  });
+
+  it("lists real branch facts, the pages and the legal pages", () => {
+    const markup = render();
+    expect(markup).toContain('<p lang="ja" class="t-body site-facts-name font-medium">博多店</p>');
+    expect(markup).toContain('href="tel:05068725942"');
+    for (const href of ["/services", "/designs", "/branches", "/privacy", "/account-deletion"]) {
+      expect(markup).toContain(`href="${href}"`);
+    }
+    expect(markup).toContain("Tiệm nail tại Fukuoka. Đặt lịch trực tuyến.");
+  });
+
+  it("shows two skeletons while the branches load and drops the column when hidden", () => {
+    const loading = render({ branches: { status: "loading" } });
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading.match(/site-skel-lines/g)).toHaveLength(2);
+    const hidden = render({ branches: { status: "hidden" } });
+    expect(hidden).not.toContain("site-dir-branches");
+    expect(hidden).toContain("Thông tin");
+  });
+
+  it("carries none of the old invented facts", () => {
+    const markup = render();
+    expect(markup).not.toMatch(/Thảo Điền|Hồ Chí Minh|All rights reserved|Sài Gòn/);
+  });
+});

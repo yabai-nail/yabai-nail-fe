@@ -94,12 +94,18 @@ export function BranchFacts({
               href={`/booking/services?branchId=${encodeURIComponent(branch.id)}`}
               ariaLabel={`Đặt lịch ở chi nhánh ${branch.name}`}
               arrow
+              className="site-target"
             >
               Đặt lịch ở chi nhánh này
             </TextLink>
           ) : null}
           {branch.address ? (
-            <TextLink href={mapsHref(branch.address)} external ariaLabel={`Chỉ đường đến ${branch.name} (mở trong thẻ mới)`}>
+            <TextLink
+              href={mapsHref(branch.address)}
+              external
+              ariaLabel={`Chỉ đường đến ${branch.name} (mở trong thẻ mới)`}
+              className="site-target"
+            >
               Chỉ đường
             </TextLink>
           ) : null}

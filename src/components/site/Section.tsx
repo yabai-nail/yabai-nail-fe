@@ -3,9 +3,13 @@ import type { Screens } from "./types";
 
 const cx = (...names: ReadonlyArray<string | false | null | undefined>) => names.filter(Boolean).join(" ");
 
-/** The 1200 px wrap with the site gutters (design.md section 4.3). */
+/**
+ * The 1200 px wrap with the site gutters (design.md section 4.3). It also
+ * carries the class `wrap`, which the design-taste-frontend checkers use to
+ * find the page container (plan.md section 5.4). No CSS targets `.wrap`.
+ */
 export function SiteWrap({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("site-wrap", className)}>{children}</div>;
+  return <div className={cx("site-wrap", "wrap", className)}>{children}</div>;
 }
 
 /**
