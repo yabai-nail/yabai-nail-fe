@@ -1,5 +1,9 @@
+import { useTranslations } from "next-intl";
+
 import { DataText } from "@/components/site";
-import { formatMoney } from "@/lib/admin-format";
+import { pickLocalized } from "@/components/site/data";
+import { formatPrice } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 import type { BranchServiceAddonGroup } from "@/service";
 
 import { minimumSelections } from "./public-booking-addons";
@@ -15,20 +19,25 @@ export function PublicServiceAddonPicker({
   selectedOptionIds,
   onToggle,
 }: PublicServiceAddonPickerProps) {
+  const t = useTranslations("site.booking.addons");
+  const locale = useSiteLocale();
   if (groups.length === 0) return null;
   const selected = new Set(selectedOptionIds);
 
   return (
-    <section aria-label="Tùy chọn dịch vụ" className="mt-8 space-y-6">
+    <section aria-label={t("label")} className="mt-8 space-y-6">
       <div>
-        <h2 className="t-name">Tùy chọn dịch vụ</h2>
-        <p className="t-body mt-2">Chọn đủ các mục bắt buộc trước khi chọn giờ.</p>
+        <h2 className="t-name">{t("heading")}</h2>
+        <p className="t-body mt-2">{t("instructions")}</p>
       </div>
       {groups.map((group) => {
         const count = group.options.filter((option) => selected.has(option.id)).length;
         const minimum = minimumSelections(group);
         const incomplete = count < minimum;
-        const groupName = group.nameVi || group.nameJa || group.code;
+        // Never the raw code (NAIL_REMOVAL): a group without names reads as the generic label.
+        const groupName =
+          pickLocalized(locale, { ja: [group.nameJa, group.nameVi], vi: [group.nameVi, group.nameJa] }) ??
+          t("groupFallback");
         return (
           <fieldset key={group.code} className="site-rule-bottom min-w-0 pb-6">
             <legend className="t-body mb-3 font-medium">
@@ -39,8 +48,8 @@ export function PublicServiceAddonPicker({
             </legend>
             <p className="t-small mb-4 text-muted">
               {group.selectionMode === "SINGLE"
-                ? "Chọn một"
-                : `Chọn từ ${minimum} đến ${group.maxSelections}`}
+                ? t("chooseOne")
+                : t("chooseRange", { minimum, maximum: group.maxSelections })}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {group.options.map((option) => {
@@ -61,13 +70,19 @@ export function PublicServiceAddonPicker({
                     }`}
                   >
                     <span>
-                      <DataText text={option.name} className="block font-medium" />
+                      <DataText
+                        text={
+                          pickLocalized(locale, { ja: [option.nameJa, option.name], vi: [option.name, option.nameJa] }) ??
+                          option.name
+                        }
+                        className="block font-medium"
+                      />
                       {!option.available ? (
-                        <span className="t-small mt-1 block">Hiện không khả dụng</span>
+                        <span className="t-small mt-1 block">{t("unavailable")}</span>
                       ) : null}
                     </span>
                     <span className="t-small ml-auto shrink-0 whitespace-nowrap text-muted">
-                      {formatMoney(option.price)} · {option.durationMinutes} phút
+                      {t("priceDuration", { price: formatPrice(option.price, locale), minutes: option.durationMinutes })}
                     </span>
                   </button>
                 );
@@ -75,7 +90,7 @@ export function PublicServiceAddonPicker({
             </div>
             {incomplete ? (
               <p role="alert" className="t-body mt-3 text-danger">
-                Vui lòng chọn ít nhất {minimum} tùy chọn.
+                {t("minimumRequired", { minimum })}
               </p>
             ) : null}
           </fieldset>

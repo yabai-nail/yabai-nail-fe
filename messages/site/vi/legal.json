@@ -1,1 +1,12 @@
-{}
+{
+  "privacy": {
+    "metadataTitle": "Chính sách quyền riêng tư — Yabai Nail",
+    "description": "Cách ứng dụng Yabai Nail thu thập, sử dụng và bảo vệ thông tin của bạn.",
+    "notice": "Chính sách quyền riêng tư này hiện chỉ có bản tiếng Việt. Bản tiếng Nhật sẽ được đăng sau khi nội dung được kiểm tra. Mọi thắc mắc, vui lòng liên hệ yabainail@gmail.com."
+  },
+  "accountDeletion": {
+    "metadataTitle": "Yêu cầu xóa tài khoản — Yabai Nail",
+    "description": "Cách yêu cầu xóa tài khoản Yabai Nail và dữ liệu liên quan của bạn.",
+    "notice": "Trang này hiện chỉ có bản tiếng Việt. Để yêu cầu xóa tài khoản hoặc nếu có thắc mắc, vui lòng liên hệ yabainail@gmail.com."
+  }
+}

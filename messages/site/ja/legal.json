@@ -1,1 +1,12 @@
-{}
+{
+  "privacy": {
+    "metadataTitle": "プライバシーポリシー｜Yabai Nail",
+    "description": "Yabai Nailアプリがお客様の情報をどのように収集・利用・保護するかをご案内します。",
+    "notice": "このプライバシーポリシーは、現在ベトナム語版のみを掲載しています。日本語版は内容を確認したうえで掲載いたします。ご不明な点は yabainail@gmail.com までお問い合わせください。"
+  },
+  "accountDeletion": {
+    "metadataTitle": "アカウント削除のご依頼｜Yabai Nail",
+    "description": "Yabai Nailのアカウントと関連データの削除を依頼する方法をご案内します。",
+    "notice": "このページは、現在ベトナム語でのみご案内しています。アカウント削除のご依頼やご不明な点は、yabainail@gmail.com までご連絡ください。"
+  }
+}

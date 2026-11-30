@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -12,10 +13,22 @@ import {
   useBranchServiceAddons,
 } from "@/service";
 
-import { ButtonLink, DataText, EmptyState, PageHead, SiteButton, SiteSection, SiteWrap } from "@/components/site";
-import { formatMoney } from "@/lib/admin-format";
+import {
+  ButtonLink,
+  DataText,
+  EmptyState,
+  PageHead,
+  SITE_RICH_TAGS,
+  SiteButton,
+  SiteSection,
+  SiteWrap,
+} from "@/components/site";
+import { pickLocalized } from "@/components/site/data";
+import { formatDateTime, formatPrice, formatTime } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { bookingCalendarDate } from "./booking-date";
+import { bookingErrorText } from "./booking-error-text";
 import { PublicServiceAddonPicker } from "./PublicServiceAddonPicker";
 import {
   buildPublicAppointmentInput,
@@ -24,6 +37,8 @@ import {
 } from "./public-booking-addons";
 
 const BookingConfirmRoute = () => {
+  const t = useTranslations("site.booking");
+  const locale = useSiteLocale();
   const params = useSearchParams();
   const branchId = params.get("branchId");
   const serviceId = params.get("serviceId");
@@ -95,11 +110,11 @@ const BookingConfirmRoute = () => {
   if (!branchId || !serviceId) {
     return (
       <main id="main" className="flex-1">
-        <PageHead title="Đặt lịch" />
+        <PageHead title={t("stepTwo.missingTitle")} />
         <SiteSection className="pt-0">
           <EmptyState
-            title="Vui lòng chọn dịch vụ trước khi tiếp tục."
-            action={{ href: "/booking/services", label: "Đặt lịch" }}
+            title={t("stepTwo.missingService")}
+            action={{ href: "/booking/services", label: t("stepTwo.missingAction") }}
           />
         </SiteSection>
       </main>
@@ -107,32 +122,29 @@ const BookingConfirmRoute = () => {
   }
 
   if (confirmation) {
-    const when = new Date(confirmation.startsAt).toLocaleString("vi-VN", {
-      weekday: "long",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const when = formatDateTime(confirmation.startsAt, locale);
     return (
       <main id="main" className="flex-1">
         <PageHead
-          eyebrow="Đặt lịch thành công"
-          title="Cảm ơn bạn!"
+          eyebrow={t("confirmation.eyebrow")}
+          title={t.rich("confirmation.title", SITE_RICH_TAGS)}
           lead={
             <p className="t-body">
-              Lịch hẹn của bạn tại <DataText text={branch?.name ?? "YABAI"} /> đã được ghi nhận. Chúng tôi sẽ liên hệ
-              xác nhận trước giờ hẹn.
+              {t.rich("confirmation.lead", {
+                branch: branch?.name ?? "YABAI",
+                name: () => <DataText text={branch?.name ?? "YABAI"} />,
+              })}
             </p>
           }
         />
         <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
           <div className="measure">
             <p className="site-rule-bottom t-body py-6 font-medium">{when}</p>
-            <p className="site-rule-bottom t-small break-words py-6 text-muted">Mã lịch hẹn: {confirmation.id}</p>
+            <p className="site-rule-bottom t-small break-words py-6 text-muted">
+              {t("confirmation.bookingNumber", { id: confirmation.id })}
+            </p>
             <ButtonLink href="/" variant="secondary" block className="mt-8">
-              Về trang chủ
+              {t("confirmation.home")}
             </ButtonLink>
           </div>
         </SiteWrap>
@@ -166,11 +178,7 @@ const BookingConfirmRoute = () => {
       );
       setConfirmation({ id: appointment.id, startsAt: appointment.startsAt });
     } catch (error) {
-      setSubmitError(
-        error instanceof Error && error.message
-          ? error.message
-          : "Không thể tạo lịch hẹn. Vui lòng thử lại.",
-      );
+      setSubmitError(bookingErrorText(error, t));
     } finally {
       setSubmitting(false);
     }
@@ -178,24 +186,33 @@ const BookingConfirmRoute = () => {
 
   return (
     <main id="main" className="flex-1">
-      <PageHead eyebrow="Bước 2 trên 2" title="Chọn kỹ thuật viên và thời gian" />
+      <PageHead eyebrow={t("stepTwo.step")} title={t.rich("stepTwo.title", SITE_RICH_TAGS)} />
       <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
         {/* Chosen service */}
-        <section aria-label="Dịch vụ đã chọn" className="site-panel rounded-[2px]">
+        <section aria-label={t("stepTwo.chosenService")} className="site-panel rounded-[2px]">
           <p className="t-label text-muted">
-            <DataText text={branch?.name ?? "Chi nhánh"} />
+            <DataText text={branch?.name ?? t("stepTwo.branchFallback")} />
           </p>
           <div className="mt-3 flex flex-col items-start justify-between gap-4 sm:flex-row">
             <h2 className="t-name min-w-0">
-              <DataText text={service?.name ?? "Dịch vụ"} />
+              <DataText
+                text={
+                  (service &&
+                    pickLocalized(locale, {
+                      ja: [service.nameJa, service.name, service.localizedName],
+                      vi: [service.localizedName, service.name, service.nameJa],
+                    })) ??
+                  t("stepTwo.serviceFallback")
+                }
+              />
             </h2>
             {service ? (
               <div className="ml-auto shrink-0 text-right">
                 <p className="t-price whitespace-nowrap">
-                  {formatMoney(service.price + addonSelection.addedPrice)}
+                  {formatPrice(service.price + addonSelection.addedPrice, locale)}
                 </p>
                 <p className="t-small whitespace-nowrap text-muted">
-                  {service.durationMinutes + addonSelection.addedMinutes} phút
+                  {t("stepTwo.duration", { minutes: service.durationMinutes + addonSelection.addedMinutes })}
                 </p>
               </div>
             ) : null}
@@ -203,10 +220,10 @@ const BookingConfirmRoute = () => {
         </section>
 
         {loadingAddons ? (
-          <p className="t-body mt-6 text-muted">Đang tải tùy chọn dịch vụ…</p>
+          <p className="t-body mt-6 text-muted">{t("stepTwo.loadingAddons")}</p>
         ) : addonsError ? (
           <p role="alert" className="t-body mt-6 text-danger">
-            Không tải được tùy chọn dịch vụ. Vui lòng thử lại.
+            {t("stepTwo.addonsError")}
           </p>
         ) : (
           <PublicServiceAddonPicker
@@ -223,8 +240,8 @@ const BookingConfirmRoute = () => {
         )}
 
         {/* Staff picker */}
-        <section aria-label="Kỹ thuật viên" className="mt-8">
-          <h2 className="t-name">Kỹ thuật viên</h2>
+        <section aria-label={t("stepTwo.staffLabel")} className="mt-8">
+          <h2 className="t-name">{t("stepTwo.staffHeading")}</h2>
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
@@ -236,7 +253,7 @@ const BookingConfirmRoute = () => {
                   : "border-[var(--site-rule)] text-foreground"
               }`}
             >
-              Bất kỳ ai rảnh
+              {t("stepTwo.anyStaff")}
             </button>
             {(staffList?.items ?? []).map((staff) => (
               <button
@@ -257,10 +274,10 @@ const BookingConfirmRoute = () => {
         </section>
 
         {/* Date + slots */}
-        <section aria-label="Thời gian" className="mt-8">
-          <h2 className="t-name">Chọn ngày và giờ</h2>
+        <section aria-label={t("stepTwo.timeLabel")} className="mt-8">
+          <h2 className="t-name">{t("stepTwo.timeHeading")}</h2>
           <label className="mt-4 flex max-w-full flex-col items-start gap-2">
-            <span className="t-label">Ngày hẹn</span>
+            <span className="t-label">{t("stepTwo.date")}</span>
             <input
               type="date"
               value={date}
@@ -276,20 +293,16 @@ const BookingConfirmRoute = () => {
           <div className="mt-4">
             {!addonSelectionComplete ? (
               <p className="t-body text-foreground">
-                Hoàn tất tùy chọn dịch vụ trước khi chọn khung giờ.
+                {t("stepTwo.finishAddonsFirst")}
               </p>
             ) : loadingSlots ? (
-              <p className="t-body text-foreground">Đang tải khung giờ…</p>
+              <p className="t-body text-foreground">{t("stepTwo.loadingSlots")}</p>
             ) : slots.length === 0 ? (
-              <p className="t-body text-foreground">Không có khung giờ khả dụng cho ngày này.</p>
+              <p className="t-body text-foreground">{t("stepTwo.noSlots")}</p>
             ) : (
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 {slots.map((slot) => {
-                  const label = new Date(slot.startsAt).toLocaleTimeString("en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  });
+                  const label = formatTime(slot.startsAt);
                   const disabled = slot.status !== "AVAILABLE";
                   const selected = selectedSlot === slot.startsAt;
                   return (
@@ -318,37 +331,37 @@ const BookingConfirmRoute = () => {
         </section>
 
         {/* Contact + confirm */}
-        <section aria-label="Thông tin liên hệ" className="site-panel mt-8">
-          <h2 className="t-name">Thông tin của bạn</h2>
+        <section aria-label={t("stepTwo.contactLabel")} className="site-panel mt-8">
+          <h2 className="t-name">{t("stepTwo.contactHeading")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col gap-2">
-              <span className="t-label text-foreground">Tên</span>
+              <span className="t-label text-foreground">{t("stepTwo.name")}</span>
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Họ và tên của bạn"
+                placeholder={t("stepTwo.namePlaceholder")}
                 className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
               />
             </label>
             <label className="flex min-w-0 flex-col gap-2">
-              <span className="t-label text-foreground">Số điện thoại</span>
+              <span className="t-label text-foreground">{t("stepTwo.phone")}</span>
               <input
                 type="tel"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                placeholder="Số điện thoại của bạn"
+                placeholder={t("stepTwo.phonePlaceholder")}
                 className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
               />
             </label>
           </div>
           <label className="mt-4 flex flex-col gap-2">
-            <span className="t-label text-foreground">Ghi chú (tùy chọn)</span>
+            <span className="t-label text-foreground">{t("stepTwo.note")}</span>
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
               rows={2}
-              placeholder="Ví dụ: dị ứng sản phẩm nào đó, thời gian mong muốn khác…"
+              placeholder={t("stepTwo.notePlaceholder")}
               className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
             />
           </label>
@@ -367,7 +380,7 @@ const BookingConfirmRoute = () => {
                 : "cursor-not-allowed bg-border text-muted"
             }`}
           >
-            {submitting ? "Đang gửi…" : "Xác nhận đặt lịch"}
+            {submitting ? t("stepTwo.sending") : t("stepTwo.submit")}
           </SiteButton>
         </section>
       </SiteWrap>

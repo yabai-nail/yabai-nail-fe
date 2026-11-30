@@ -1,1 +1,83 @@
-{}
+{
+  "metadata": {
+    "title": "Đặt lịch — YABAI Nail Studio"
+  },
+  "stepOne": {
+    "step": "Bước 1 trên 2",
+    "title": "Chọn dịch vụ để đặt lịch",
+    "lead": "Chọn dịch vụ bạn muốn để tiếp tục chọn kỹ thuật viên và thời gian.",
+    "currentBranch": "Chi nhánh: <name>{branch}</name>",
+    "branchSwitcher": "Chi nhánh",
+    "listLabel": "Chọn dịch vụ",
+    "waitingBranches": "Đang chờ dữ liệu chi nhánh…",
+    "loading": "Đang tải dịch vụ…",
+    "loadError": "Không tải được dịch vụ. Vui lòng thử lại.",
+    "empty": "Chi nhánh chưa công bố dịch vụ nào.",
+    "photoAlt": "Ảnh dịch vụ {name}",
+    "duration": "{minutes} phút",
+    "choose": "Chọn dịch vụ này",
+    "chooseAria": "Chọn dịch vụ {name}"
+  },
+  "stepTwo": {
+    "step": "Bước 2 trên 2",
+    "title": "Chọn kỹ thuật viên và thời gian",
+    "missingTitle": "Đặt lịch",
+    "missingService": "Vui lòng chọn dịch vụ trước khi tiếp tục.",
+    "missingAction": "Đặt lịch",
+    "chosenService": "Dịch vụ đã chọn",
+    "branchFallback": "Chi nhánh",
+    "serviceFallback": "Dịch vụ",
+    "duration": "{minutes} phút",
+    "loadingAddons": "Đang tải tùy chọn dịch vụ…",
+    "addonsError": "Không tải được tùy chọn dịch vụ. Vui lòng thử lại.",
+    "staffLabel": "Kỹ thuật viên",
+    "staffHeading": "Kỹ thuật viên",
+    "anyStaff": "Bất kỳ ai rảnh",
+    "timeLabel": "Thời gian",
+    "timeHeading": "Chọn ngày và giờ",
+    "date": "Ngày hẹn",
+    "finishAddonsFirst": "Hoàn tất tùy chọn dịch vụ trước khi chọn khung giờ.",
+    "loadingSlots": "Đang tải khung giờ…",
+    "noSlots": "Không có khung giờ khả dụng cho ngày này.",
+    "contactLabel": "Thông tin liên hệ",
+    "contactHeading": "Thông tin của bạn",
+    "name": "Tên",
+    "namePlaceholder": "Họ và tên của bạn",
+    "phone": "Số điện thoại",
+    "phonePlaceholder": "Số điện thoại của bạn",
+    "note": "Ghi chú (tùy chọn)",
+    "notePlaceholder": "Ví dụ: dị ứng sản phẩm nào đó, thời gian mong muốn khác…",
+    "sending": "Đang gửi…",
+    "submit": "Xác nhận đặt lịch"
+  },
+  "addons": {
+    "label": "Tùy chọn dịch vụ",
+    "heading": "Tùy chọn dịch vụ",
+    "instructions": "Chọn đủ các mục bắt buộc trước khi chọn giờ.",
+    "groupFallback": "Tùy chọn thêm",
+    "chooseOne": "Chọn một",
+    "chooseRange": "Chọn từ {minimum} đến {maximum}",
+    "unavailable": "Hiện không khả dụng",
+    "priceDuration": "{price} · {minutes} phút",
+    "minimumRequired": "Vui lòng chọn ít nhất {minimum} tùy chọn."
+  },
+  "confirmation": {
+    "eyebrow": "Đặt lịch thành công",
+    "title": "Cảm ơn bạn!",
+    "lead": "Lịch hẹn của bạn tại <name>{branch}</name> đã được ghi nhận. Chúng tôi sẽ liên hệ xác nhận trước giờ hẹn.",
+    "bookingNumber": "Mã lịch hẹn: {id}",
+    "home": "Về trang chủ"
+  },
+  "errors": {
+    "generic": "Không thể tạo lịch hẹn. Vui lòng thử lại.",
+    "signIn": "Vui lòng đăng nhập rồi thử lại.",
+    "network": "Không kết nối được. Vui lòng kiểm tra mạng và thử lại.",
+    "invalid": "Thông tin đặt lịch chưa hợp lệ. Vui lòng kiểm tra lại.",
+    "outsideWindow": "Thời gian này nằm ngoài khoảng có thể đặt lịch. Vui lòng chọn giờ khác.",
+    "slotTaken": "Khung giờ vừa được người khác chọn. Vui lòng chọn giờ khác.",
+    "overlap": "Bạn đã có lịch hẹn trùng khung giờ này.",
+    "openLimit": "Bạn đang có tối đa ba lịch hẹn mở.",
+    "staffUnavailable": "Kỹ thuật viên không nhận được lịch này. Vui lòng chọn kỹ thuật viên hoặc giờ khác.",
+    "serviceUnavailable": "Dịch vụ hoặc tùy chọn đã chọn hiện không khả dụng."
+  }
+}

@@ -1,1 +1,83 @@
-{}
+{
+  "metadata": {
+    "title": "予約｜YABAI Nail Studio"
+  },
+  "stepOne": {
+    "step": "ステップ 1／2",
+    "title": "メニューを選ぶ",
+    "lead": "ご希望のメニューをお選びください。次のステップで、スタッフと日時をお選びいただけます。",
+    "currentBranch": "店舗：<name>{branch}</name>",
+    "branchSwitcher": "店舗",
+    "listLabel": "メニューを選ぶ",
+    "waitingBranches": "店舗情報を読み込み中…",
+    "loading": "メニューを読み込み中…",
+    "loadError": "メニューを読み込めませんでした。もう一度お試しください。",
+    "empty": "この店舗のメニューは、まだ公開していません。",
+    "photoAlt": "メニュー「{name}」の写真",
+    "duration": "{minutes}分",
+    "choose": "このメニューを選ぶ",
+    "chooseAria": "メニュー「{name}」を選ぶ"
+  },
+  "stepTwo": {
+    "step": "ステップ 2／2",
+    "title": "<ph>スタッフと</ph><ph>日時を選ぶ</ph>",
+    "missingTitle": "ご予約",
+    "missingService": "先にメニューをお選びください。",
+    "missingAction": "予約する",
+    "chosenService": "選択中のメニュー",
+    "branchFallback": "店舗",
+    "serviceFallback": "メニュー",
+    "duration": "{minutes}分",
+    "loadingAddons": "追加オプションを読み込み中…",
+    "addonsError": "追加オプションを読み込めませんでした。もう一度お試しください。",
+    "staffLabel": "担当スタッフ",
+    "staffHeading": "担当スタッフ",
+    "anyStaff": "指名なし",
+    "timeLabel": "日時",
+    "timeHeading": "日時を選ぶ",
+    "date": "ご希望日",
+    "finishAddonsFirst": "空き時間を選ぶ前に、追加オプションの選択を完了してください。",
+    "loadingSlots": "空き時間を読み込み中…",
+    "noSlots": "この日に空き時間はありません。",
+    "contactLabel": "ご連絡先",
+    "contactHeading": "お客様情報",
+    "name": "お名前",
+    "namePlaceholder": "お名前（フルネーム）",
+    "phone": "電話番号",
+    "phonePlaceholder": "電話番号",
+    "note": "ご要望・備考（任意）",
+    "notePlaceholder": "例：アレルギーのある製品、ほかにご希望の時間など…",
+    "sending": "送信中…",
+    "submit": "この内容で予約する"
+  },
+  "addons": {
+    "label": "追加オプション",
+    "heading": "追加オプション",
+    "instructions": "時間を選ぶ前に、必須の項目をすべてお選びください。",
+    "groupFallback": "追加オプション",
+    "chooseOne": "1つ選択",
+    "chooseRange": "{minimum}〜{maximum}つ選択",
+    "unavailable": "現在ご利用いただけません",
+    "priceDuration": "{price} · {minutes}分",
+    "minimumRequired": "{minimum}つ以上お選びください。"
+  },
+  "confirmation": {
+    "eyebrow": "予約完了",
+    "title": "<ph>ご予約</ph><ph>ありがとうございます。</ph>",
+    "lead": "<name>{branch}</name>でのご予約を承りました。ご来店前に、店舗から確認のご連絡を差し上げます。",
+    "bookingNumber": "予約番号：{id}",
+    "home": "トップページへ"
+  },
+  "errors": {
+    "generic": "ご予約を完了できませんでした。もう一度お試しください。",
+    "signIn": "ログインしてから、もう一度お試しください。",
+    "network": "通信できませんでした。接続をご確認のうえ、もう一度お試しください。",
+    "invalid": "ご予約の内容に不備があります。ご確認ください。",
+    "outsideWindow": "この日時はご予約いただける期間外です。別の時間をお選びください。",
+    "slotTaken": "この時間は、ほかのお客様のご予約が入りました。別の時間をお選びください。",
+    "overlap": "この時間帯には、すでにご予約があります。",
+    "openLimit": "現在のご予約が上限の3件に達しています。",
+    "staffUnavailable": "選択したスタッフはこのご予約を担当できません。別のスタッフまたは時間をお選びください。",
+    "serviceUnavailable": "選択したメニューまたは追加オプションは、現在ご利用いただけません。"
+  }
+}
