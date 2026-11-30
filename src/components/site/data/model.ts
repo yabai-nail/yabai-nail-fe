@@ -129,9 +129,13 @@ export function toSiteBranch(raw: unknown): SiteBranch | null {
   };
 }
 
-/** By name, in Japanese collation order (the names are Japanese data). */
+/**
+ * By name in code-point order: the backend's `ORDER BY name` and the order
+ * booking step 1 shows, so every page defaults to the same branch (博多店
+ * today). Not `localeCompare("ja")`, which puts 天神店 first (review R-2).
+ */
 export function sortBranches(list: ReadonlyArray<SiteBranch>): SiteBranch[] {
-  return [...list].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+  return [...list].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 const AMENITY_LABELS: Readonly<Record<string, string>> = {

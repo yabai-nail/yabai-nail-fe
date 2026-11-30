@@ -163,12 +163,23 @@ describe("site data model", () => {
     });
   });
 
-  it("sorts branches by name in Japanese collation without mutating the input", () => {
-    const list = [toSiteBranch(HAKATA)!, toSiteBranch(TENJIN)!];
-    const sorted = sortBranches(list);
-    const expected = [...list.map((branch) => branch.name)].sort((a, b) => a.localeCompare(b, "ja"));
-    expect(sorted.map((branch) => branch.name)).toEqual(expected);
-    expect(list.map((branch) => branch.name)).toEqual(["博多店", "天神店"]);
+  // Code-point order is the backend's `ORDER BY name` and booking step 1's
+  // order, so every page defaults to the same branch: 博多店 (review R-2).
+  it("sorts branches by name in code-point order, 博多店 first, without mutating the input", () => {
+    const list = [toSiteBranch(TENJIN)!, toSiteBranch(HAKATA)!];
+    expect(sortBranches(list).map((branch) => branch.name)).toEqual(["博多店", "天神店"]);
+    expect(sortBranches([...list].reverse()).map((branch) => branch.name)).toEqual(["博多店", "天神店"]);
+    expect(list.map((branch) => branch.name)).toEqual(["天神店", "博多店"]);
+  });
+
+  it("does not use locale collation for branch names", () => {
+    const named = (name: string) => toSiteBranch({ ...HAKATA, id: name, name })!;
+    expect(sortBranches([named("b"), named("B"), named("a"), named("Ä")]).map((branch) => branch.name)).toEqual([
+      "B",
+      "a",
+      "b",
+      "Ä",
+    ]);
   });
 
   describe("toSiteSalon", () => {
