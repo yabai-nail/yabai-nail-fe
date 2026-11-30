@@ -1,30 +1,26 @@
-import { formatMoney } from "@/lib/admin-format";
-import { toNailDesignCard, type NailDesign } from "@/service";
+import Link from "next/link";
 
-export function NailDesignCard({ design }: Readonly<{ design: NailDesign }>) {
-  const card = toNailDesignCard(design);
+import { DataText, Photo, PriceTag } from "@/components/site";
+import type { SiteDesign } from "@/components/site/data";
+
+export const meta = { world: "pure", domain: "nail-design-card" } as const;
+
+export function _NailDesignCard({ design }: Readonly<{ design: SiteDesign }>) {
+  if (!design.imageUrl) return null;
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition hover:border-accent">
-      <div className="relative aspect-square w-full overflow-hidden bg-accent-soft">
-        {card.imageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img alt={card.name} className="size-full object-cover" src={card.imageUrl} />
-        ) : (
-          <div className="grid size-full place-items-center text-xs text-accent-soft-foreground">
-            YABAI
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 pb-3 pt-10 text-white">
-          <p className="min-w-0 truncate text-sm font-semibold">{card.name}</p>
-          {card.indicativePrice !== null ? (
-            <span className="shrink-0 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold">
-              {formatMoney(card.indicativePrice)}
-            </span>
-          ) : null}
+    <li className="min-w-0">
+      <Link href={`/designs/${encodeURIComponent(design.id)}`}
+        aria-label={`Xem ${design.displayName}`} className="site-card block h-full overflow-hidden">
+        <Photo src={design.imageUrl} alt={`Mẫu nail ${design.displayName}`} ratio="3/4"
+          sizes="(min-width:1024px) 282px, (min-width:640px) 33vw, 50vw" />
+        <div className="space-y-3 p-4">
+          <DataText as="h2" text={design.displayName} className="t-name break-words" />
+          {design.price !== null ? <PriceTag price={design.price} sale={design.sale} prefix="indicative" /> : null}
         </div>
-      </div>
+      </Link>
     </li>
   );
 }
 
+export { _NailDesignCard as NailDesignCard };
