@@ -30,7 +30,7 @@ export function SectionHead({
         <div className="site-head-aside">
           {lead ? <p className="t-body measure">{lead}</p> : null}
           {action ? (
-            <TextLink href={action.href} ariaLabel={action.ariaLabel} arrow className="site-nowrap">
+            <TextLink href={action.href} ariaLabel={action.ariaLabel} arrow className="site-nowrap site-target">
               {action.label}
             </TextLink>
           ) : null}

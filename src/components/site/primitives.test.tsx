@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -205,7 +207,7 @@ describe("site primitives", () => {
       );
       expect(markup).toContain('<section id="prices" aria-labelledby="prices-title" aria-busy="true" data-tone="alt"');
       expect(markup).toContain("--h:1;--ht:1;--hm:2");
-      expect(markup).toContain('<div class="site-wrap"><p role="status" class="sr-only">Đang tải…</p><p>x</p></div>');
+      expect(markup).toContain('<div class="site-wrap wrap"><p role="status" class="sr-only">Đang tải…</p><p>x</p></div>');
     });
 
     it("renders a head with its heading id, lead and arrow link", () => {
@@ -221,6 +223,29 @@ describe("site primitives", () => {
       const markup = renderToStaticMarkup(<PageHead title="Mẫu nail" lead="30 mẫu." eyebrow="Bước 1 trên 2" />);
       expect(markup.match(/<h1/g)).toHaveLength(1);
       expect(markup).toContain('<p class="t-label site-pagehead-eyebrow">Bước 1 trên 2</p>');
+    });
+  });
+
+  describe("44 px action targets", () => {
+    it("gives the SectionHead, EmptyState and BranchFacts action links the target class", () => {
+      const head = renderToStaticMarkup(
+        <SectionHead id="h" title="Mẫu khác" action={{ href: "/designs", label: "Xem tất cả mẫu" }} />,
+      );
+      expect(head).toMatch(/<a class="site-link site-nowrap site-target" href="\/designs">/);
+      const empty = renderToStaticMarkup(
+        <EmptyState title="Mẫu này không còn được hiển thị." action={{ href: "/designs", label: "Xem tất cả mẫu" }} />,
+      );
+      expect(empty).toMatch(/<a class="site-link site-target" href="\/designs">/);
+      const facts = renderToStaticMarkup(<BranchFacts branch={HAKATA} salon={null} variant="panel" showBookingLink />);
+      expect(facts.match(/site-link site-target/g)).toHaveLength(2);
+    });
+
+    it("makes the target class at least 44 px tall without changing the text size", () => {
+      const css = readFileSync(join(process.cwd(), "src/app/(site)/site.css"), "utf8");
+      const rule = css.match(/\.site-shell \.site-target \{([^}]*)\}/)?.[1] ?? "";
+      expect(rule).toMatch(/display:\s*inline-flex/);
+      expect(rule).toMatch(/min-height:\s*44px/);
+      expect(rule).not.toMatch(/font-size/);
     });
   });
 

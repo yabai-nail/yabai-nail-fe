@@ -418,6 +418,13 @@
     transition: background-size var(--m-out) var(--m-ease);
   }
 
+  /* A stand-alone action link: the text stays its size, the target is 44 px tall. */
+  .site-shell .site-target {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .site-shell .site-link-arrow {
     display: inline-block;
     width: 1em;
@@ -676,8 +683,9 @@
   .site-shell .site-facts-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 24px;
-    margin-top: 16px;
+    gap: 0 24px;
+    /* The links are 44 px targets; their own height gives the space above. */
+    margin-top: 4px;
   }
 
   .site-shell .site-facts--compact {
@@ -1037,9 +1045,185 @@
     }
   }
 
-  /* A footer that does not pad for the bar itself still never sits under it. */
-  .site-shell > footer:not(.site-closing) {
+  /* ---- footer: the booking close and the directory ---------------------- */
+
+  .site-shell .site-closing {
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
     padding-bottom: var(--site-bar);
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-closing[data-close] {
+      min-height: 100svh;
+    }
+  }
+
+  .site-shell .site-close {
+    display: flex;
+    flex: 1 0 auto;
+    /* The sticky header sits over the top of the footer when it is in view. */
+    padding-top: calc(var(--site-nav) + 24px);
+  }
+
+  .site-shell .site-close-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .site-shell .site-close-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .site-shell .site-close-line {
+    margin-top: 12px;
+  }
+
+  /* From 640 the button sits beside the text, level with the line. */
+  @media (min-width: 640px) {
+    .site-shell .site-close-head {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-close-head {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--site-gap);
+      align-items: end;
+    }
+
+    .site-shell .site-close-head > :first-child {
+      grid-column: 1 / 7;
+    }
+
+    .site-shell .site-close-book {
+      grid-column: 7 / 13;
+      justify-self: start;
+    }
+  }
+
+  /*
+   * The name moment spans the wrap: Playfair italic "YABAI" advances 2.651 em
+   * (letter-spacing -0.03em) and its ink runs 0.09 em to 2.75 em, so a
+   * -0.045 em shift keeps both the box and the ink within 2 % of the wrap.
+   */
+  .site-shell .site-close-moment {
+    container-type: inline-size;
+  }
+
+  .site-shell .site-close-moment .t-moment {
+    font-size: calc(100cqi / 2.651);
+    margin-left: -0.045em;
+  }
+
+  .site-shell .site-directory {
+    padding: 32px 0 16px;
+  }
+
+  .site-shell .site-closing:not([data-close]) .site-directory {
+    padding-top: var(--site-padb);
+  }
+
+  .site-shell .site-dir-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px var(--site-gap);
+    padding-top: 24px;
+    border-top: 1px solid var(--site-rule);
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-dir-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-dir-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    /* The branches column is widest so a Japanese address stays on one line. */
+    .site-shell .site-dir-brand {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: start;
+    }
+
+    .site-shell .site-dir-pages,
+    .site-shell .site-dir-info {
+      grid-column: span 2;
+    }
+
+    .site-shell .site-dir-branches {
+      grid-column: span 5;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .site-shell .site-dir-info {
+      grid-column: span 3;
+    }
+
+    .site-shell .site-dir-branches {
+      grid-column: span 4;
+    }
+  }
+
+  .site-shell .site-dir-label {
+    margin-bottom: 8px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-dir-line {
+    margin-top: 12px;
+    max-width: 30ch;
+  }
+
+  .site-shell .site-foot-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-footword {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .site-shell .site-dir-branch-list {
+    display: grid;
+    gap: 16px;
+    padding-top: 10px;
+  }
+
+  .site-shell .site-legal {
+    color: var(--muted);
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-legal {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* From 1024 the legal line closes the brand column, level with the grid foot. */
+  @media (min-width: 1024px) {
+    .site-shell .site-legal {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: end;
+    }
   }
 
   /* ---- focus: a 2 px ring whose offset settles from 6 px to 2 px --------- */
