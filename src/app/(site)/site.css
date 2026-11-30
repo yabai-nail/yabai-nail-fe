@@ -1,0 +1,814 @@
+/*
+ * Customer site tokens and classes (design.md sections 4 and 6, plan.md section 3.1).
+ *
+ * This file is imported by src/app/(site)/layout.tsx and stays loaded after a
+ * client navigation to /admin, so EVERY selector starts with `.site-shell`
+ * (or `body:has(.site-shell)`). Nothing here applies until a page uses a class.
+ *
+ * The rules sit in Tailwind's `components` layer, so a Tailwind utility on the
+ * same element still wins (for example `pt-0` on a SiteSection).
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---- tokens --------------------------------------------------------- */
+
+  .site-shell {
+    --site-rule: color-mix(in srgb, var(--foreground) 14%, transparent);
+    --site-nav: 56px;
+    --site-bar: 0px;
+    --site-gut: 24px;
+    --site-gap: 12px;
+    --site-wrap: 1200px;
+    --site-padt: 96px;
+    --site-padb: 48px;
+
+    --m-in: 140ms;
+    --m-out: 200ms;
+    --m-press: 90ms;
+    --m-image: 600ms;
+    --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    --site-face-display: var(--font-playfair-display), "Playfair Display", Georgia, serif;
+    --site-face-text: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --site-face-ja: var(--font-inter), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
+      "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell {
+      --site-nav: 72px;
+      --site-gut: 48px;
+      --site-gap: 24px;
+      --site-padt: 120px;
+      --site-padb: 72px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell {
+      --site-gut: 120px;
+    }
+  }
+
+  /* The phone action bar (ShellNav/ActionBar) adds its height to the bottom paddings. */
+  @media (max-width: 639.98px) {
+    .site-shell:has(.site-actionbar) {
+      --site-bar: calc(64px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ---- wrap, grid, sections --------------------------------------------- */
+
+  .site-shell .site-wrap {
+    width: min(100% - 2 * var(--site-gut), var(--site-wrap));
+    margin-inline: auto;
+  }
+
+  .site-shell .site-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--site-gap);
+  }
+
+  .site-shell .site-section {
+    padding: var(--site-padt) 0 calc(var(--site-padb) + var(--site-bar));
+  }
+
+  .site-shell .site-section[data-tone="alt"] {
+    background: var(--surface-secondary);
+  }
+
+  /* Home only (design.md D-3): a minimum of h screens, content capped by the page. */
+  @media (max-width: 639.98px) {
+    .site-shell .site-section[data-hm] {
+      min-height: calc(var(--hm) * 100lvh);
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .site-shell .site-section[data-h] {
+      min-height: calc(var(--ht) * 100svh);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-section[data-h] {
+      min-height: calc(var(--h) * 100svh);
+    }
+  }
+
+  .site-shell .site-head {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .site-shell .site-head-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-head {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--site-gap);
+      align-items: baseline;
+      margin-bottom: 48px;
+    }
+
+    .site-shell .site-head > :first-child {
+      grid-column: 1 / 7;
+    }
+
+    .site-shell .site-head-aside {
+      grid-column: 7 / 13;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+    }
+  }
+
+  .site-shell .site-pagehead {
+    padding: calc(var(--site-padt) - 24px) 0 48px;
+  }
+
+  .site-shell .site-pagehead-notice {
+    margin-bottom: 16px;
+  }
+
+  .site-shell .site-pagehead-eyebrow {
+    margin-bottom: 12px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-pagehead-lead {
+    margin-top: 16px;
+  }
+
+  .site-shell .site-pagehead-controls {
+    margin-top: 32px;
+  }
+
+  /* ---- type ------------------------------------------------------------- */
+
+  .site-shell .t-moment,
+  .site-shell .t-h1,
+  .site-shell .t-h2,
+  .site-shell .t-step {
+    font-family: var(--site-face-display);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--foreground);
+  }
+
+  .site-shell .t-moment {
+    display: block;
+    font-size: clamp(96px, 26vw, 380px);
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .site-shell .t-h1 {
+    font-size: 32px;
+    line-height: 37px;
+    letter-spacing: -0.02em;
+  }
+
+  .site-shell .t-h2 {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.015em;
+  }
+
+  .site-shell .t-step {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .site-shell .t-name,
+  .site-shell .t-lead,
+  .site-shell .t-body,
+  .site-shell .t-small,
+  .site-shell .t-label,
+  .site-shell .t-price {
+    font-family: var(--site-face-text);
+    font-style: normal;
+    letter-spacing: normal;
+  }
+
+  .site-shell .t-name {
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+
+  .site-shell .t-lead {
+    font-size: 18px;
+    line-height: 28px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-body {
+    font-size: 16px;
+    line-height: 26px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-small {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-label {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .site-shell .t-price {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .site-shell .t-price[data-size="lg"] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .t-h1 {
+      font-size: 40px;
+      line-height: 45px;
+    }
+
+    .site-shell .t-h2 {
+      font-size: 28px;
+      line-height: 35px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .t-h1 {
+      font-size: 48px;
+      line-height: 53px;
+    }
+
+    .site-shell .t-h2 {
+      font-size: 32px;
+      line-height: 40px;
+    }
+
+    .site-shell .t-step {
+      font-size: 28px;
+      line-height: 32px;
+    }
+
+    .site-shell .t-name {
+      font-size: 20px;
+      line-height: 28px;
+    }
+
+    .site-shell .t-lead {
+      font-size: 20px;
+      line-height: 30px;
+    }
+  }
+
+  /* Japanese data is never set in Playfair (no Japanese glyphs). No web font is loaded. */
+  .site-shell :lang(ja) {
+    font-family: var(--site-face-ja);
+    font-style: normal;
+    letter-spacing: normal;
+  }
+
+  .site-shell .measure {
+    max-width: 62ch;
+  }
+
+  .site-shell .site-rule-top {
+    border-top: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-rule-bottom {
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-nowrap {
+    white-space: nowrap;
+  }
+
+  /* ---- panels and cards ------------------------------------------------- */
+
+  .site-shell .site-panel {
+    background: var(--surface-secondary);
+    padding: 24px;
+    border-radius: 0;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-panel {
+      padding: 48px;
+    }
+  }
+
+  .site-shell .site-card {
+    position: relative;
+    display: block;
+    border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-radius: 0;
+    background: var(--background);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      transform var(--m-in) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      box-shadow var(--m-out) var(--m-ease);
+  }
+
+  /* ---- buttons ---------------------------------------------------------- */
+
+  .site-shell .site-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 24px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-family: var(--site-face-text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      background-color var(--m-in) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      color var(--m-in) var(--m-ease),
+      transform var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-btn--primary {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .site-shell .site-btn--secondary {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+    color: var(--foreground);
+  }
+
+  .site-shell .site-btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: var(--m-press);
+  }
+
+  .site-shell .site-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 639.98px) {
+    .site-shell .site-btn--block {
+      display: flex;
+      width: 100%;
+    }
+  }
+
+  /* ---- text link: drawn underline, optional arrow ----------------------- */
+
+  .site-shell .site-link {
+    color: var(--accent);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .site-shell .site-link--ink {
+    color: var(--foreground);
+  }
+
+  .site-shell .site-link-text {
+    background-image:
+      linear-gradient(currentColor, currentColor),
+      linear-gradient(var(--site-rule), var(--site-rule));
+    background-repeat: no-repeat;
+    background-position:
+      0 100%,
+      0 100%;
+    background-size:
+      0% 1px,
+      100% 1px;
+    padding-bottom: 2px;
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-link-arrow {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 6px;
+    vertical-align: -0.125em;
+    transition: transform var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-link:focus-visible .site-link-text {
+    background-size:
+      100% 1px,
+      100% 1px;
+  }
+
+  /* ---- photographs ------------------------------------------------------ */
+
+  .site-shell .site-photo {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--surface-secondary);
+  }
+
+  .site-shell .site-photo[data-ratio="3/4"] {
+    aspect-ratio: 3 / 4;
+  }
+
+  .site-shell .site-photo[data-ratio="4/5"] {
+    aspect-ratio: 4 / 5;
+  }
+
+  .site-shell .site-photo[data-ratio="1/1"] {
+    aspect-ratio: 1 / 1;
+  }
+
+  .site-shell .site-photo[data-ratio="4/3"] {
+    aspect-ratio: 4 / 3;
+  }
+
+  .site-shell .site-photo[data-frame="parent"] {
+    height: 100%;
+  }
+
+  .site-shell .site-photo-img {
+    object-fit: cover;
+    object-position: center;
+    transition: transform var(--m-image) var(--m-ease);
+  }
+
+  .site-shell .site-photo-link {
+    display: block;
+    color: inherit;
+  }
+
+  .site-shell .site-photo-link[data-frame="parent"] {
+    height: 100%;
+  }
+
+  /* ---- price ------------------------------------------------------------ */
+
+  .site-shell .site-price-prefix {
+    font-weight: 400;
+  }
+
+  .site-shell .site-price-amount {
+    white-space: nowrap;
+  }
+
+  .site-shell .site-price-was {
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* ---- ruled rows ------------------------------------------------------- */
+
+  .site-shell .site-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-height: 64px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-row-media {
+    flex: none;
+    width: var(--site-row-media, 96px);
+  }
+
+  .site-shell .site-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .site-shell .site-row-title {
+    display: block;
+    font-family: var(--site-face-text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  .site-shell .site-row-meta {
+    margin-top: 4px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-row-aside {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: right;
+  }
+
+  .site-shell .site-row-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The title link covers the whole row; asides sit above it and stay clickable. */
+  .site-shell .site-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .site-shell .site-row-link .site-row-title-text {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    padding-bottom: 2px;
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-row-link:focus-visible {
+    outline: none;
+  }
+
+  .site-shell .site-row:has(.site-row-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .site-shell .site-row-link:focus-visible .site-row-title-text {
+    background-size: 100% 1px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-row {
+      gap: 24px;
+    }
+
+    .site-shell .site-row-media {
+      width: var(--site-row-media, 120px);
+    }
+  }
+
+  /* ---- states ----------------------------------------------------------- */
+
+  .site-shell .site-skel {
+    display: block;
+    width: 100%;
+    border-radius: 0;
+    background: var(--surface-secondary);
+  }
+
+  .site-shell .site-section[data-tone="alt"] .site-skel,
+  .site-shell .site-panel .site-skel {
+    background: color-mix(in srgb, var(--foreground) 7%, var(--surface-secondary));
+  }
+
+  .site-shell .site-skel--line {
+    width: 70%;
+    height: 1lh;
+    padding-block: 0.2lh;
+    background-clip: content-box;
+  }
+
+  .site-shell .site-skel-lines {
+    display: block;
+  }
+
+  .site-shell .site-skel-lines > .site-skel--line {
+    width: 100%;
+  }
+
+  .site-shell .site-skel-lines > .site-skel--line:last-child:not(:first-child) {
+    width: 60%;
+  }
+
+  .site-shell .site-skel--block {
+    min-height: 64px;
+  }
+
+  .site-shell .site-skel--photo {
+    aspect-ratio: 1 / 1;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="3/4"] {
+    aspect-ratio: 3 / 4;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="4/5"] {
+    aspect-ratio: 4 / 5;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="4/3"] {
+    aspect-ratio: 4 / 3;
+  }
+
+  .site-shell .site-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px 0;
+  }
+
+  .site-shell .site-state-body {
+    margin-top: -8px;
+  }
+
+  /* ---- branch facts and switcher ---------------------------------------- */
+
+  .site-shell .site-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .site-shell .site-facts-name {
+    margin-bottom: 12px;
+  }
+
+  .site-shell .site-facts-muted {
+    color: var(--muted);
+  }
+
+  .site-shell .site-facts-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 16px;
+  }
+
+  .site-shell .site-facts--compact {
+    gap: 2px;
+  }
+
+  .site-shell .site-facts--compact .site-facts-name {
+    margin-bottom: 4px;
+  }
+
+  .site-shell .site-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .site-shell .site-switch-label {
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .site-shell .site-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--site-rule);
+    border-radius: 2px;
+    color: var(--foreground);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      background-color var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-chip[aria-current="true"],
+  .site-shell .site-chip[aria-current="page"] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+
+  /* ---- focus: a 2 px ring whose offset settles from 6 px to 2 px --------- */
+
+  .site-shell :where(a, button, input, select, textarea, summary, [tabindex]) {
+    outline: 2px solid transparent;
+    outline-offset: 6px;
+    transition-property: outline-offset, outline-color;
+    transition-duration: var(--m-out);
+    transition-timing-function: var(--m-ease);
+  }
+
+  .site-shell :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .site-shell :is(.site-btn, .site-chip, .site-card):focus-visible {
+    outline-color: var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- the hover layer: only for a fine pointer -------------------------- */
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-shell .site-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .site-shell .site-btn--primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .site-shell .site-btn--secondary:hover:not(:disabled) {
+      border-color: var(--foreground);
+      background: var(--surface-secondary);
+    }
+
+    .site-shell .site-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .site-shell .site-link:hover .site-link-text {
+      background-size:
+        100% 1px,
+        100% 1px;
+    }
+
+    .site-shell .site-link:hover .site-link-arrow {
+      transform: translateX(3px);
+    }
+
+    .site-shell .site-row:hover .site-row-title-text {
+      background-size: 100% 1px;
+    }
+
+    .site-shell .site-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+      box-shadow: var(--shadow-atelier);
+    }
+
+    .site-shell .site-photo-link:hover .site-photo-img,
+    .site-shell .site-card:hover .site-photo-img {
+      transform: scale(1.03);
+    }
+
+    .site-shell .site-chip:hover:not([aria-current]) {
+      border-color: var(--foreground);
+    }
+  }
+
+  .site-shell .site-photo-link:focus-visible .site-photo-img,
+  .site-shell .site-card:focus-visible .site-photo-img {
+    transform: scale(1.03);
+  }
+
+  /* ---- reduced motion: colours still change, nothing travels ------------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-shell :is(.site-btn, .site-card, .site-photo-img, .site-link-arrow) {
+      transform: none !important;
+    }
+
+    .site-shell :is(.site-link-text, .site-row-title-text) {
+      transition: none;
+    }
+
+    .site-shell :where(a, button, input, select, textarea, summary, [tabindex]) {
+      outline-offset: 2px;
+    }
+  }
+}

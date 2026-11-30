@@ -31,10 +31,13 @@ export function useBranch(branchId: string | null) {
   );
 }
 
-export function useBranchServiceCategories(branchId: string | null) {
+export function useBranchServiceCategories(
+  branchId: string | null,
+  query?: Readonly<Record<string, string | number | undefined>>,
+) {
   return useApiOperation<BackendList<BranchServiceCategory>>(
     branchId ? "GET /api/v1/branches/{branchId}/service-categories" : null,
-    { path: branchId ? { branchId } : undefined },
+    { path: branchId ? { branchId } : undefined, query },
   );
 }
 
