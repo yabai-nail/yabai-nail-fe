@@ -17,6 +17,8 @@ export type ShellFooterBranches =
 
 export type ShellFooterData = {
   readonly brand: string;
+  /** The logo link's name, e.g. "YABAI — Trang chủ". */
+  readonly homeLabel: string;
   /** Row 1, the booking close. Left out on /booking/*. */
   readonly showClose: boolean;
   readonly closeTitle: string;
@@ -77,7 +79,7 @@ export const _ShellFooter = ({ props }: ShellFooterProps) => {
         <SiteWrap>
           <div className="site-dir-grid" data-branches={branches.status === "hidden" ? undefined : ""}>
             <div className="site-dir-brand">
-              <Link href="/" aria-label={`${props.brand} — Trang chủ`} className="site-header-logo">
+              <Link href="/" aria-label={props.homeLabel} className="site-header-logo">
                 <BrandMark className="h-14" />
               </Link>
               <p className="t-body site-dir-line">{props.description}</p>

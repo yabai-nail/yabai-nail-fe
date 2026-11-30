@@ -1,10 +1,12 @@
 import { renderSite } from "@/components/site/test-utils";
+import { createSiteTranslator } from "@/i18n/site/translator";
 import { describe, expect, it } from "vitest";
 
 import { _ShellFooter, type ShellFooterData } from "./component";
 
 const base: ShellFooterData = {
   brand: "YABAI",
+  homeLabel: "YABAI — Trang chủ",
   showClose: true,
   closeTitle: "Đặt lịch làm nail tại YABAI",
   closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
@@ -83,6 +85,51 @@ describe("customer footer", () => {
     const hidden = render({ branches: { status: "hidden" } });
     expect(hidden).not.toContain("site-dir-branches");
     expect(hidden).toContain("Thông tin");
+  });
+
+  it("speaks Japanese on ja pages, links under /ja and holds no Vietnamese", () => {
+    // The props the connected tier resolves, from the same catalogue keys.
+    const t = createSiteTranslator("ja", "site.shell");
+    const common = createSiteTranslator("ja", "site.common");
+    const markup = renderSite(
+      <_ShellFooter
+        props={{
+          ...base,
+          homeLabel: t("brandHome", { brand: "YABAI" }),
+          closeTitle: t("footer.closeTitle"),
+          closeLine: t("footer.closeLine"),
+          bookingLabel: t("booking"),
+          description: t("footer.description", { city: common("city") }),
+          pagesLabel: t("footer.pagesLabel"),
+          pages: [
+            { id: "services", href: "/services", label: t("nav.services") },
+            { id: "designs", href: "/designs", label: t("nav.designs") },
+            { id: "branches", href: "/branches", label: t("nav.branches") },
+            { id: "booking", href: "/booking/services", label: t("booking") },
+          ],
+          branchesLabel: t("footer.branchesLabel"),
+          infoLabel: t("footer.infoLabel"),
+          info: [
+            { id: "privacy", href: "/privacy", label: t("footer.privacy") },
+            { id: "account-deletion", href: "/account-deletion", label: t("footer.accountDeletion") },
+          ],
+          copyright: t("footer.copyright", { year: "2026" }),
+        }}
+      />,
+      { locale: "ja" },
+    );
+    expect(markup).toContain('<h2 class="t-h1 site-close-title">YABAIでネイルのご予約を</h2>');
+    expect(markup).toContain("メニュー・店舗・日時をお選びください。アカウント登録は不要です。");
+    expect(markup).toContain("福岡のネイルサロンです。オンラインでご予約いただけます。");
+    expect(markup).toContain('aria-label="YABAI トップページ"');
+    expect(markup).toContain('aria-label="ご案内"');
+    expect(markup).toContain(">プライバシーポリシー<");
+    expect(markup).toContain(">アカウント削除のご依頼<");
+    expect(markup).toContain("© 2026 YABAI Nail Studio");
+    for (const href of ["/ja/services", "/ja/designs", "/ja/branches", "/ja/booking/services", "/ja/privacy", "/ja/account-deletion"]) {
+      expect(markup).toContain(`href="${href}"`);
+    }
+    expect(markup).not.toMatch(/[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i);
   });
 
   it("carries none of the old invented facts", () => {

@@ -35,8 +35,22 @@ export type ShellNavAccount =
       readonly isSigningOut: boolean;
     };
 
+/** Fixed shell words, resolved from site.shell by the connected tier. */
+export type ShellNavCopy = {
+  readonly skipLink: string;
+  readonly navLabel: string;
+  /** The logo link's name, e.g. "YABAI — Trang chủ". */
+  readonly homeLabel: string;
+  readonly signIn: string;
+  readonly signOut: string;
+  readonly menuDialogLabel: string;
+  readonly menuClose: string;
+  readonly menuNavLabel: string;
+};
+
 /** Resolved copy and state drawn by the navigation shell. */
 export type ShellNavData = {
+  readonly copy: ShellNavCopy;
   readonly brand: string;
   readonly routes: ReadonlyArray<ShellNavRoute>;
   readonly bookingHref: string;
@@ -78,102 +92,105 @@ export const ThemeIcon = ({ isDark }: { readonly isDark: boolean }) =>
  * logo, "Đặt lịch" and the menu button from 640 px; logo and the menu button
  * below. Opaque, sticky, one hairline under it. The skip link comes first.
  */
-export const _ShellNav = ({ props, on, menuButtonRef }: ShellNavProps) => (
-  <>
-    <a href="#main" className="site-skip">
-      Bỏ qua đến nội dung
-    </a>
-    <header className="site-header">
-      <div className="site-wrap site-header-row">
-        <nav aria-label="Điều hướng chính" className="site-header-nav">
-          {props.routes.map((route) => (
-            <Link
-              key={route.id}
-              href={route.href}
-              aria-current={route.isCurrent ? "page" : undefined}
-              className="site-navword"
-            >
-              <span className="site-navword-text">{route.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <Link href="/" className="site-header-logo" aria-label={`${props.brand} — Trang chủ`}>
-          <BrandMark className="h-9 sm:h-10" />
-        </Link>
-
-        <div className="site-header-actions">
-          <button
-            type="button"
-            onClick={on.toggleTheme}
-            aria-label={props.themeLabel}
-            title={props.themeLabel}
-            className="site-iconbtn site-desk"
-          >
-            <ThemeIcon isDark={props.isThemeReady && props.isDark} />
-          </button>
-
-          {props.account.status === "anonymous" ? (
-            <button type="button" onClick={on.openLogin} className="site-navword site-desk">
-              <span className="site-navword-text">Đăng nhập</span>
-            </button>
-          ) : null}
-
-          {props.account.status === "authenticated" ? (
-            <span className="site-account site-desk">
-              <span title={props.account.phone} className="site-account-name truncate">
-                {props.account.label}
-              </span>
-              <button
-                type="button"
-                onClick={on.signOut}
-                disabled={props.account.isSigningOut}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-                className="site-iconbtn"
+export const _ShellNav = ({ props, on, menuButtonRef }: ShellNavProps) => {
+  const { copy } = props;
+  return (
+    <>
+      <a href="#main" className="site-skip">
+        {copy.skipLink}
+      </a>
+      <header className="site-header">
+        <div className="site-wrap site-header-row">
+          <nav aria-label={copy.navLabel} className="site-header-nav">
+            {props.routes.map((route) => (
+              <Link
+                key={route.id}
+                href={route.href}
+                aria-current={route.isCurrent ? "page" : undefined}
+                className="site-navword"
               >
-                <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />
+                <span className="site-navword-text">{route.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          <Link href="/" className="site-header-logo" aria-label={copy.homeLabel}>
+            <BrandMark className="h-9 sm:h-10" />
+          </Link>
+
+          <div className="site-header-actions">
+            <button
+              type="button"
+              onClick={on.toggleTheme}
+              aria-label={props.themeLabel}
+              title={props.themeLabel}
+              className="site-iconbtn site-desk"
+            >
+              <ThemeIcon isDark={props.isThemeReady && props.isDark} />
+            </button>
+
+            {props.account.status === "anonymous" ? (
+              <button type="button" onClick={on.openLogin} className="site-navword site-desk">
+                <span className="site-navword-text">{copy.signIn}</span>
               </button>
-            </span>
-          ) : null}
+            ) : null}
 
-          <ButtonLink
-            href={props.bookingHref}
-            ariaCurrent={props.isBookingCurrent ? "page" : undefined}
-            className="site-header-book"
-          >
-            {props.bookingLabel}
-          </ButtonLink>
+            {props.account.status === "authenticated" ? (
+              <span className="site-account site-desk">
+                <span title={props.account.phone} className="site-account-name truncate">
+                  {props.account.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={on.signOut}
+                  disabled={props.account.isSigningOut}
+                  aria-label={copy.signOut}
+                  title={copy.signOut}
+                  className="site-iconbtn"
+                >
+                  <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />
+                </button>
+              </span>
+            ) : null}
 
-          <button
-            ref={menuButtonRef}
-            type="button"
-            onClick={on.toggleMenu}
-            aria-label={props.menuLabel}
-            aria-expanded={props.isMenuOpen}
-            aria-controls="site-menu"
-            aria-haspopup="dialog"
-            className="site-iconbtn site-iconbtn--outline site-header-menu"
-          >
-            <Bars3Icon aria-hidden="true" className="size-6" />
-          </button>
+            <ButtonLink
+              href={props.bookingHref}
+              ariaCurrent={props.isBookingCurrent ? "page" : undefined}
+              className="site-header-book"
+            >
+              {props.bookingLabel}
+            </ButtonLink>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={on.toggleMenu}
+              aria-label={props.menuLabel}
+              aria-expanded={props.isMenuOpen}
+              aria-controls="site-menu"
+              aria-haspopup="dialog"
+              className="site-iconbtn site-iconbtn--outline site-header-menu"
+            >
+              <Bars3Icon aria-hidden="true" className="size-6" />
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <MobileMenu
-      open={props.isMenuOpen}
-      brand={props.brand}
-      routes={props.routes}
-      account={props.account}
-      isDark={props.isThemeReady && props.isDark}
-      themeLabel={props.themeLabel}
-      branches={props.branches}
-      returnFocusRef={menuButtonRef}
-      on={on}
-    />
-  </>
-);
+      <MobileMenu
+        open={props.isMenuOpen}
+        copy={copy}
+        routes={props.routes}
+        account={props.account}
+        isDark={props.isThemeReady && props.isDark}
+        themeLabel={props.themeLabel}
+        branches={props.branches}
+        returnFocusRef={menuButtonRef}
+        on={on}
+      />
+    </>
+  );
+};
 
 /** Source-level tier marker for the pure shell layout. */
 export const meta = { world: "pure", domain: "shell" } as const;
