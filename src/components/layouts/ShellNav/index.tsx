@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "@/i18n/site/navigation";
+import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { CustomerLoginDialog } from "@/components/overlays/auth/CustomerLoginDialog";
 import { useSiteBranches } from "@/components/site/data";
@@ -15,13 +16,15 @@ import {
 export { ActionBar } from "./ActionBar";
 
 // The logo goes home; "Trang chủ" is no longer a nav word (design.md section 7.1).
+// Labels come from site.shell.nav.*, one literal key per id.
 const ROUTES = [
-  { id: "services", href: "/services", label: "Dịch vụ" },
-  { id: "designs", href: "/designs", label: "Mẫu nail" },
-  { id: "branches", href: "/branches", label: "Chi nhánh" },
+  { id: "services", href: "/services" },
+  { id: "designs", href: "/designs" },
+  { id: "branches", href: "/branches" },
 ] as const;
 
 const BOOKING_HREF = "/booking/services";
+const BRAND = "YABAI";
 
 const subscribeToHydration = () => () => undefined;
 const getClientHydrationSnapshot = () => true;
@@ -36,6 +39,7 @@ const isCurrentPath = (pathname: string, href: string) =>
 /** Resolve browser-owned navigation and theme state for the pure shell. */
 export const ShellNav = () => {
   const pathname = usePathname();
+  const t = useTranslations("site.shell");
   const { resolvedTheme, setTheme } = useTheme();
   const { customer, status, logout } = useCustomerAuth();
   const { branches } = useSiteBranches();
@@ -50,8 +54,14 @@ export const ShellNav = () => {
   );
 
   const isDark = isThemeReady && resolvedTheme === "dark";
+  const labels: Record<(typeof ROUTES)[number]["id"], string> = {
+    services: t("nav.services"),
+    designs: t("nav.designs"),
+    branches: t("nav.branches"),
+  };
   const routes: ReadonlyArray<ShellNavRoute> = ROUTES.map((route) => ({
     ...route,
+    label: labels[route.id],
     isCurrent: isCurrentPath(pathname, route.href),
   }));
 
@@ -85,7 +95,7 @@ export const ShellNav = () => {
     status === "authenticated"
       ? {
           status: "authenticated",
-          label: customer?.displayName?.trim() || customer?.phone || "Tài khoản",
+          label: customer?.displayName?.trim() || customer?.phone || t("account.fallbackName"),
           phone: customer?.phone ?? "",
           isSigningOut,
         }
@@ -95,18 +105,26 @@ export const ShellNav = () => {
     <>
       <_ShellNav
         props={{
-          brand: "YABAI",
+          copy: {
+            skipLink: t("skipLink"),
+            navLabel: t("nav.label"),
+            homeLabel: t("brandHome", { brand: BRAND }),
+            signIn: t("account.signIn"),
+            signOut: t("account.signOut"),
+            menuDialogLabel: t("menu.dialogLabel"),
+            menuClose: t("menu.close"),
+            menuNavLabel: t("menu.navLabel"),
+          },
+          brand: BRAND,
           routes,
           bookingHref: BOOKING_HREF,
-          bookingLabel: "Đặt lịch",
+          bookingLabel: t("booking"),
           isBookingCurrent: isCurrentPath(pathname, "/booking"),
           isDark,
           isThemeReady,
-          themeLabel: isDark
-            ? "Chuyển sang giao diện sáng"
-            : "Chuyển sang giao diện tối",
+          themeLabel: isDark ? t("theme.toLight") : t("theme.toDark"),
           isMenuOpen,
-          menuLabel: isMenuOpen ? "Đóng menu" : "Mở menu",
+          menuLabel: isMenuOpen ? t("menu.close") : t("menu.open"),
           account,
           branches,
         }}

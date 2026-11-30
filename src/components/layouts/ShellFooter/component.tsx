@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/site/navigation";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { BranchFacts, ButtonLink, Skeleton, SiteWrap } from "@/components/site";
+import { BranchFacts, ButtonLink, LanguageSwitcher, Skeleton, SiteWrap } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
 
 export type ShellFooterLink = {
@@ -17,6 +17,8 @@ export type ShellFooterBranches =
 
 export type ShellFooterData = {
   readonly brand: string;
+  /** The logo link's name, e.g. "YABAI — Trang chủ". */
+  readonly homeLabel: string;
   /** Row 1, the booking close. Left out on /booking/*. */
   readonly showClose: boolean;
   readonly closeTitle: string;
@@ -77,7 +79,7 @@ export const _ShellFooter = ({ props }: ShellFooterProps) => {
         <SiteWrap>
           <div className="site-dir-grid" data-branches={branches.status === "hidden" ? undefined : ""}>
             <div className="site-dir-brand">
-              <Link href="/" aria-label={`${props.brand} — Trang chủ`} className="site-header-logo">
+              <Link href="/" aria-label={props.homeLabel} className="site-header-logo">
                 <BrandMark className="h-14" />
               </Link>
               <p className="t-body site-dir-line">{props.description}</p>
@@ -107,6 +109,8 @@ export const _ShellFooter = ({ props }: ShellFooterProps) => {
             <nav aria-label={props.infoLabel} className="site-dir-info">
               <p className="t-label site-dir-label">{props.infoLabel}</p>
               <FooterLinks links={props.info} />
+              {/* Both languages, after the legal links, at every width. */}
+              <LanguageSwitcher variant="footer" />
             </nav>
 
             <p className="t-small site-legal">{props.copyright}</p>
