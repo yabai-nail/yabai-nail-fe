@@ -75,4 +75,58 @@ describe("services page", () => {
     expect(markup).toContain("Giá tháng này");
     expect(markup).not.toContain(", đến");
   });
+
+  it("prints the promotion end date in the sentence when there is one", () => {
+    vi.mocked(usePromotions).mockReturnValue({ ...ready, promotions: [{ id: "sale", title: "Giá tháng này", validTo: "2026-11-30T05:00:00.000Z" }] });
+    expect(renderSite(<ServicesView />)).toContain("Ưu đãi: <span>Giá tháng này</span>, đến 30/11");
+    expect(renderSite(<ServicesView />, { locale: "ja" })).toContain('キャンペーン：<span lang="vi">Giá tháng này</span>（11月30日まで）');
+  });
+});
+
+describe("services page in Japanese", () => {
+  const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+  const menu = {
+    ...ready,
+    groups: [{ id: "other", name: null, services: [{
+      id: "s1", branchId: "tenjin", name: "ワンカラー", price: 4980, durationMinutes: 60,
+      warrantyDays: 0, highlights: [], imageUrl: null, sale: null,
+    }] }],
+  };
+
+  it("renders the head, lead, branch chips, menu and tips in Japanese", () => {
+    query.branchId = "tenjin";
+    vi.mocked(useServiceMenu).mockReturnValue(menu);
+    const markup = renderSite(<ServicesView />, { locale: "ja" });
+    expect(markup).toContain(">メニュー・料金</h1>");
+    expect(markup).toContain("<span>天神店</span>の各メニューの料金と所要時間をご案内します。メニューを選んでご予約ください。");
+    expect(markup).toContain('aria-label="店舗"');
+    expect(markup).toContain('href="/ja/services?branchId=hakata"');
+    expect(markup).toContain("その他のメニュー");
+    expect(markup).toContain("¥4,980");
+    expect(markup).toContain("施術前後のポイント");
+    expect(markup).toContain("数分早めにご来店ください。");
+    expect(markup).toContain("手袋を着用してください。");
+    expect(markup).not.toMatch(VIETNAMESE);
+    expect(markup).not.toMatch(/undefined|NaN|href="\/vi/);
+  });
+
+  it("words every state in Japanese", () => {
+    vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [] });
+    expect(renderSite(<ServicesView />, { locale: "ja" })).toContain("オンライン予約を受け付けている店舗はまだありません。");
+    vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [], error: new Error("offline") });
+    expect(renderSite(<ServicesView />, { locale: "ja" })).toContain("店舗情報を読み込めませんでした。");
+    vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches });
+    vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [], isLoading: true });
+    expect(renderSite(<ServicesView />, { locale: "ja" })).toContain("読み込み中…");
+    vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [], error: new Error("offline") });
+    const error = renderSite(<ServicesView />, { locale: "ja" });
+    expect(error).toContain("料金表を読み込めませんでした。");
+    expect(error).toContain("再読み込み");
+    vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [] });
+    const empty = renderSite(<ServicesView />, { locale: "ja" });
+    expect(empty).toContain("この店舗の料金は、まだオンラインで公開していません。");
+    expect(empty).toContain('href="/ja/branches"');
+    expect(empty).toContain("ほかの店舗を見る");
+    expect(empty).not.toMatch(VIETNAMESE);
+  });
 });

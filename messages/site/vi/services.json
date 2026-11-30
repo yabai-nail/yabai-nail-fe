@@ -1,18 +1,19 @@
 {
   "page": {
     "title": "Bảng giá dịch vụ",
-    "lead": "Giá và thời gian của từng dịch vụ tại {branch}. Chọn một dịch vụ để đặt lịch.",
+    "lead": "Giá và thời gian của từng dịch vụ tại <name>{branch}</name>. Chọn một dịch vụ để đặt lịch.",
     "branchLabel": "Chi nhánh",
     "noBranches": "Chưa có chi nhánh nào nhận đặt lịch trực tuyến.",
-    "announcement": "Ưu đãi: {title}, đến {date}",
-    "tipsTitle": "Trước và sau buổi làm nail",
-    "tips": [
-      "Đến sớm vài phút để chọn màu và mẫu cùng kỹ thuật viên.",
-      "Lưu sẵn ảnh mẫu bạn thích trong điện thoại.",
-      "Trong ngày đầu, tránh ngâm tay lâu trong nước nóng.",
-      "Thoa dầu dưỡng viền móng mỗi tối để da tay mềm.",
-      "Đeo găng tay khi rửa bát hoặc dùng chất tẩy rửa."
-    ]
+    "promotion": "Ưu đãi: <name>{title}</name>",
+    "promotionUntil": "Ưu đãi: <name>{title}</name>, đến {date}",
+    "tipsTitle": "Trước và sau buổi làm nail"
+  },
+  "tips": {
+    "arrive": "Đến sớm vài phút để chọn màu và mẫu cùng kỹ thuật viên.",
+    "photo": "Lưu sẵn ảnh mẫu bạn thích trong điện thoại.",
+    "water": "Trong ngày đầu, tránh ngâm tay lâu trong nước nóng.",
+    "oil": "Thoa dầu dưỡng viền móng mỗi tối để da tay mềm.",
+    "gloves": "Đeo găng tay khi rửa bát hoặc dùng chất tẩy rửa."
   },
   "row": {
     "warranty": "bảo hành {days} ngày",
