@@ -1,5 +1,5 @@
-import { DataText, Photo, PriceTag, TextLink } from "@/components/site";
-import { formatDuration, type SiteService } from "@/components/site/data";
+import { DataText, DurationText, Photo, PriceTag, TextLink } from "@/components/site";
+import type { SiteService } from "@/components/site/data";
 
 export const meta = { world: "pure", domain: "service-menu-row" } as const;
 
@@ -14,7 +14,7 @@ export function _ServiceMenuRow({ service, eager = false }: Readonly<{ service: 
       <div className="col-start-2 min-w-0 sm:col-span-10 sm:col-start-3 lg:col-span-7">
         <DataText as="h3" text={service.name} className="t-name break-words" />
         <p className="t-small mt-3 text-muted">
-          <span className="whitespace-nowrap">{formatDuration(service.durationMinutes)}</span>
+          <span className="whitespace-nowrap"><DurationText minutes={service.durationMinutes} /></span>
           {service.warrantyDays > 0 ? (
             <> · <span className="whitespace-nowrap">bảo hành {service.warrantyDays} ngày</span></>
           ) : null}

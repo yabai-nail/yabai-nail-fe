@@ -1,5 +1,5 @@
-import { toNailDesignCard } from "@/service/catalog/nail-design";
-import type { NailDesign } from "@/service/catalog/types";
+import type { Translator } from "@/i18n/config";
+import type { SiteLocale } from "@/i18n/site/routing";
 
 /**
  * Pure adapters from the public API to the shapes the customer site draws.
@@ -8,10 +8,12 @@ import type { NailDesign } from "@/service/catalog/types";
  * really returns (design.md section 0.2), so every mapper here reads `unknown`
  * defensively: a field it cannot read is dropped, never shown as `undefined`,
  * `NaN` or a raw code.
+ *
+ * The adapters hold no copy (site-i18n plan section 4). They take the page
+ * locale, pick the API's name fields through a fixed chain per locale, and
+ * return a code or null where a label is needed; the caller resolves it
+ * through the site.common catalogue.
  */
-
-/** design.md A-1: the city every page names. One edit changes it everywhere. */
-export const SITE_CITY = "Fukuoka";
 
 export type SiteSale = { readonly price: number; readonly endsAt: string | null };
 export type SiteBranch = {
@@ -24,11 +26,20 @@ export type SiteBranch = {
   readonly imageUrl: string | null;
 };
 export type SiteHours = { readonly open: string; readonly close: string; readonly lastBooking: string | null };
+
+/** The amenity codes the site labels (site.common.amenity.<CODE>); others are dropped. */
+export const AMENITY_CODES = ["WIFI", "REFRESHMENTS", "PHONE_CHARGING", "LUGGAGE_STORAGE"] as const;
+export type AmenityCode = (typeof AMENITY_CODES)[number];
+/** The payment codes the site labels (site.common.payment.<CODE>); others are dropped. */
+export const PAYMENT_CODES = ["CASH", "PAYPAY", "VISA", "MASTERCARD", "JCB", "AMEX"] as const;
+export type PaymentCode = (typeof PAYMENT_CODES)[number];
+
 export type SiteSalon = {
   readonly hours: SiteHours | null;
-  /** Vietnamese labels, unknown codes dropped. */
-  readonly amenities: ReadonlyArray<string>;
-  readonly payments: ReadonlyArray<string>;
+  /** Known codes in API order, unknown codes dropped. Label: t(`amenity.${code}`) over site.common. */
+  readonly amenities: ReadonlyArray<AmenityCode>;
+  /** Known codes in API order, unknown codes dropped. Label: t(`payment.${code}`) over site.common. */
+  readonly payments: ReadonlyArray<PaymentCode>;
 };
 export type SiteService = {
   readonly id: string;
@@ -41,11 +52,14 @@ export type SiteService = {
   readonly imageUrl: string | null;
   readonly sale: SiteSale | null;
 };
-export type ServiceGroup = { readonly id: string; readonly name: string; readonly services: ReadonlyArray<SiteService> };
+/** `name` is null for the group of services no category claims: print site.common.otherGroup. */
+export type ServiceGroup = { readonly id: string; readonly name: string | null; readonly services: ReadonlyArray<SiteService> };
 export type SiteDesign = {
   readonly id: string;
-  /** "Mẫu 29" for a purely numeric name. */
-  readonly displayName: string;
+  /** The picked API name; null when it is purely numeric or missing. Draw it with designLabel(). */
+  readonly title: string | null;
+  /** "29" for a purely numeric API name, else null. */
+  readonly number: string | null;
   readonly imageUrl: string | null;
   readonly images: ReadonlyArray<string>;
   readonly price: number | null;
@@ -63,12 +77,10 @@ export type SiteReview = {
 };
 export type SitePromotion = { readonly id: string; readonly title: string; readonly validTo: string | null };
 export type SiteNotice = { readonly id: string; readonly title: string };
-export type SiteBanner = { readonly id: string; readonly imageUrl: string; readonly alt: string };
+/** `alt` is null when the API title is not a meaningful alt: print site.common.bannerAlt. */
+export type SiteBanner = { readonly id: string; readonly imageUrl: string; readonly alt: string | null };
 
-/** Label of the group that collects services no category claims. */
-export const OTHER_GROUP_NAME = "Dịch vụ khác";
 const OTHER_GROUP_ID = "other";
-const DEFAULT_BANNER_ALT = "Mẫu nail tại YABAI";
 
 // ---- readers -----------------------------------------------------------------
 
@@ -87,6 +99,14 @@ const firstText = (...values: ReadonlyArray<unknown>): string | null => {
   }
   return null;
 };
+
+/** The first non-empty trimmed string of the locale's chain, else null. */
+export function pickLocalized(
+  locale: SiteLocale,
+  chains: { readonly ja: ReadonlyArray<unknown>; readonly vi: ReadonlyArray<unknown> },
+): string | null {
+  return firstText(...chains[locale]);
+}
 
 const wholeAmount = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
@@ -113,6 +133,7 @@ const toSale = (value: unknown): SiteSale | null => {
 
 // ---- mappers -----------------------------------------------------------------
 
+/** Branch names, addresses and access notes are single-language API data, shown as given. */
 export function toSiteBranch(raw: unknown): SiteBranch | null {
   if (!isRecord(raw) || raw.active === false) return null;
   const id = text(raw.id);
@@ -133,43 +154,30 @@ export function toSiteBranch(raw: unknown): SiteBranch | null {
  * By name in code-point order: the backend's `ORDER BY name` and the order
  * booking step 1 shows, so every page defaults to the same branch (博多店
  * today). Not `localeCompare("ja")`, which puts 天神店 first (review R-2).
+ * The names are Japanese data, so the order is the same in both locales.
  */
 export function sortBranches(list: ReadonlyArray<SiteBranch>): SiteBranch[] {
   return [...list].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
-const AMENITY_LABELS: Readonly<Record<string, string>> = {
-  WIFI: "Wi-Fi",
-  REFRESHMENTS: "Đồ uống",
-  PHONE_CHARGING: "Sạc điện thoại",
-  LUGGAGE_STORAGE: "Gửi hành lý",
-};
-
-const PAYMENT_LABELS: Readonly<Record<string, string>> = {
-  CASH: "Tiền mặt",
-  PAYPAY: "PayPay",
-  VISA: "Visa",
-  MASTERCARD: "Mastercard",
-  JCB: "JCB",
-  AMEX: "American Express",
-};
-
-export function amenityLabel(code: string): string | null {
-  return AMENITY_LABELS[code.trim().toUpperCase()] ?? null;
-}
-
-export function paymentLabel(code: string): string | null {
-  return PAYMENT_LABELS[code.trim().toUpperCase()] ?? null;
-}
-
-const labels = (value: unknown, label: (code: string) => string | null): string[] => {
-  const seen = new Set<string>();
-  for (const code of texts(value)) {
-    const found = label(code);
-    if (found) seen.add(found);
+const codesIn = <Code extends string>(value: unknown, known: ReadonlyArray<Code>): Code[] => {
+  const seen = new Set<Code>();
+  for (const raw of texts(value)) {
+    const code = raw.toUpperCase() as Code;
+    if (known.includes(code)) seen.add(code);
   }
   return [...seen];
 };
+
+/** The known amenity code for an API value ("wifi" -> "WIFI"), else null. */
+export function amenityCode(value: string): AmenityCode | null {
+  return codesIn([value], AMENITY_CODES)[0] ?? null;
+}
+
+/** The known payment code for an API value ("PayPay" -> "PAYPAY"), else null. */
+export function paymentCode(value: string): PaymentCode | null {
+  return codesIn([value], PAYMENT_CODES)[0] ?? null;
+}
 
 /** Reads `home.salon.{openingHours, amenities, paymentMethods}` from `/customer-home`. */
 export function toSiteSalon(home: unknown): SiteSalon | null {
@@ -180,19 +188,23 @@ export function toSiteSalon(home: unknown): SiteSalon | null {
   const close = hoursRaw ? text(hoursRaw.closeTime) : null;
   return {
     hours: open && close ? { open, close, lastBooking: hoursRaw ? text(hoursRaw.lastBookingTime) : null } : null,
-    amenities: labels(salon.amenities, amenityLabel),
-    payments: labels(salon.paymentMethods, paymentLabel),
+    amenities: codesIn(salon.amenities, AMENITY_CODES),
+    payments: codesIn(salon.paymentMethods, PAYMENT_CODES),
   };
 }
 
 /**
  * The public service payload does not carry `branchId`; the menu hook fills it
  * from the branch it asked for, so this leaves it empty when absent.
+ * Name: ja nameJa -> name -> localizedName; vi localizedName -> name -> nameJa.
  */
-export function toSiteService(raw: unknown): SiteService | null {
+export function toSiteService(raw: unknown, locale: SiteLocale): SiteService | null {
   if (!isRecord(raw) || raw.active === false) return null;
   const id = text(raw.id);
-  const name = firstText(raw.localizedName, raw.name, raw.nameJa);
+  const name = pickLocalized(locale, {
+    ja: [raw.nameJa, raw.name, raw.localizedName],
+    vi: [raw.localizedName, raw.name, raw.nameJa],
+  });
   const price = wholeAmount(raw.price);
   if (!id || !name || price === null) return null;
   const duration = wholeAmount(raw.durationMinutes);
@@ -220,12 +232,15 @@ const sortOrderOf = (category: Raw): number =>
  * `service.categoryId` in production, so membership comes only from each
  * category's embedded `services[]` (`?includeServices=true`) or its
  * `serviceIds`. Groups follow `sortOrder`; services keep the API order
- * (design.md A-4). Empty groups are dropped and unclaimed services go last,
- * under "Dịch vụ khác".
+ * (design.md A-4). Empty groups and groups with no readable name are
+ * dropped; unclaimed services go last, in a group whose `name` is null
+ * (the caller prints site.common.otherGroup, never a code).
+ * Group name: ja nameJa -> name -> localizedName; vi localizedName -> nameVi -> name -> nameJa.
  */
 export function groupServices(
   categories: ReadonlyArray<unknown>,
   services: ReadonlyArray<SiteService>,
+  locale: SiteLocale,
 ): ServiceGroup[] {
   const byId = new Map(services.map((service) => [service.id, service]));
   const claimed = new Set<string>();
@@ -237,6 +252,12 @@ export function groupServices(
     .sort((a, b) => sortOrderOf(a.category) - sortOrderOf(b.category) || a.index - b.index);
 
   for (const { category, index } of ordered) {
+    const name = pickLocalized(locale, {
+      ja: [category.nameJa, category.name, category.localizedName],
+      vi: [category.localizedName, category.nameVi, category.name, category.nameJa],
+    });
+    // A category with no readable name claims nothing: its services go to the leftover group.
+    if (!name) continue;
     const members: SiteService[] = [];
     const take = (service: SiteService | null | undefined) => {
       if (!service || claimed.has(service.id)) return;
@@ -244,54 +265,83 @@ export function groupServices(
       members.push(service);
     };
     for (const raw of Array.isArray(category.services) ? category.services : []) {
-      const embedded = toSiteService(raw);
+      const embedded = toSiteService(raw, locale);
       // Prefer the branch list's copy: it is the one the booking links use.
       take(embedded ? (byId.get(embedded.id) ?? embedded) : null);
     }
     for (const id of texts(category.serviceIds)) take(byId.get(id));
-    const name = firstText(category.localizedName, category.nameVi, category.name, category.nameJa);
-    if (members.length && name) {
+    if (members.length) {
       groups.push({ id: text(category.id) ?? `category-${index}`, name, services: members });
     }
   }
 
   const rest = services.filter((service) => !claimed.has(service.id));
-  if (rest.length) groups.push({ id: OTHER_GROUP_ID, name: OTHER_GROUP_NAME, services: rest });
+  if (rest.length) groups.push({ id: OTHER_GROUP_ID, name: null, services: rest });
   return groups;
 }
 
-/** "29" for "Mẫu 29" (a numbered design), else the name as it is. */
-const designWord = (displayName: string): string => /^Mẫu\s+(.+)$/.exec(displayName)?.[1] ?? displayName;
+// ---- design labels -------------------------------------------------------------
 
-/** The link label for a design, everywhere: "Xem mẫu 29", never "Xem mẫu Mẫu 29" (review R-8). */
-export function designLinkLabel(displayName: string): string {
-  return `Xem mẫu ${designWord(displayName)}`;
+/**
+ * A translator over `site.common` (useTranslations("site.common"), or
+ * createSiteTranslator(locale, "site.common") in pure code and tests).
+ */
+export type CommonTranslator = Translator;
+
+/** "Mẫu hoa" reads as "hoa" after a word that already says "Mẫu" (review R-8). */
+const withoutDesignWord = (name: string): string => /^Mẫu\s+(.+)$/.exec(name)?.[1] ?? name;
+
+/** The design's name: its title, "Mẫu 29" / "デザイン No.29", or "Mẫu nail YABAI" / "YABAIのネイルデザイン". */
+export function designLabel(design: Pick<SiteDesign, "title" | "number">, t: CommonTranslator): string {
+  if (design.number) return t("design.numbered", { number: design.number });
+  return design.title ?? t("design.unnamed");
 }
 
-/** The alt text for a design photo, everywhere: "Mẫu nail 29", never "Mẫu nail Mẫu 29" (review R-8). */
-export function designAlt(displayName: string): string {
-  return `Mẫu nail ${designWord(displayName)}`;
+/** The link label for a design, everywhere: "Xem mẫu 29" / "ネイルデザイン No.29を見る" (review R-8). */
+export function designLinkLabel(design: Pick<SiteDesign, "title" | "number">, t: CommonTranslator): string {
+  if (design.number) return t("design.linkNumbered", { number: design.number });
+  return t("design.link", { name: withoutDesignWord(design.title ?? t("design.unnamed")) });
 }
 
-/** Same name, image and price rules as the existing design card (`toNailDesignCard`). */
-export function toSiteDesign(raw: unknown): SiteDesign | null {
+/** The alt text for a design photo, everywhere: "Mẫu nail 29" / "ネイルデザイン No.29" (review R-8). */
+export function designAlt(design: Pick<SiteDesign, "title" | "number">, t: CommonTranslator): string {
+  if (design.number) return t("design.altNumbered", { number: design.number });
+  return t("design.alt", { name: withoutDesignWord(design.title ?? t("design.unnamed")) });
+}
+
+const designImage = (raw: Raw): string | null => firstText(raw.thumbnailUrl, Array.isArray(raw.images) ? raw.images[0] : null, raw.imageUrl);
+
+const designPrice = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+
+/**
+ * Image and price follow the existing design card (`toNailDesignCard`); the
+ * name does not take that card's Vietnamese fallback.
+ * Name: ja nameJa -> nameVi -> title -> name; vi localizedName -> nameVi -> title -> name -> nameJa.
+ */
+export function toSiteDesign(raw: unknown, locale: SiteLocale): SiteDesign | null {
   if (!isRecord(raw)) return null;
   const id = text(raw.id);
   if (!id) return null;
-  const card = toNailDesignCard({ ...raw, id } as NailDesign);
+  const name = pickLocalized(locale, {
+    ja: [raw.nameJa, raw.nameVi, raw.title, raw.name],
+    vi: [raw.localizedName, raw.nameVi, raw.title, raw.name, raw.nameJa],
+  });
+  const imageUrl = designImage(raw);
   const images = texts(raw.images);
   return {
     id,
-    displayName: /^\d+$/.test(card.name) ? `Mẫu ${card.name}` : card.name,
-    imageUrl: card.imageUrl,
-    images: images.length ? images : card.imageUrl ? [card.imageUrl] : [],
-    price: card.indicativePrice,
+    title: name && !/^\d+$/.test(name) ? name : null,
+    number: name && /^\d+$/.test(name) ? name : null,
+    imageUrl,
+    images: images.length ? images : imageUrl ? [imageUrl] : [],
+    price: designPrice(raw.indicativePrice),
     sale: toSale(raw.sale),
-    relatedService: toSiteService(raw.relatedService),
+    relatedService: toSiteService(raw.relatedService, locale),
   };
 }
 
-/** Public reviews carry no id: the key is `createdAt` plus the list index. */
+/** Public reviews carry no id: the key is `createdAt` plus the list index. Written by people: shown as given. */
 export function toSiteReview(raw: unknown, index: number): SiteReview | null {
   if (!isRecord(raw)) return null;
   const name = firstText(raw.displayName, raw.customerName);
@@ -309,16 +359,26 @@ export function toSiteReview(raw: unknown, index: number): SiteReview | null {
   };
 }
 
-export function toSitePromotion(raw: unknown): SitePromotion | null {
+/**
+ * `GET /promotions` sends `title` / `localizedName` (the Vietnamese name) and
+ * no `nameJa`; `customer-home.activePromotions` also sends `nameJa` and
+ * `nameVi`. Title: ja nameJa -> nameVi -> title -> localizedName;
+ * vi nameVi -> title -> localizedName -> nameJa. A Vietnamese title on a ja
+ * page is tagged lang="vi" by DataText.
+ */
+export function toSitePromotion(raw: unknown, locale: SiteLocale): SitePromotion | null {
   if (!isRecord(raw)) return null;
   const id = text(raw.id);
-  const title = firstText(raw.title, raw.localizedName);
+  const title = pickLocalized(locale, {
+    ja: [raw.nameJa, raw.nameVi, raw.title, raw.localizedName],
+    vi: [raw.nameVi, raw.title, raw.localizedName, raw.nameJa],
+  });
   if (!id || !title) return null;
   return { id, title, validTo: firstText(raw.validTo, raw.endsAt) };
 }
 
-const bannerAlt = (title: string | null): string =>
-  title && title.length >= 4 && title.toLowerCase() !== "nail" ? title : DEFAULT_BANNER_ALT;
+const bannerAlt = (title: string | null): string | null =>
+  title && title.length >= 4 && title.toLowerCase() !== "nail" ? title : null;
 
 /** `heroBanners[]` and `announcements[]` from `/customer-home`. A banner's `link` is ignored (A-9). */
 export function toHomeFeed(home: unknown): { banners: SiteBanner[]; notices: SiteNotice[] } {
@@ -339,13 +399,27 @@ export function toHomeFeed(home: unknown): { banners: SiteBanner[]; notices: Sit
   return { banners, notices };
 }
 
-// ---- formatting --------------------------------------------------------------
+// ---- text helpers ------------------------------------------------------------
 
-const JAPANESE = /[　-〿぀-ゟ゠-ヿ㐀-䶿一-鿿豈-﫿＀-￯]/;
+const JAPANESE = /[　-〿぀-ゟ゠-ヿ㐀-䶿一-鿿豈-﫿＀-￯]/;
+const VIETNAMESE =
+  /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]/;
 
-/** "ja" when the text holds kana, CJK ideographs or full-width forms. */
-export function textLang(value: string): "ja" | undefined {
-  return JAPANESE.test(value) ? "ja" : undefined;
+/** "ja" when the text holds kana, CJK ideographs or full-width forms; "vi" when it holds Vietnamese diacritics. */
+export function textLang(value: string): "ja" | "vi" | undefined {
+  if (JAPANESE.test(value)) return "ja";
+  if (VIETNAMESE.test(value)) return "vi";
+  return undefined;
+}
+
+/**
+ * The lang attribute for API text on a page in `locale`: set only when the
+ * text is in the other language (Japanese data on a vi page, Vietnamese data
+ * on a ja page), so vi pages render exactly as before.
+ */
+export function dataLang(value: string, locale: SiteLocale): "ja" | "vi" | undefined {
+  const lang = textLang(value);
+  return lang && lang !== locale ? lang : undefined;
 }
 
 export function mapsHref(address: string): string {
@@ -356,30 +430,6 @@ export function mapsHref(address: string): string {
 export function telHref(phone: string): string {
   const trimmed = phone.trim();
   return `tel:${trimmed.startsWith("+") ? "+" : ""}${trimmed.replace(/\D/g, "")}`;
-}
-
-/** "180 phút". An unreadable or zero duration gives "" so nothing prints "0 phút". */
-export function formatDuration(minutes: number): string {
-  return Number.isFinite(minutes) && minutes > 0 ? `${Math.round(minutes)} phút` : "";
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Tokyo",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-/** dd/MM/yyyy in Asia/Tokyo. An unreadable date gives "". */
-export function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
-}
-
-/** "A", "A và B", "A, B và C". */
-export function joinNames(names: ReadonlyArray<string>): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} và ${names[names.length - 1]}`;
 }
 
 /**

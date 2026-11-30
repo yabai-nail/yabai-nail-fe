@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ButtonLink, DataText, Photo, Skeleton, TextLink } from "@/components/site";
 import { mapsHref, telHref, type SiteBranch, type SiteSalon } from "@/components/site/data";
 
@@ -6,6 +7,7 @@ export const meta = { world: "pure", domain: "branch-booking-card" } as const;
 type BranchBookingCardProps = Readonly<{ branch: SiteBranch; salon?: SiteSalon | null }>;
 
 function SalonFacts({ salon }: Readonly<{ salon?: SiteSalon | null }>) {
+  const common = useTranslations("site.common");
   if (salon === undefined) {
     return (
       <div className="site-panel" aria-busy="true">
@@ -35,13 +37,13 @@ function SalonFacts({ salon }: Readonly<{ salon?: SiteSalon | null }>) {
       {salon.amenities.length > 0 ? (
         <div>
           <dt className="t-label mb-2 text-muted">Tiện ích</dt>
-          <dd><DataText text={salon.amenities.join(" · ")} /></dd>
+          <dd><DataText text={salon.amenities.map((code) => common(`amenity.${code}`)).join(" · ")} /></dd>
         </div>
       ) : null}
       {salon.payments.length > 0 ? (
         <div>
           <dt className="t-label mb-2 text-muted">Thanh toán</dt>
-          <dd><DataText text={salon.payments.join(" · ")} /></dd>
+          <dd><DataText text={salon.payments.map((code) => common(`payment.${code}`)).join(" · ")} /></dd>
         </div>
       ) : null}
     </dl>

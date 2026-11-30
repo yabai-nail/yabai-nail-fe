@@ -10,7 +10,8 @@ import {
   Skeleton,
   type RuledRow,
 } from "@/components/site";
-import { formatDuration } from "@/components/site/data";
+import { formatDuration } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { homeCopy } from "./home-copy";
 import type { PriceRow, PricesModel } from "./home-model";
@@ -52,19 +53,22 @@ const PHOTO_COL = [
 // Left out at 640–1023, where the two frames would stack taller than the rows.
 const DETAIL_FRAME = "overflow-hidden sm:max-lg:hidden [&_img]:scale-[1.6] [&_img]:object-[50%_30%]";
 
-const rowMeta = ({ service }: PriceRow) => (
-  <span className="whitespace-nowrap">
-    {formatDuration(service.durationMinutes)}
-    {service.warrantyDays > 0 ? COPY.warranty(service.warrantyDays) : null}
-  </span>
-);
+const RowMeta = ({ service }: PriceRow) => {
+  const locale = useSiteLocale();
+  return (
+    <span className="whitespace-nowrap">
+      {formatDuration(service.durationMinutes, locale)}
+      {service.warrantyDays > 0 ? COPY.warranty(service.warrantyDays) : null}
+    </span>
+  );
+};
 
 const toRuledRow = (row: PriceRow): RuledRow => ({
   key: row.service.id,
   title: row.service.name,
   href: row.href,
   ariaLabel: row.ariaLabel,
-  meta: rowMeta(row),
+  meta: <RowMeta {...row} />,
   aside: <PriceTag price={row.service.price} sale={row.service.sale} />,
 });
 

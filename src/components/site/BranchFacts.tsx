@@ -1,14 +1,22 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 import { AddressText, DataText } from "./DataText";
 import { Skeleton } from "./States";
 import { TextLink } from "./TextLink";
-import { mapsHref, telHref, textLang, type SiteBranch, type SiteSalon } from "./data/model";
+import { dataLang, mapsHref, telHref, type SiteBranch, type SiteSalon } from "./data/model";
+import { formatHours } from "./format";
+
+const nowrap = (chunks: ReactNode) => <span className="site-nowrap">{chunks}</span>;
 
 /**
- * One branch's facts (design.md section 6).
+ * One branch's facts (design.md section 6). Words: site.common.facts.
  *
  * `panel` (home visit, branches page): name, opening hours, last booking,
- * the address as a maps link, the access note, the phone (tel:), then
- * "Đặt lịch ở chi nhánh này" (with `showBookingLink`) and "Chỉ đường".
+ * the address as a maps link, the access note, the phone (tel:), then the
+ * book-here link (with `showBookingLink`) and the map link.
  * Amenities and payments are not part of the panel: the branches page lists
  * them on their own (design.md section 7.6) and the home visit panel must fit
  * one screen (section 7.2).
@@ -32,13 +40,15 @@ export function BranchFacts({
   headingLevel?: 2 | 3;
   showBookingLink?: boolean;
 }) {
+  const t = useTranslations("site.common.facts");
+  const locale = useSiteLocale();
   const address = branch.address ? (
     <p className="t-body">
       <TextLink
         href={mapsHref(branch.address)}
         external
         tone="ink"
-        lang={textLang(branch.address)}
+        lang={dataLang(branch.address, locale)}
         className="site-target"
       >
         <AddressText text={branch.address} />
@@ -47,7 +57,7 @@ export function BranchFacts({
   ) : null;
   const phone = branch.phone ? (
     <p className="t-body">
-      <TextLink href={telHref(branch.phone)} tone="ink" ariaLabel={`Gọi ${branch.phone}`} className="site-target">
+      <TextLink href={telHref(branch.phone)} tone="ink" ariaLabel={t("call", { phone: branch.phone })} className="site-target">
         <span className="site-nowrap">{branch.phone}</span>
       </TextLink>
     </p>
@@ -73,15 +83,10 @@ export function BranchFacts({
     ) : salon?.hours ? (
       <>
         <p className="t-body">
-          Giờ mở cửa{" "}
-          <span className="site-nowrap">
-            {salon.hours.open}–{salon.hours.close}
-          </span>
+          {t.rich("hours", { range: formatHours(salon.hours.open, salon.hours.close, locale), time: nowrap })}
         </p>
         {salon.hours.lastBooking ? (
-          <p className="t-body">
-            Nhận lịch hẹn cuối lúc <span className="site-nowrap">{salon.hours.lastBooking}</span>
-          </p>
+          <p className="t-body">{t.rich("lastBooking", { time: nowrap, value: salon.hours.lastBooking })}</p>
         ) : null}
       </>
     ) : null;
@@ -102,21 +107,21 @@ export function BranchFacts({
           {showBookingLink ? (
             <TextLink
               href={`/booking/services?branchId=${encodeURIComponent(branch.id)}`}
-              ariaLabel={`Đặt lịch ở chi nhánh ${branch.name}`}
+              ariaLabel={t("bookHereLabel", { branch: branch.name })}
               arrow
               className="site-target"
             >
-              Đặt lịch ở chi nhánh này
+              {t("bookHere")}
             </TextLink>
           ) : null}
           {branch.address ? (
             <TextLink
               href={mapsHref(branch.address)}
               external
-              ariaLabel={`Chỉ đường đến ${branch.name} (mở trong thẻ mới)`}
+              ariaLabel={t("directionsLabel", { branch: branch.name })}
               className="site-target"
             >
-              Chỉ đường
+              {t("directions")}
             </TextLink>
           ) : null}
         </div>

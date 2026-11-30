@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { joinNames, sortBranches } from "@/components/site/data";
+import { sortBranches } from "@/components/site/data";
 import type { SiteBranch, SiteDesign, SitePromotion } from "@/components/site/data";
+import { formatList } from "@/components/site/format";
 
 import {
   HAKATA,
+  common,
   MEDIA,
   SET_PRICES,
   TAIL,
@@ -114,13 +116,13 @@ describe("buildHomeModel: hero", () => {
     { count: 1, list: [HAKATA], text: `Chi nhánh 博多店. ${TAIL}` },
     { count: 3, list: [HAKATA, TENJIN, branch("c", "小倉店")], text: `3 chi nhánh tại Fukuoka. ${TAIL}` },
   ])("writes the sub-line for $count branches", ({ list, text }) => {
-    expect(piecesText(heroSubline(list))).toBe(text);
+    expect(piecesText(heroSubline(list, common))).toBe(text);
   });
 
   it("writes the 2-branch sub-line, 博多店 first (review R-2), each name as data", () => {
-    const pieces = heroSubline([TENJIN, HAKATA]);
+    const pieces = heroSubline([TENJIN, HAKATA], common);
 
-    expect(piecesText(pieces)).toBe(`2 chi nhánh: ${joinNames(["博多店", "天神店"])}. ${TAIL}`);
+    expect(piecesText(pieces)).toBe(`2 chi nhánh: ${formatList(["博多店", "天神店"], "vi")}. ${TAIL}`);
     expect(pieces.filter((piece) => piece.data).map((piece) => piece.text)).toEqual(["博多店", "天神店"]);
   });
 
@@ -167,7 +169,7 @@ describe("buildHomeModel: facts band (critique item 5)", () => {
 
   it("states only the payments every branch accepts (review R2-2)", () => {
     const model = buildHomeModel(
-      today({ salons: { [HAKATA.id]: salon, [TENJIN.id]: { ...tenjinSalon, payments: ["Tiền mặt", "Visa"] } } }),
+      today({ salons: { [HAKATA.id]: salon, [TENJIN.id]: { ...tenjinSalon, payments: ["CASH", "VISA"] } } }),
     );
 
     expect(model.facts.status).toBe("ready");
@@ -376,9 +378,9 @@ describe("buildHomeModel: reviews and promotions", () => {
 
 describe("design labels (review R-8)", () => {
   it("never doubles the word Mẫu", () => {
-    expect(designLinkLabel("Mẫu 29")).toBe("Xem mẫu 29");
-    expect(designLinkLabel("yabai01")).toBe("Xem mẫu yabai01");
-    expect(designAlt("Mẫu 29")).toBe("Mẫu nail 29");
-    expect(designAlt("yabai01")).toBe("Mẫu nail yabai01");
+    expect(designLinkLabel({ title: null, number: "29" }, common)).toBe("Xem mẫu 29");
+    expect(designLinkLabel({ title: "yabai01", number: null }, common)).toBe("Xem mẫu yabai01");
+    expect(designAlt({ title: null, number: "29" }, common)).toBe("Mẫu nail 29");
+    expect(designAlt({ title: "yabai01", number: null }, common)).toBe("Mẫu nail yabai01");
   });
 });
