@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -13,6 +12,7 @@ import {
   useBranchServiceAddons,
 } from "@/service";
 
+import { ButtonLink, DataText, EmptyState, PageHead, SiteButton, SiteSection, SiteWrap } from "@/components/site";
 import { formatMoney } from "@/lib/admin-format";
 
 import { bookingCalendarDate } from "./booking-date";
@@ -94,14 +94,14 @@ const BookingConfirmRoute = () => {
   // Missing route params → send the customer back to step 1 with a note.
   if (!branchId || !serviceId) {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        <p className="max-w-md text-sm text-muted">
-          Vui lòng chọn dịch vụ từ trang{" "}
-          <Link className="font-semibold text-accent underline" href="/booking/services">
-            Đặt lịch
-          </Link>{" "}
-          trước khi tiếp tục.
-        </p>
+      <main id="main" className="flex-1">
+        <PageHead title="Đặt lịch" />
+        <SiteSection className="pt-0">
+          <EmptyState
+            title="Vui lòng chọn dịch vụ trước khi tiếp tục."
+            action={{ href: "/booking/services", label: "Đặt lịch" }}
+          />
+        </SiteSection>
       </main>
     );
   }
@@ -116,25 +116,26 @@ const BookingConfirmRoute = () => {
       minute: "2-digit",
     });
     return (
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        <div className="max-w-md rounded-2xl border border-border bg-surface p-8 shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent-soft-foreground">
-            Đặt lịch thành công
-          </p>
-          <h1 className="font-display mt-4 text-4xl italic text-foreground">Cảm ơn bạn!</h1>
-          <p className="mt-4 text-sm leading-6 text-muted">
-            Lịch hẹn của bạn tại {branch?.name ?? "YABAI"} đã được ghi nhận. Chúng tôi sẽ liên hệ
-            xác nhận trước giờ hẹn.
-          </p>
-          <p className="mt-6 text-sm font-semibold text-foreground">{when}</p>
-          <p className="mt-1 text-xs text-muted">Mã lịch hẹn: {confirmation.id}</p>
-          <Link
-            href="/"
-            className="mt-6 inline-flex items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition hover:border-accent"
-          >
-            Về trang chủ
-          </Link>
-        </div>
+      <main id="main" className="flex-1">
+        <PageHead
+          eyebrow="Đặt lịch thành công"
+          title="Cảm ơn bạn!"
+          lead={
+            <p className="t-body">
+              Lịch hẹn của bạn tại <DataText text={branch?.name ?? "YABAI"} /> đã được ghi nhận. Chúng tôi sẽ liên hệ
+              xác nhận trước giờ hẹn.
+            </p>
+          }
+        />
+        <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
+          <div className="measure">
+            <p className="site-rule-bottom t-body py-6 font-medium">{when}</p>
+            <p className="site-rule-bottom t-small break-words py-6 text-muted">Mã lịch hẹn: {confirmation.id}</p>
+            <ButtonLink href="/" variant="secondary" block className="mt-8">
+              Về trang chủ
+            </ButtonLink>
+          </div>
+        </SiteWrap>
       </main>
     );
   }
@@ -176,30 +177,24 @@ const BookingConfirmRoute = () => {
   };
 
   return (
-    <main className="flex flex-1 flex-col px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-4xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent-soft-foreground">
-          YABAI Booking · Bước 2
-        </p>
-        <h1 className="font-display mt-3 text-4xl italic leading-tight tracking-tight text-foreground sm:text-5xl">
-          Chọn kỹ thuật viên và thời gian
-        </h1>
-
+    <main id="main" className="flex-1">
+      <PageHead eyebrow="Bước 2 trên 2" title="Chọn kỹ thuật viên và thời gian" />
+      <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
         {/* Chosen service */}
-        <section aria-label="Dịch vụ đã chọn" className="mt-8 rounded-2xl border border-border bg-surface p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {branch?.name ?? "Chi nhánh"}
+        <section aria-label="Dịch vụ đã chọn" className="site-panel rounded-[2px]">
+          <p className="t-label text-muted">
+            <DataText text={branch?.name ?? "Chi nhánh"} />
           </p>
-          <div className="mt-2 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-foreground">
-              {service?.name ?? "Dịch vụ"}
+          <div className="mt-3 flex flex-col items-start justify-between gap-4 sm:flex-row">
+            <h2 className="t-name min-w-0">
+              <DataText text={service?.name ?? "Dịch vụ"} />
             </h2>
             {service ? (
-              <div className="text-right">
-                <p className="text-sm font-semibold text-accent">
+              <div className="ml-auto shrink-0 text-right">
+                <p className="t-price whitespace-nowrap">
                   {formatMoney(service.price + addonSelection.addedPrice)}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="t-small whitespace-nowrap text-muted">
                   {service.durationMinutes + addonSelection.addedMinutes} phút
                 </p>
               </div>
@@ -208,9 +203,9 @@ const BookingConfirmRoute = () => {
         </section>
 
         {loadingAddons ? (
-          <p className="mt-6 text-sm text-muted">Đang tải tùy chọn dịch vụ…</p>
+          <p className="t-body mt-6 text-muted">Đang tải tùy chọn dịch vụ…</p>
         ) : addonsError ? (
-          <p role="alert" className="mt-6 text-sm text-danger">
+          <p role="alert" className="t-body mt-6 text-danger">
             Không tải được tùy chọn dịch vụ. Vui lòng thử lại.
           </p>
         ) : (
@@ -228,16 +223,17 @@ const BookingConfirmRoute = () => {
         )}
 
         {/* Staff picker */}
-        <section aria-label="Kỹ thuật viên" className="mt-6">
-          <h2 className="text-sm font-semibold text-foreground">Kỹ thuật viên</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
+        <section aria-label="Kỹ thuật viên" className="mt-8">
+          <h2 className="t-name">Kỹ thuật viên</h2>
+          <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
+              aria-pressed={staffId === null}
               onClick={() => setStaffId(null)}
-              className={`rounded-full border px-4 py-2 text-sm transition ${
+              className={`site-chip justify-center px-4 py-2 ${
                 staffId === null
                   ? "border-accent bg-accent text-accent-foreground"
-                  : "border-border text-foreground hover:border-accent"
+                  : "border-[var(--site-rule)] text-foreground"
               }`}
             >
               Bất kỳ ai rảnh
@@ -246,44 +242,48 @@ const BookingConfirmRoute = () => {
               <button
                 type="button"
                 key={staff.id}
+                aria-pressed={staffId === staff.id}
                 onClick={() => setStaffId(staff.id)}
-                className={`rounded-full border px-4 py-2 text-sm transition ${
+                className={`site-chip justify-center px-4 py-2 ${
                   staffId === staff.id
                     ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border text-foreground hover:border-accent"
+                    : "border-[var(--site-rule)] text-foreground"
                 }`}
               >
-                {staff.displayName}
+                <DataText text={staff.displayName} />
               </button>
             ))}
           </div>
         </section>
 
         {/* Date + slots */}
-        <section aria-label="Thời gian" className="mt-6">
-          <h2 className="text-sm font-semibold text-foreground">Chọn ngày và giờ</h2>
-          <input
-            type="date"
-            value={date}
-            min={minimumDate || undefined}
-            onChange={(event) => {
-              customerChangedDate.current = true;
-              setDate(event.target.value);
-              setSelectedSlot(null);
-            }}
-            className="mt-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
-          />
+        <section aria-label="Thời gian" className="mt-8">
+          <h2 className="t-name">Chọn ngày và giờ</h2>
+          <label className="mt-4 flex max-w-full flex-col items-start gap-2">
+            <span className="t-label">Ngày hẹn</span>
+            <input
+              type="date"
+              value={date}
+              min={minimumDate || undefined}
+              onChange={(event) => {
+                customerChangedDate.current = true;
+                setDate(event.target.value);
+                setSelectedSlot(null);
+              }}
+              className="t-body min-h-12 max-w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
+            />
+          </label>
           <div className="mt-4">
             {!addonSelectionComplete ? (
-              <p className="text-sm text-muted">
+              <p className="t-body text-foreground">
                 Hoàn tất tùy chọn dịch vụ trước khi chọn khung giờ.
               </p>
             ) : loadingSlots ? (
-              <p className="text-sm text-muted">Đang tải khung giờ…</p>
+              <p className="t-body text-foreground">Đang tải khung giờ…</p>
             ) : slots.length === 0 ? (
-              <p className="text-sm text-muted">Không có khung giờ khả dụng cho ngày này.</p>
+              <p className="t-body text-foreground">Không có khung giờ khả dụng cho ngày này.</p>
             ) : (
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 {slots.map((slot) => {
                   const label = new Date(slot.startsAt).toLocaleTimeString("en-GB", {
                     hour: "2-digit",
@@ -297,13 +297,14 @@ const BookingConfirmRoute = () => {
                       <button
                         type="button"
                         disabled={disabled}
+                        aria-pressed={selected}
                         onClick={() => setSelectedSlot(slot.startsAt)}
-                        className={`w-full rounded-lg border px-3 py-2 text-sm transition ${
+                        className={`site-chip w-full justify-center px-3 py-2 tabular-nums ${
                           selected
                             ? "border-accent bg-accent text-accent-foreground"
                             : disabled
-                              ? "cursor-not-allowed border-border text-muted opacity-50"
-                              : "border-border text-foreground hover:border-accent"
+                              ? "cursor-not-allowed border-[var(--site-rule)] text-muted line-through"
+                              : "border-[var(--site-rule)] text-foreground"
                         }`}
                       >
                         {label}
@@ -317,59 +318,59 @@ const BookingConfirmRoute = () => {
         </section>
 
         {/* Contact + confirm */}
-        <section aria-label="Thông tin liên hệ" className="mt-8 rounded-2xl border border-border bg-surface p-6">
-          <h2 className="text-sm font-semibold text-foreground">Thông tin của bạn</h2>
+        <section aria-label="Thông tin liên hệ" className="site-panel mt-8">
+          <h2 className="t-name">Thông tin của bạn</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-foreground">Tên</span>
+            <label className="flex min-w-0 flex-col gap-2">
+              <span className="t-label text-foreground">Tên</span>
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Nguyễn Thu Hương"
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                placeholder="Họ và tên của bạn"
+                className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
               />
             </label>
-            <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-foreground">Số điện thoại</span>
+            <label className="flex min-w-0 flex-col gap-2">
+              <span className="t-label text-foreground">Số điện thoại</span>
               <input
                 type="tel"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                placeholder="0901234567"
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+                placeholder="Số điện thoại của bạn"
+                className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
               />
             </label>
           </div>
-          <label className="mt-4 flex flex-col gap-2 text-sm">
-            <span className="font-medium text-foreground">Ghi chú (tùy chọn)</span>
+          <label className="mt-4 flex flex-col gap-2">
+            <span className="t-label text-foreground">Ghi chú (tùy chọn)</span>
             <textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
               rows={2}
               placeholder="Ví dụ: dị ứng sản phẩm nào đó, thời gian mong muốn khác…"
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-foreground"
+              className="t-body min-h-12 w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
             />
           </label>
 
           {submitError ? (
-            <p className="mt-4 text-sm text-danger" role="alert">{submitError}</p>
+            <p className="t-body mt-4 text-danger" role="alert">{submitError}</p>
           ) : null}
 
-          <button
+          <SiteButton
             type="button"
             disabled={!canSubmit}
             onClick={submit}
-            className={`mt-6 inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold transition ${
+            className={`mt-6 w-full ${
               canSubmit
-                ? "bg-accent text-accent-foreground hover:opacity-90"
+                ? "bg-accent text-accent-foreground"
                 : "cursor-not-allowed bg-border text-muted"
             }`}
           >
             {submitting ? "Đang gửi…" : "Xác nhận đặt lịch"}
-          </button>
+          </SiteButton>
         </section>
-      </div>
+      </SiteWrap>
     </main>
   );
 };

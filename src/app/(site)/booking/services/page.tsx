@@ -1,12 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo } from "react";
 
 import { useBranches, useBranchServices, type Branch } from "@/service";
 
-import { formatMoney } from "@/lib/admin-format";
+import {
+  BranchSwitcher,
+  DataText,
+  EmptyState,
+  PageHead,
+  Photo,
+  PriceTag,
+  SiteSection,
+  Skeleton,
+  TextLink,
+} from "@/components/site";
 
 export const resolveBookingBranchId = (
   branches: ReadonlyArray<Pick<Branch, "id">>,
@@ -32,74 +41,103 @@ const BookingServicesContent = () => {
   const services = data?.items ?? [];
 
   return (
-    <main className="flex flex-1 flex-col px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-7xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent-soft-foreground">
-          YABAI Booking · Bước 1
-        </p>
-        <h1 className="font-display mt-3 max-w-3xl text-5xl font-medium italic leading-tight tracking-tight text-foreground sm:text-6xl">
-          Chọn dịch vụ để đặt lịch
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:text-lg">
-          Chọn dịch vụ bạn muốn để tiếp tục chọn kỹ thuật viên và thời gian.
-        </p>
+    <main id="main" className="flex-1">
+      <PageHead
+        eyebrow="Bước 1 trên 2"
+        title="Chọn dịch vụ để đặt lịch"
+        lead="Chọn dịch vụ bạn muốn để tiếp tục chọn kỹ thuật viên và thời gian."
+      >
         {selectedBranch ? (
-          <p className="mt-3 text-sm text-muted">
-            Chi nhánh: <strong className="text-foreground">{selectedBranch.name}</strong>
+          <p className="t-small mb-4 text-muted">
+            Chi nhánh: <DataText text={selectedBranch.name} as="strong" className="font-medium text-foreground" />
           </p>
         ) : null}
+        <BranchSwitcher
+          branches={branches}
+          currentId={selectedBranchId}
+          hrefFor={(branchId) => ({ pathname: "/booking/services", query: { branchId } })}
+          label="Chi nhánh"
+        />
+      </PageHead>
 
-        <section aria-label="Chọn dịch vụ" className="mt-12">
+      <SiteSection className="pt-0" busy={!selectedBranchId || isLoading}>
+        <div aria-label="Chọn dịch vụ">
           {!selectedBranchId ? (
-            <p className="text-sm text-muted">Đang chờ dữ liệu chi nhánh…</p>
+            <div className="site-state">
+              <p role="status" className="t-body">Đang chờ dữ liệu chi nhánh…</p>
+              <Skeleton shape="lines" lines={3} />
+            </div>
           ) : isLoading ? (
-            <p className="text-sm text-muted">Đang tải dịch vụ…</p>
+            <div className="space-y-6">
+              <p role="status" className="sr-only">Đang tải dịch vụ…</p>
+              <Skeleton shape="block" className="h-32" />
+              <Skeleton shape="block" className="h-32" />
+              <Skeleton shape="block" className="h-32" />
+            </div>
           ) : error ? (
-            <p className="text-sm text-danger">Không tải được dịch vụ. Vui lòng thử lại.</p>
+            <div role="status" className="site-state">
+              <p className="t-name">Không tải được dịch vụ. Vui lòng thử lại.</p>
+            </div>
           ) : services.length === 0 ? (
-            <p className="text-sm text-muted">Chi nhánh chưa công bố dịch vụ nào.</p>
+            <EmptyState title="Chi nhánh chưa công bố dịch vụ nào." />
           ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul>
               {services.map((service) => (
                 <li
                   key={service.id}
-                  className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-sm transition hover:border-accent"
+                  className="site-rule-bottom grid grid-cols-[96px_minmax(0,1fr)] gap-3 py-6 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-12"
                 >
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">{service.name}</h2>
-                    {service.description ? (
-                      <p className="mt-3 text-sm leading-6 text-muted">{service.description}</p>
-                    ) : null}
-                    <div className="mt-4 flex items-center justify-between text-sm">
-                      <span className="font-semibold text-accent">{formatMoney(service.price)}</span>
-                      <span className="text-muted">{service.durationMinutes} phút</span>
+                  {typeof service.imageUrl === "string" && service.imageUrl ? (
+                    <div className="col-start-1 row-span-2 lg:col-span-2 lg:row-span-1">
+                      <Photo
+                        src={service.imageUrl}
+                        alt={service.name}
+                        ratio="1/1"
+                        sizes="(min-width:1024px) 180px, (min-width:640px) 120px, 96px"
+                      />
                     </div>
+                  ) : null}
+                  <div className="col-start-2 min-w-0 lg:col-span-7 lg:col-start-3">
+                    <DataText text={service.name} as="h2" className="t-name" />
+                    {service.description ? (
+                      <DataText text={service.description} as="p" className="t-body mt-3" />
+                    ) : null}
+                    <p className="t-small mt-3 whitespace-nowrap text-muted">{service.durationMinutes} phút</p>
                   </div>
-                  {/* Anchor for the next booking step. The staff picker /
-                      availability grid is not implemented yet; the link is
-                      wired so the next PR can drop the target in without
-                      touching this page. */}
-                  <Link
-                    href={{
-                      pathname: "/booking",
-                      query: { branchId: selectedBranchId, serviceId: service.id },
-                    }}
-                    className="mt-5 inline-flex items-center justify-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition hover:opacity-90"
-                  >
-                    Đặt lịch →
-                  </Link>
+                  <div className="col-start-2 flex min-w-0 flex-col items-end gap-2 text-right lg:col-span-3 lg:col-start-10">
+                    <PriceTag price={service.price} />
+                    <TextLink
+                      href={{
+                        pathname: "/booking",
+                        query: { branchId: selectedBranchId, serviceId: service.id },
+                      }}
+                      arrow
+                      ariaLabel={`Chọn dịch vụ ${service.name}`}
+                      className="t-body inline-flex min-h-12 items-center"
+                    >
+                      Chọn dịch vụ này
+                    </TextLink>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-      </div>
+        </div>
+      </SiteSection>
     </main>
   );
 };
 
 const BookingServicesRoute = () => (
-  <Suspense fallback={<p className="px-4 py-16 text-sm text-muted">Đang tải dịch vụ…</p>}>
+  <Suspense fallback={
+    <main id="main" className="flex-1">
+      <PageHead eyebrow="Bước 1 trên 2" title="Chọn dịch vụ để đặt lịch" />
+      <SiteSection className="pt-0" busy>
+        <p role="status" className="sr-only">Đang tải dịch vụ…</p>
+        <Skeleton shape="block" className="h-32" />
+      </SiteSection>
+    </main>
+  }>
     <BookingServicesContent />
   </Suspense>
 );
