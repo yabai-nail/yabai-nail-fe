@@ -32,8 +32,10 @@ import { TextPieces } from "./TextPieces";
 const layout = (count: number, hasPhoto: boolean) => {
   if (count >= 2) {
     return {
+      // ja at 640–1023: the 1.8 body rhythm makes the stacked panels 16 px taller than
+      // the screen allows, so their vertical padding closes by 4 px each.
       panel: hasPhoto
-        ? "col-span-12 sm:col-span-7 lg:col-span-4 sm:[&>.site-panel]:p-6 xl:[&>.site-panel]:p-12"
+        ? "col-span-12 sm:col-span-7 lg:col-span-4 sm:[&>.site-panel]:p-6 sm:max-lg:[&:lang(ja)>.site-panel]:py-5 xl:[&>.site-panel]:p-12"
         : "col-span-12 sm:col-span-6",
       photo:
         "col-span-12 sm:col-span-5 sm:col-start-8 sm:row-span-2 sm:row-start-1 lg:col-span-4 lg:col-start-auto lg:row-span-1 lg:row-start-auto",

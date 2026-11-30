@@ -50,7 +50,12 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
               <TextPieces pieces={hero.notice} />
             </p>
           ) : null}
-          <h1 id="hero-title" className="t-h1 text-balance xl:text-[64px] xl:leading-[68px]">
+          {/* ja at 1024–1279: three Mincho lines at the 1.45 ja rhythm overrun one 1024×768
+              screen, so they close to 58 px there (from 1280 every locale uses 68 px). */}
+          <h1
+            id="hero-title"
+            className="t-h1 text-balance xl:text-[64px] xl:leading-[68px] lg:max-xl:[&:lang(ja)]:leading-[58px]"
+          >
             {t("title")}
           </h1>
           {hero.subline ? (

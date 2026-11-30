@@ -227,7 +227,7 @@ describe("_HomePage in ja", () => {
     expect(sectionIds(html)).toEqual(["hero", "designs", "prices", "why", "visit", "booking-guide"]);
     const plain = flat(html);
     for (const line of [
-      "お好みのデザインで仕上げる、福岡のネイル",
+      "選んだデザインで、福岡のネイル",
       "おすすめデザイン",
       "30点のデザインを、参考価格¥8,080〜¥10,980でご紹介しています。",
       "メニュー・料金",
