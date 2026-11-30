@@ -69,6 +69,15 @@
     "home": "Về trang chủ"
   },
   "errors": {
-    "generic": "Không thể tạo lịch hẹn. Vui lòng thử lại."
+    "generic": "Không thể tạo lịch hẹn. Vui lòng thử lại.",
+    "signIn": "Vui lòng đăng nhập rồi thử lại.",
+    "network": "Không kết nối được. Vui lòng kiểm tra mạng và thử lại.",
+    "invalid": "Thông tin đặt lịch chưa hợp lệ. Vui lòng kiểm tra lại.",
+    "outsideWindow": "Thời gian này nằm ngoài khoảng có thể đặt lịch. Vui lòng chọn giờ khác.",
+    "slotTaken": "Khung giờ vừa được người khác chọn. Vui lòng chọn giờ khác.",
+    "overlap": "Bạn đã có lịch hẹn trùng khung giờ này.",
+    "openLimit": "Bạn đang có tối đa ba lịch hẹn mở.",
+    "staffUnavailable": "Kỹ thuật viên không nhận được lịch này. Vui lòng chọn kỹ thuật viên hoặc giờ khác.",
+    "serviceUnavailable": "Dịch vụ hoặc tùy chọn đã chọn hiện không khả dụng."
   }
 }

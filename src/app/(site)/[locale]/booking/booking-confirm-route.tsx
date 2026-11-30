@@ -19,6 +19,7 @@ import { formatDateTime, formatPrice, formatTime } from "@/components/site/forma
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { bookingCalendarDate } from "./booking-date";
+import { bookingErrorText } from "./booking-error-text";
 import { PublicServiceAddonPicker } from "./PublicServiceAddonPicker";
 import {
   buildPublicAppointmentInput,
@@ -168,11 +169,7 @@ const BookingConfirmRoute = () => {
       );
       setConfirmation({ id: appointment.id, startsAt: appointment.startsAt });
     } catch (error) {
-      setSubmitError(
-        error instanceof Error && error.message
-          ? error.message
-          : t("errors.generic"),
-      );
+      setSubmitError(bookingErrorText(error, t));
     } finally {
       setSubmitting(false);
     }
