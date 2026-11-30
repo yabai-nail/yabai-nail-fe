@@ -326,7 +326,7 @@ export const sortedSets = (services: ReadonlyArray<SiteService>): SiteService[] 
 export const parseAccess = (branches: ReadonlyArray<SiteBranch>): Access | null => {
   if (branches.length === 0) return null;
   const parsed = branches.map((branch) =>
-    branch.accessNote ? /^(.+?)から徒歩\s*([0-9０-９]+)\s*分/.exec(branch.accessNote.trim()) : null,
+    branch.accessNote ? /^(.+?)から徒歩\s*([0-9０-９]+)\s*分/.exec(branch.accessNote.trim()) : null, // i18n-check: allow parses the API's Japanese access note, prints nothing
   );
   if (parsed.some((match) => match === null)) return null;
   const minutes = parsed.map((match) =>
