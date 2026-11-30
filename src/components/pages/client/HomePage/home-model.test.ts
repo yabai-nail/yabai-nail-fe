@@ -22,6 +22,7 @@ import {
   salon,
   service,
   sets,
+  tenjinSalon,
   today,
 } from "./home-fixtures.test-utils";
 import {
@@ -161,6 +162,20 @@ describe("buildHomeModel: facts band (critique item 5)", () => {
       key: "payments",
       value: "PayPay",
       label: [{ text: "và Tiền mặt · Visa · Mastercard" }],
+    });
+  });
+
+  it("states only the payments every branch accepts (review R2-2)", () => {
+    const model = buildHomeModel(
+      today({ salons: { [HAKATA.id]: salon, [TENJIN.id]: { ...tenjinSalon, payments: ["Tiền mặt", "Visa"] } } }),
+    );
+
+    expect(model.facts.status).toBe("ready");
+    if (model.facts.status !== "ready") return;
+    expect(cellOf(model.facts.cells, "payments")).toEqual({
+      key: "payments",
+      value: "Tiền mặt",
+      label: [{ text: "và Visa" }],
     });
   });
 

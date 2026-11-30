@@ -411,9 +411,11 @@ const buildFacts = (input: HomeInputs): FactsModel => {
       label: [{ text: COPY.facts.warranty.label }],
     });
   }
-  const payments = [
-    ...new Set(branches.flatMap((branch) => input.salons[branch.id]?.payments ?? [])),
-  ];
+  // The band speaks for the whole salon: state only what every branch with known payments accepts.
+  const known = branches
+    .map((branch) => input.salons[branch.id]?.payments ?? [])
+    .filter((list) => list.length > 0);
+  const payments = known.length > 0 ? [...new Set(known[0])].filter((payment) => known.every((list) => list.includes(payment))) : [];
   if (payments.length > 0) {
     // Lead with PayPay when accepted: the distinctive one for Fukuoka visitors.
     const lead = payments.includes("PayPay") ? "PayPay" : payments[0];
