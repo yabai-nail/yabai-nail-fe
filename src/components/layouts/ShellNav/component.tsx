@@ -3,11 +3,13 @@ import {
   Bars3Icon,
   MoonIcon,
   SunIcon,
-  UserIcon,
-  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import type { RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { ButtonLink } from "@/components/site";
+import type { SiteBranch } from "@/components/site/data";
+import { MobileMenu } from "./MobileMenu";
 
 /** One destination shown in the primary navigation. */
 export type ShellNavRoute = {
@@ -46,6 +48,8 @@ export type ShellNavData = {
   readonly isMenuOpen: boolean;
   readonly menuLabel: string;
   readonly account: ShellNavAccount;
+  /** Branches for the phone menu's foot. Empty while loading and on error: the foot is then left out. */
+  readonly branches: ReadonlyArray<SiteBranch>;
 };
 
 /** Events reported by interactive navigation controls. */
@@ -60,190 +64,115 @@ export type ShellNavActions = {
 export type ShellNavProps = {
   readonly props: ShellNavData;
   readonly on: ShellNavActions;
+  /** The menu button, so the phone menu can hand focus back to it on close. */
+  readonly menuButtonRef?: RefObject<HTMLButtonElement | null>;
 };
 
-const navLinkClassName = (isCurrent: boolean) =>
-  [
-    "flex min-h-11 items-center rounded-lg px-4 text-sm font-medium",
-    "transition-colors focus-visible:outline-none focus-visible:ring-2",
-    "focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-    isCurrent
-      ? "bg-accent-soft text-accent-soft-foreground"
-      : "text-muted hover:bg-default hover:text-foreground",
-  ].join(" ");
+/** The theme icon: the sun offers light while dark, the moon offers dark. */
+export const ThemeIcon = ({ isDark }: { readonly isDark: boolean }) =>
+  isDark ? <SunIcon aria-hidden="true" className="size-5" /> : <MoonIcon aria-hidden="true" className="size-5" />;
 
-const outlineButtonClassName =
-  "min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait disabled:opacity-60";
-
-/** Draw the responsive site navigation without owning route or theme state. */
-export const _ShellNav = ({ props, on }: ShellNavProps) => (
-  <header className="sticky top-0 z-50 border-b border-separator bg-background/90 backdrop-blur-md">
-    <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-      <Link
-        href="/"
-        className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        aria-label={`${props.brand} — Trang chủ`}
-      >
-        <BrandMark className="h-11" />
-      </Link>
-
-      <nav
-        aria-label="Điều hướng chính"
-        className="ml-auto hidden items-center gap-1 lg:flex"
-      >
-        {props.routes.map((route) => (
-          <Link
-            key={route.id}
-            href={route.href}
-            aria-current={route.isCurrent ? "page" : undefined}
-            className={navLinkClassName(route.isCurrent)}
-          >
-            {route.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="ml-auto flex items-center gap-2 lg:ml-3">
-        <button
-          type="button"
-          onClick={on.toggleTheme}
-          aria-label={props.themeLabel}
-          title={props.themeLabel}
-          className="grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-default hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {props.isThemeReady && props.isDark ? (
-            <SunIcon aria-hidden="true" className="size-5" />
-          ) : (
-            <MoonIcon aria-hidden="true" className="size-5" />
-          )}
-        </button>
-
-        {props.account.status === "anonymous" ? (
-          <button
-            type="button"
-            onClick={on.openLogin}
-            className={`hidden ${outlineButtonClassName} sm:flex`}
-          >
-            <UserIcon aria-hidden="true" className="size-4" />
-            Đăng nhập
-          </button>
-        ) : null}
-
-        {props.account.status === "authenticated" ? (
-          <div className="hidden items-center gap-2 sm:flex">
-            <span
-              title={props.account.phone}
-              className="flex min-h-11 max-w-40 items-center gap-2 rounded-lg bg-default px-3 text-sm font-semibold text-default-foreground"
-            >
-              <UserIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="truncate">{props.account.label}</span>
-            </span>
-            <button
-              type="button"
-              onClick={on.signOut}
-              disabled={props.account.isSigningOut}
-              aria-label="Đăng xuất"
-              title="Đăng xuất"
-              className="grid size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-default hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait disabled:opacity-60"
-            >
-              <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />
-            </button>
-          </div>
-        ) : null}
-
-        <Link
-          href={props.bookingHref}
-          aria-current={props.isBookingCurrent ? "page" : undefined}
-          className="hidden min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:flex"
-        >
-          {props.bookingLabel}
-        </Link>
-
-        <button
-          type="button"
-          onClick={on.toggleMenu}
-          aria-label={props.menuLabel}
-          aria-expanded={props.isMenuOpen}
-          aria-controls="shell-nav-mobile-menu"
-          className="grid size-11 place-items-center rounded-lg text-foreground transition-colors hover:bg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
-        >
-          {props.isMenuOpen ? (
-            <XMarkIcon aria-hidden="true" className="size-6" />
-          ) : (
-            <Bars3Icon aria-hidden="true" className="size-6" />
-          )}
-        </button>
-      </div>
-    </div>
-
-    {props.isMenuOpen ? (
-      <nav
-        id="shell-nav-mobile-menu"
-        aria-label="Điều hướng trên thiết bị di động"
-        className="border-t border-separator bg-background px-4 py-3 lg:hidden"
-      >
-        <div className="mx-auto flex max-w-7xl flex-col gap-1">
+/**
+ * Draw the customer header (design.md section 7.1, `nav-split`): the words on
+ * the left, the logo in the middle, the actions on the right from 1024 px;
+ * logo, "Đặt lịch" and the menu button from 640 px; logo and the menu button
+ * below. Opaque, sticky, one hairline under it. The skip link comes first.
+ */
+export const _ShellNav = ({ props, on, menuButtonRef }: ShellNavProps) => (
+  <>
+    <a href="#main" className="site-skip">
+      Bỏ qua đến nội dung
+    </a>
+    <header className="site-header">
+      <div className="site-wrap site-header-row">
+        <nav aria-label="Điều hướng chính" className="site-header-nav">
           {props.routes.map((route) => (
             <Link
               key={route.id}
               href={route.href}
               aria-current={route.isCurrent ? "page" : undefined}
-              className={navLinkClassName(route.isCurrent)}
-              onNavigate={on.closeMenu}
+              className="site-navword"
             >
-              {route.label}
+              <span className="site-navword-text">{route.label}</span>
             </Link>
           ))}
+        </nav>
+
+        <Link href="/" className="site-header-logo" aria-label={`${props.brand} — Trang chủ`}>
+          <BrandMark className="h-9 sm:h-10" />
+        </Link>
+
+        <div className="site-header-actions">
+          <button
+            type="button"
+            onClick={on.toggleTheme}
+            aria-label={props.themeLabel}
+            title={props.themeLabel}
+            className="site-iconbtn site-desk"
+          >
+            <ThemeIcon isDark={props.isThemeReady && props.isDark} />
+          </button>
+
           {props.account.status === "anonymous" ? (
-            <button
-              type="button"
-              onClick={() => {
-                on.closeMenu();
-                on.openLogin();
-              }}
-              className={`mt-2 flex justify-center ${outlineButtonClassName} sm:hidden`}
-            >
-              <UserIcon aria-hidden="true" className="size-4" />
-              Đăng nhập
+            <button type="button" onClick={on.openLogin} className="site-navword site-desk">
+              <span className="site-navword-text">Đăng nhập</span>
             </button>
           ) : null}
 
           {props.account.status === "authenticated" ? (
-            <div className="mt-2 flex flex-col gap-1 sm:hidden">
-              <span className="flex min-h-11 items-center gap-2 rounded-lg bg-default px-3 text-sm font-semibold text-default-foreground">
-                <UserIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="truncate">{props.account.label}</span>
-                <span className="ml-auto truncate text-xs font-normal text-muted">
-                  {props.account.phone}
-                </span>
+            <span className="site-account site-desk">
+              <span title={props.account.phone} className="site-account-name truncate">
+                {props.account.label}
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  on.closeMenu();
-                  on.signOut();
-                }}
+                onClick={on.signOut}
                 disabled={props.account.isSigningOut}
-                className={`flex justify-center ${outlineButtonClassName}`}
+                aria-label="Đăng xuất"
+                title="Đăng xuất"
+                className="site-iconbtn"
               >
-                <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-4" />
-                Đăng xuất
+                <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />
               </button>
-            </div>
+            </span>
           ) : null}
 
-          <Link
+          <ButtonLink
             href={props.bookingHref}
-            aria-current={props.isBookingCurrent ? "page" : undefined}
-            onNavigate={on.closeMenu}
-            className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:hidden"
+            ariaCurrent={props.isBookingCurrent ? "page" : undefined}
+            className="site-header-book"
           >
             {props.bookingLabel}
-          </Link>
+          </ButtonLink>
+
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={on.toggleMenu}
+            aria-label={props.menuLabel}
+            aria-expanded={props.isMenuOpen}
+            aria-controls="site-menu"
+            aria-haspopup="dialog"
+            className="site-iconbtn site-iconbtn--outline site-header-menu"
+          >
+            <Bars3Icon aria-hidden="true" className="size-6" />
+          </button>
         </div>
-      </nav>
-    ) : null}
-  </header>
+      </div>
+    </header>
+
+    <MobileMenu
+      open={props.isMenuOpen}
+      brand={props.brand}
+      routes={props.routes}
+      account={props.account}
+      isDark={props.isThemeReady && props.isDark}
+      themeLabel={props.themeLabel}
+      branches={props.branches}
+      returnFocusRef={menuButtonRef}
+      on={on}
+    />
+  </>
 );
 
 /** Source-level tier marker for the pure shell layout. */

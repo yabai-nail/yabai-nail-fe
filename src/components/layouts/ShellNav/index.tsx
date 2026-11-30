@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { CustomerLoginDialog } from "@/components/overlays/auth/CustomerLoginDialog";
+import { useSiteBranches } from "@/components/site/data";
 import { useCustomerAuth } from "@/service";
 import {
   _ShellNav,
@@ -11,10 +12,12 @@ import {
   type ShellNavRoute,
 } from "./component";
 
+export { ActionBar } from "./ActionBar";
+
+// The logo goes home; "Trang chủ" is no longer a nav word (design.md section 7.1).
 const ROUTES = [
-  { id: "home", href: "/", label: "Trang chủ" },
   { id: "services", href: "/services", label: "Dịch vụ" },
-  { id: "designs", href: "/designs", label: "Bộ sưu tập" },
+  { id: "designs", href: "/designs", label: "Mẫu nail" },
   { id: "branches", href: "/branches", label: "Chi nhánh" },
 ] as const;
 
@@ -35,6 +38,8 @@ export const ShellNav = () => {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const { customer, status, logout } = useCustomerAuth();
+  const { branches } = useSiteBranches();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -103,8 +108,10 @@ export const ShellNav = () => {
           isMenuOpen,
           menuLabel: isMenuOpen ? "Đóng menu" : "Mở menu",
           account,
+          branches,
         }}
         on={{ toggleTheme, toggleMenu, closeMenu, openLogin, signOut }}
+        menuButtonRef={menuButtonRef}
       />
       <CustomerLoginDialog isOpen={isLoginOpen} onOpenChange={setIsLoginOpen} />
     </>
