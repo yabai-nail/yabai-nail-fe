@@ -5,7 +5,10 @@ import {
   BranchSwitcher, DataText, EmptyState, ErrorState, PageHead,
   SectionHead, SiteSection, SiteWrap, Skeleton,
 } from "@/components/site";
-import { formatDate, useHomeFeed, usePromotions, useServiceMenu, useSiteBranches } from "@/components/site/data";
+import { useTranslations } from "next-intl";
+import { useHomeFeed, usePromotions, useServiceMenu, useSiteBranches } from "@/components/site/data";
+import { formatShortDate } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 import { ServiceMenuRow } from "./ServiceMenuRow";
 
 export const meta = { world: "connected", domain: "services" } as const;
@@ -50,6 +53,8 @@ export function ServicesLoading() {
 
 export function ServicesView() {
   const searchParams = useSearchParams();
+  const common = useTranslations("site.common");
+  const locale = useSiteLocale();
   const branches = useSiteBranches();
   const requestedId = searchParams.get("branchId");
   const branch = branches.branches.find((item) => item.id === requestedId) ?? branches.branches[0];
@@ -58,7 +63,7 @@ export function ServicesView() {
   const promotions = usePromotions();
   const notice = !feed.isLoading && !feed.error ? feed.notices[0] : undefined;
   const promotion = !promotions.isLoading && !promotions.error ? promotions.promotions[0] : undefined;
-  const promotionDate = promotion?.validTo ? formatDate(promotion.validTo).slice(0, 5) : "";
+  const promotionDate = promotion?.validTo ? formatShortDate(promotion.validTo, locale) : "";
 
   return (
     <main id="main">
@@ -90,7 +95,7 @@ export function ServicesView() {
             {menu.groups.map((group, groupIndex) => (
               <section key={group.id} aria-labelledby={`service-group-${group.id}`}>
                 <h2 id={`service-group-${group.id}`} className="t-h2 mb-8 font-sans font-medium not-italic tracking-normal">
-                  <DataText text={group.name} />
+                  <DataText text={group.name ?? common("otherGroup")} />
                 </h2>
                 <ul>
                   {group.services.map((service, index) => (

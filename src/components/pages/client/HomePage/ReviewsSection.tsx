@@ -1,5 +1,7 @@
 import { DataText, Photo, SectionHead, SiteSection } from "@/components/site";
-import { formatDate, type SiteReview } from "@/components/site/data";
+import type { SiteReview } from "@/components/site/data";
+import { formatDate } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { homeCopy } from "./home-copy";
 import type { ReviewsModel } from "./home-model";
@@ -21,14 +23,16 @@ const Avatar = ({ review }: { review: SiteReview }) =>
     </span>
   );
 
-const ReviewCard = ({ review }: { review: SiteReview }) => (
+const ReviewCard = ({ review }: { review: SiteReview }) => {
+  const locale = useSiteLocale();
+  return (
   <article className="site-rule-top col-span-12 pt-6 sm:col-span-6 lg:col-span-4">
     <div className="flex items-center gap-4">
       <Avatar review={review} />
       <div>
         <DataText text={review.name} as="h3" className="t-name" />
         <p className="t-small text-muted">
-          {COPY.rating(review.rating, formatDate(review.createdAt))}
+          {COPY.rating(review.rating, formatDate(review.createdAt, locale))}
         </p>
       </div>
     </div>
@@ -40,7 +44,8 @@ const ReviewCard = ({ review }: { review: SiteReview }) => (
       </p>
     ) : null}
   </article>
-);
+  );
+};
 
 /** Real reviews only; nothing at all while there are none (today). */
 export const ReviewsSection = ({ reviews }: { reviews: ReviewsModel }) => {

@@ -4,11 +4,16 @@ import {
   ButtonLink, DataText, EmptyState, ErrorState, PageHead, Photo, PriceTag,
   SectionHead, SiteSection, Skeleton, TextLink,
 } from "@/components/site";
-import { formatDuration, pickDistinct, textLang, useDesign, useDesignGallery, useSiteBranches } from "@/components/site/data";
+import { useTranslations } from "next-intl";
+import { designLabel, pickDistinct, textLang, useDesign, useDesignGallery, useSiteBranches } from "@/components/site/data";
+import { formatDuration } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 export const meta = { world: "connected", domain: "design-detail" } as const;
 
 export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
+  const common = useTranslations("site.common");
+  const locale = useSiteLocale();
   const detail = useDesign(designId);
   const branches = useSiteBranches();
   const gallery = useDesignGallery();
@@ -55,9 +60,9 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
         <div className="site-grid gap-y-6">
           <div className={`col-span-12 flex min-w-0 flex-col items-start gap-6 ${images.length ? "lg:col-span-6 lg:col-start-7" : ""}`}>
             <TextLink href="/designs" className="inline-flex min-h-12 items-center">Tất cả mẫu nail</TextLink>
-            <h1 id="design-title" className={textLang(design.displayName) === "ja"
+            <h1 id="design-title" className={textLang(designLabel(design, common)) === "ja"
               ? "t-h1 font-sans font-medium not-italic tracking-normal" : "t-h1"}>
-              <DataText text={design.displayName} />
+              <DataText text={designLabel(design, common)} />
             </h1>
             {design.price !== null ? <PriceTag price={design.price} sale={design.sale} prefix="indicative" size="lg" /> : null}
             <p className="t-body measure">Lưu ảnh mẫu này và đưa kỹ thuật viên xem khi đến tiệm.</p>
@@ -65,7 +70,7 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
               <div className="site-panel flex w-full flex-col items-start gap-4">
                 <h2 className="t-label">Dịch vụ phù hợp</h2>
                 <DataText as="p" text={service.name} className="t-name" />
-                <p className="t-small text-muted">{formatDuration(service.durationMinutes)}</p>
+                <p className="t-small text-muted">{formatDuration(service.durationMinutes, locale)}</p>
                 <PriceTag price={service.price} sale={service.sale} />
                 {availableBranches.length > 0 ? availableBranches.map((branch) => (
                   <TextLink key={branch.id}
@@ -80,7 +85,7 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
           {images.length > 0 ? (
             <div className="col-span-12 space-y-3 sm:space-y-6 lg:col-span-6 lg:col-start-1 lg:row-start-1">
               {images.map((src, index) => (
-                <Photo key={src} src={src} alt={`Mẫu nail ${design.displayName}`} ratio="3/4"
+                <Photo key={src} src={src} alt={`Mẫu nail ${designLabel(design, common)}`} ratio="3/4"
                   sizes="(min-width:1024px) 588px, 100vw" eager={index === 0} />
               ))}
             </div>
@@ -93,9 +98,9 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
           <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {gallery.isLoading ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} shape="photo" ratio="3/4" />)
               : others.map((item) => (
-                <Photo key={item.id} src={item.imageUrl!} alt={`Mẫu nail ${item.displayName}`} ratio="3/4"
+                <Photo key={item.id} src={item.imageUrl!} alt={`Mẫu nail ${designLabel(item, common)}`} ratio="3/4"
                   sizes="(min-width:1024px) 282px, 50vw"
-                  href={`/designs/${encodeURIComponent(item.id)}`} linkLabel={`Xem ${item.displayName}`} />
+                  href={`/designs/${encodeURIComponent(item.id)}`} linkLabel={`Xem ${designLabel(item, common)}`} />
               ))}
           </div>
         </SiteSection>

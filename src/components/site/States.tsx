@@ -1,4 +1,5 @@
 import { SiteButton } from "./Button";
+import { RetryText } from "./SiteText";
 import { TextLink } from "./TextLink";
 import type { Href, PhotoRatio } from "./types";
 
@@ -61,13 +62,13 @@ export function EmptyState({
   );
 }
 
-/** One "Không tải được …" line in ink, plus a secondary "Thử lại" that calls `onRetry`. role="status", not alert. */
+/** One load-error line in ink, plus a secondary common.states.retry button that calls `onRetry`. role="status", not alert. */
 export function ErrorState({ title, onRetry }: { title: string; onRetry: () => void }) {
   return (
     <div role="status" className="site-state">
       <p className="t-name">{title}</p>
       <SiteButton variant="secondary" onClick={onRetry}>
-        Thử lại
+        <RetryText />
       </SiteButton>
     </div>
   );
