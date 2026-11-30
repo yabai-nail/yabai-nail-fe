@@ -172,11 +172,12 @@ describe("site-i18n plan section 8: the Japanese page", () => {
     expect(shell).toMatch(/overflow-wrap: anywhere/);
   });
 
-  it("breaks ja headings and leads by phrase, balanced, and sets paragraphs pretty", () => {
+  it("breaks ja headings and leads by phrase, balanced, and sets paragraphs and service names pretty", () => {
     const headings = rule(".site-shell:lang(ja) :where(.t-h1, .t-h2, .t-lead)");
     expect(headings).toMatch(/word-break: auto-phrase/);
     expect(headings).toMatch(/text-wrap: balance/);
-    expect(rule(".site-shell:lang(ja) :where(.t-body, .t-small)")).toMatch(/text-wrap: pretty/);
+    // .t-name: long API service names must not leave one character on their last line at 375.
+    expect(rule(".site-shell:lang(ja) :where(.t-body, .t-small, .t-name)")).toMatch(/text-wrap: pretty/);
   });
 
   it("sets the ja rhythm: body 1.8, h1 and h2 1.45", () => {
