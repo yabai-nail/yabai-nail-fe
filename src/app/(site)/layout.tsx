@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { preconnect } from "react-dom";
 import { ShellFooter } from "@/components/layouts/ShellFooter";
-import { ShellNav } from "@/components/layouts/ShellNav";
+import { ActionBar, ShellNav } from "@/components/layouts/ShellNav";
 import { CustomerAuthProvider } from "@/service";
 import "./site.css";
 
@@ -26,6 +26,7 @@ export default function SiteLayout({ children }: Readonly<{ children: ReactNode 
         <ShellNav />
         {children}
         <ShellFooter />
+        <ActionBar />
       </div>
     </CustomerAuthProvider>
   );
