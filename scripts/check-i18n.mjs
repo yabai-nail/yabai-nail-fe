@@ -377,12 +377,12 @@ for (const file of SITE_SCOPE.flatMap((directory) => walk(directory))) {
 // -- S6. leaks in the site scope ------------------------------------------------------
 /**
  * Hard-coded customer copy: a quoted literal or JSX text holding Vietnamese
- * diacritics or kana/kanji. Notes while the pages are converted (phase B);
- * the lead flips SITE_ENFORCE_LEAKS in the integration commit. Tests, fixtures,
+ * diacritics or kana/kanji. These were notes while the pages were converted
+ * (phase B); since the integration of every area they fail. Tests, fixtures,
  * test utilities and the two frozen Vietnamese legal documents are out of
  * scope, as is any line carrying `i18n-check: allow <reason>`.
  */
-const SITE_ENFORCE_LEAKS = false;
+const SITE_ENFORCE_LEAKS = true;
 const JAPANESE_TEXT = /[぀-ヿ㐀-䶿一-鿿]/;
 const SITE_COPY = new RegExp(`${VIETNAMESE.source}|${JAPANESE_TEXT.source}`);
 const isSiteSource = (path) =>
