@@ -17,7 +17,8 @@ export function localizedPath(locale: SiteLocale, path: string): string {
  *
  * `canonicalLocale` is for a page whose body is another locale's text (the
  * legal pages under owner option A: /ja/privacy shows the Vietnamese policy).
- * Its canonical then points at that locale's page and it has no hreflang pair.
+ * Its canonical then points at that locale's page, and neither locale's page
+ * declares an hreflang pair (pass canonicalLocale on both).
  *
  * URLs are relative; the site root layout sets metadataBase.
  */
@@ -34,10 +35,10 @@ export function siteMetadata({
   description?: string;
   canonicalLocale?: SiteLocale;
 }): Metadata {
-  const bodyIsOtherLocale = canonicalLocale !== undefined && canonicalLocale !== locale;
   const url = localizedPath(locale, path);
-  const canonical = localizedPath(bodyIsOtherLocale ? canonicalLocale : locale, path);
-  const languages = bodyIsOtherLocale
+  const canonical = localizedPath(canonicalLocale ?? locale, path);
+  // A page whose body is one locale's text in both locales has no language pair, on either side.
+  const languages = canonicalLocale
     ? undefined
     : {
         ...Object.fromEntries(SITE_LOCALES.map((each) => [each, localizedPath(each, path)])),
