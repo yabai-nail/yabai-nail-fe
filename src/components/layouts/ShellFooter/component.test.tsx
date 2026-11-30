@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { _ShellFooter, type ShellFooterData } from "./component";
@@ -41,7 +41,7 @@ const base: ShellFooterData = {
   copyright: "© 2026 YABAI Nail Studio",
 };
 
-const render = (props: Partial<ShellFooterData> = {}) => renderToStaticMarkup(<_ShellFooter props={{ ...base, ...props }} />);
+const render = (props: Partial<ShellFooterData> = {}) => renderSite(<_ShellFooter props={{ ...base, ...props }} />);
 
 describe("customer footer", () => {
   // Critique item 14: one brand (no second wordmark), a centred close band, one button on phones.
@@ -53,7 +53,7 @@ describe("customer footer", () => {
     );
     expect(markup).toContain('<p class="t-lead site-close-line">Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.</p>');
     expect(markup).toContain(
-      'class="site-btn site-btn--primary site-btn--lg site-close-book max-sm:hidden" href="/booking/services">Đặt lịch</a>',
+      'class="site-btn site-btn--primary site-btn--lg site-close-book max-sm:hidden" href="/vi/booking/services">Đặt lịch</a>',
     );
     expect(markup).not.toContain("t-moment");
     expect(markup).not.toContain("close-word");
@@ -70,7 +70,7 @@ describe("customer footer", () => {
     const markup = render();
     expect(markup).toContain('<p lang="ja" class="t-body site-facts-name font-medium">博多店</p>');
     expect(markup).toContain('href="tel:05068725942"');
-    for (const href of ["/services", "/designs", "/branches", "/privacy", "/account-deletion"]) {
+    for (const href of ["/vi/services", "/vi/designs", "/vi/branches", "/vi/privacy", "/vi/account-deletion"]) {
       expect(markup).toContain(`href="${href}"`);
     }
     expect(markup).toContain("Tiệm nail tại Fukuoka. Đặt lịch trực tuyến.");

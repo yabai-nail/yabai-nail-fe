@@ -1,8 +1,8 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import AccountDeletionRoute from "./account-deletion/page";
-import PrivacyRoute from "./privacy/page";
+import { renderSite } from "@/components/site/test-utils";
+import { AccountDeletionDocumentVi } from "./[locale]/account-deletion/account-deletion-document-vi";
+import { PrivacyDocumentVi } from "./[locale]/privacy/privacy-document-vi";
 
 // Captured from the unchanged legal pages at 7ab162a, before the visual redesign.
 // Keep these literals fixed: only markup and styling may change on legal pages.
@@ -17,14 +17,14 @@ const links = (markup: string) =>
 
 describe("legal text freeze", () => {
   it("preserves every privacy word, date and link", () => {
-    const markup = renderToStaticMarkup(<PrivacyRoute />);
+    const markup = renderSite(<PrivacyDocumentVi />, { locale: "vi" });
     expect(legalText(markup)).toBe(PRIVACY_TEXT);
-    expect(links(markup)).toEqual(["/account-deletion","mailto:yabainail@gmail.com"]);
+    expect(links(markup)).toEqual(["/vi/account-deletion","mailto:yabainail@gmail.com"]);
   });
 
   it("preserves every account-deletion word, deadline and link", () => {
-    const markup = renderToStaticMarkup(<AccountDeletionRoute />);
+    const markup = renderSite(<AccountDeletionDocumentVi />, { locale: "vi" });
     expect(legalText(markup)).toBe(ACCOUNT_DELETION_TEXT);
-    expect(links(markup)).toEqual(["mailto:yabainail@gmail.com?subject=Y%C3%AAu%20c%E1%BA%A7u%20x%C3%B3a%20t%C3%A0i%20kho%E1%BA%A3n","/privacy"]);
+    expect(links(markup)).toEqual(["mailto:yabainail@gmail.com?subject=Y%C3%AAu%20c%E1%BA%A7u%20x%C3%B3a%20t%C3%A0i%20kho%E1%BA%A3n","/vi/privacy"]);
   });
 });

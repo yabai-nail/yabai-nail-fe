@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import type { Href, PhotoRatio } from "./types";
 
 const DEFAULT_API = "http://localhost:4000/api/v1";

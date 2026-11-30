@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import type { ReactNode } from "react";
 import { textLang } from "./data/model";
 import { ServiceName } from "./ServiceName";

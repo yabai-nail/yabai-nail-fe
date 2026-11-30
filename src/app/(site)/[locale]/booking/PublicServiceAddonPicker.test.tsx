@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BranchServiceAddonGroup } from "@/service";
@@ -39,7 +39,7 @@ const groups: ReadonlyArray<BranchServiceAddonGroup> = [
 
 describe("PublicServiceAddonPicker", () => {
   it("shows effective price/duration and disables unavailable options", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderSite(
       <PublicServiceAddonPicker groups={groups} selectedOptionIds={[]} onToggle={vi.fn()} />,
     );
 

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { _HomePage } from "./component";
@@ -8,7 +8,7 @@ import { buildHomeModel, type HomeInputs } from "./home-model";
 const noop = () => {};
 
 const render = (overrides: Partial<HomeInputs> = {}) =>
-  renderToStaticMarkup(
+  renderSite(
     <_HomePage model={buildHomeModel(today(overrides))} onRetryBranches={noop} onRetryPrices={noop} />,
   );
 
@@ -40,7 +40,7 @@ const expectClean = (html: string) => {
 };
 
 const EMPTY_FEED = { banners: [], notices: [] };
-const BOOKING = `/booking/services?branchId=${HAKATA.id}`;
+const BOOKING = `/vi/booking/services?branchId=${HAKATA.id}`;
 
 describe("_HomePage with today's data", () => {
   const html = render();
@@ -132,7 +132,7 @@ describe("_HomePage states", () => {
     const html = render({ branches: loading([]), feed: loading(EMPTY_FEED), designs: loading([]), menu: loading([]) });
 
     expect(text(html)).toContain("Nail theo mẫu bạn chọn");
-    expect(html).toContain('href="/booking/services"');
+    expect(html).toContain('href="/vi/booking/services"');
     expect(html).toContain("Đang tải…");
     expect(html).not.toContain("<img");
     expectClean(html);

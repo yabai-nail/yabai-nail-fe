@@ -1,27 +1,14 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
-import { AppProviders } from "./providers";
-import "./globals.css";
+import { inter, playfairDisplay } from "../fonts";
+import { AppProviders } from "../providers";
+import "../globals.css";
 
 const DEFAULT_LOCALE = "vi";
 const DEFAULT_MESSAGES: Record<string, unknown> = {};
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "vietnamese"],
-  display: "swap",
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
-  subsets: ["latin", "vietnamese"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "YABAI Nail Studio",
-  description: "Chăm sóc, thiết kế móng và đặt lịch tại YABAI.",
+  description: "Chăm sóc, thiết kế móng và đặt lịch tại YABAI.", // i18n-check: allow the old root layout's metadata, moved here unchanged (site-i18n plan A)
   applicationName: "YABAI Nail Studio",
 };
 

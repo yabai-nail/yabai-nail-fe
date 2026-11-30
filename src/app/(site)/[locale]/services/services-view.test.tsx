@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   useHomeFeed, usePromotions, useServiceMenu, useSiteBranches,
@@ -7,7 +7,7 @@ import {
 import { ServicesView } from "./services-view";
 
 const query = vi.hoisted(() => ({ branchId: null as string | null }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(query.branchId ? { branchId: query.branchId } : {}) }));
+vi.mock("next/navigation", async (importOriginal) => ({ ...(await importOriginal<object>()), useSearchParams: () => new URLSearchParams(query.branchId ? { branchId: query.branchId } : {}) }));
 vi.mock("@/components/site/data", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/components/site/data")>(),
   useSiteBranches: vi.fn(), useServiceMenu: vi.fn(), useHomeFeed: vi.fn(), usePromotions: vi.fn(),
@@ -32,7 +32,7 @@ describe("services page", () => {
   it.each([["tenjin", "tenjin"], ["missing", "hakata"], [null, "hakata"]])(
     "resolves requested branch %s to %s", (requested, expected) => {
       query.branchId = requested;
-      const markup = renderToStaticMarkup(<ServicesView />);
+      const markup = renderSite(<ServicesView />);
       expect(useServiceMenu).toHaveBeenCalledWith(expected);
       expect(markup).toContain("Chọn một dịch vụ để đặt lịch.");
       expect(markup).toContain("Trước và sau buổi làm nail");
@@ -43,7 +43,7 @@ describe("services page", () => {
 
   it("ends after the empty branch state", () => {
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [] });
-    const markup = renderToStaticMarkup(<ServicesView />);
+    const markup = renderSite(<ServicesView />);
     expect(useServiceMenu).toHaveBeenCalledWith(null);
     expect(markup).toContain("Chưa có chi nhánh nào nhận đặt lịch trực tuyến.");
     expect(markup).not.toContain("Trước và sau buổi làm nail");
@@ -51,26 +51,26 @@ describe("services page", () => {
 
   it("distinguishes branch and menu loading, errors and empty menus", () => {
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [], isLoading: true });
-    expect(renderToStaticMarkup(<ServicesView />)).toContain('aria-busy="true"');
+    expect(renderSite(<ServicesView />)).toContain('aria-busy="true"');
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [], error: new Error("offline") });
-    expect(renderToStaticMarkup(<ServicesView />)).toContain("Không tải được thông tin chi nhánh.");
+    expect(renderSite(<ServicesView />)).toContain("Không tải được thông tin chi nhánh.");
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches });
     vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [], isLoading: true });
-    expect(renderToStaticMarkup(<ServicesView />)).toContain("Đang tải…");
+    expect(renderSite(<ServicesView />)).toContain("Đang tải…");
     vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [], error: new Error("offline") });
-    expect(renderToStaticMarkup(<ServicesView />)).toContain("Không tải được bảng giá.");
+    expect(renderSite(<ServicesView />)).toContain("Không tải được bảng giá.");
     vi.mocked(useServiceMenu).mockReturnValue({ ...ready, groups: [] });
-    expect(renderToStaticMarkup(<ServicesView />)).toContain("Chi nhánh này chưa công bố bảng giá trực tuyến.");
+    expect(renderSite(<ServicesView />)).toContain("Chi nhánh này chưa công bố bảng giá trực tuyến.");
   });
 
   it("prefers an announcement over a promotion and omits an absent promotion date", () => {
     vi.mocked(useHomeFeed).mockReturnValue({ ...ready, banners: [], notices: [{ id: "notice", title: "お知らせ" }] });
     vi.mocked(usePromotions).mockReturnValue({ ...ready, promotions: [{ id: "sale", title: "Giá tháng này", validTo: null }] });
-    let markup = renderToStaticMarkup(<ServicesView />);
+    let markup = renderSite(<ServicesView />);
     expect(markup).toContain("お知らせ");
     expect(markup).not.toContain("Ưu đãi:");
     vi.mocked(useHomeFeed).mockReturnValue({ ...ready, banners: [], notices: [] });
-    markup = renderToStaticMarkup(<ServicesView />);
+    markup = renderSite(<ServicesView />);
     expect(markup).toContain("Ưu đãi:");
     expect(markup).toContain("Giá tháng này");
     expect(markup).not.toContain(", đến");

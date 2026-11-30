@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 
 import { DataText, Photo, PriceTag } from "@/components/site";
 import type { SiteDesign } from "@/components/site/data";

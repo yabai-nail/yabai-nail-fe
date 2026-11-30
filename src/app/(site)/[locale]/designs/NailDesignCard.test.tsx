@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { toSiteDesign, type SiteDesign } from "@/components/site/data";
@@ -11,9 +11,9 @@ const design: SiteDesign = {
 
 describe("public nail-design card", () => {
   it("links the photo, name and indicative price to the design detail", () => {
-    const markup = renderToStaticMarkup(<NailDesignCard design={design} />);
+    const markup = renderSite(<NailDesignCard design={design} />);
     expect(markup).toContain("Hoa anh đào");
-    expect(markup).toContain('href="/designs/design-1"');
+    expect(markup).toContain('href="/vi/designs/design-1"');
     expect(markup).toContain('alt="Mẫu nail Hoa anh đào"');
     expect(markup).toContain("Giá tham khảo");
     expect(markup).toContain("¥10.980");
@@ -25,13 +25,13 @@ describe("public nail-design card", () => {
   it("keeps legacy data and invalid prices in the shared adapter", () => {
     const legacy = toSiteDesign({ id: "legacy", name: "Legacy", imageUrl: "/legacy.webp", indicativePrice: -1 });
     expect(legacy).not.toBeNull();
-    const markup = renderToStaticMarkup(<NailDesignCard design={legacy!} />);
+    const markup = renderSite(<NailDesignCard design={legacy!} />);
     expect(markup).toContain("Legacy");
     expect(markup).toContain("/legacy.webp");
     expect(markup).not.toContain("¥");
   });
 
   it("omits designs without a photograph", () => {
-    expect(renderToStaticMarkup(<NailDesignCard design={{ ...design, imageUrl: null }} />)).toBe("");
+    expect(renderSite(<NailDesignCard design={{ ...design, imageUrl: null }} />)).toBe("");
   });
 });

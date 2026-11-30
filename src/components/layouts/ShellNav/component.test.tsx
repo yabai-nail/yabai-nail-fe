@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import { _ActionBar, isBookingPath } from "./ActionBar";
@@ -31,7 +31,7 @@ const base: ShellNavData = {
   branches: [],
 };
 
-const render = (props: Partial<ShellNavData> = {}) => renderToStaticMarkup(<_ShellNav props={{ ...base, ...props }} on={on} />);
+const render = (props: Partial<ShellNavData> = {}) => renderSite(<_ShellNav props={{ ...base, ...props }} on={on} />);
 
 describe("customer header", () => {
   it("starts with the skip link to #main", () => {
@@ -41,7 +41,7 @@ describe("customer header", () => {
 
   it("shows the three nav words with the current page marked, and no Trang chủ word", () => {
     const markup = render();
-    expect(markup).toContain('<a aria-current="page" class="site-navword" href="/services">');
+    expect(markup).toContain('<a aria-current="page" class="site-navword" href="/vi/services">');
     expect(markup.match(/aria-current="page"/g)).toHaveLength(1);
     expect(markup).toContain("Mẫu nail");
     expect(markup).not.toContain(">Trang chủ<");
@@ -56,7 +56,7 @@ describe("customer header", () => {
 
   it("offers the booking button and a menu button controlling the dialog", () => {
     const markup = render({ isBookingCurrent: true });
-    expect(markup).toContain('aria-current="page" class="site-btn site-btn--primary site-header-book" href="/booking/services">Đặt lịch</a>');
+    expect(markup).toContain('aria-current="page" class="site-btn site-btn--primary site-header-book" href="/vi/booking/services">Đặt lịch</a>');
     expect(markup).toContain('aria-expanded="false" aria-controls="site-menu" aria-haspopup="dialog"');
   });
 
@@ -110,8 +110,8 @@ describe("customer header", () => {
 
 describe("phone action bar", () => {
   it("is one full-width Đặt lịch", () => {
-    expect(renderToStaticMarkup(<_ActionBar />)).toBe(
-      '<nav aria-label="Đặt lịch nhanh" class="site-actionbar"><a class="site-btn site-btn--primary site-btn--block" href="/booking/services">Đặt lịch</a></nav>',
+    expect(renderSite(<_ActionBar />)).toBe(
+      '<nav aria-label="Đặt lịch nhanh" class="site-actionbar"><a class="site-btn site-btn--primary site-btn--block" href="/vi/booking/services">Đặt lịch</a></nav>',
     );
   });
 

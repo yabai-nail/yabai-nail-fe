@@ -1,17 +1,15 @@
-import type { Metadata } from "next";
 import { PageHead, SiteWrap, TextLink } from "@/components/site";
-
-export const metadata: Metadata = {
-  title: "Chính sách quyền riêng tư — Yabai Nail",
-  description:
-    "Cách ứng dụng Yabai Nail thu thập, sử dụng và bảo vệ thông tin của bạn.",
-};
 
 const LAST_UPDATED = "06/10/2026";
 
-const PrivacyRoute = () => {
+/**
+ * The binding Vietnamese privacy policy, frozen (site-i18n plan section 6.3):
+ * everything that sat inside <main> of the old /privacy page, verbatim.
+ * legal-text.test.tsx pins every word, date and link. Do not edit.
+ */
+export const PrivacyDocumentVi = () => {
   return (
-    <main id="main" className="flex-1">
+    <>
       <PageHead
         eyebrow="Yabai Nail"
         title="Chính sách quyền riêng tư"
@@ -153,8 +151,6 @@ const PrivacyRoute = () => {
           </div>
         </div>
       </SiteWrap>
-    </main>
+    </>
   );
 };
-
-export default PrivacyRoute;

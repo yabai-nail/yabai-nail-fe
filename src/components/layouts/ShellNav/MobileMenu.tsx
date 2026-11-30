@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRightStartOnRectangleIcon, MoonIcon, SunIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import { useEffect, useRef, type RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BranchFacts } from "@/components/site";

@@ -4,7 +4,7 @@ import {
   MoonIcon,
   SunIcon,
 } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import type { RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { ButtonLink } from "@/components/site";

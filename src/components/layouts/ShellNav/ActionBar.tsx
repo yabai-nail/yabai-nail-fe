@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/i18n/site/navigation";
 import { ButtonLink } from "@/components/site";
 
 const BOOKING_HREF = "/booking/services";

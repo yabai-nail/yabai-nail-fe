@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BranchFacts, ButtonLink, Skeleton, SiteWrap } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";

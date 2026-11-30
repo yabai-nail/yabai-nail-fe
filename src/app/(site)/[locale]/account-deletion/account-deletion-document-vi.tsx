@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
 import { PageHead, SiteWrap, TextLink } from "@/components/site";
 
-export const metadata: Metadata = {
-  title: "Yêu cầu xóa tài khoản — Yabai Nail",
-  description:
-    "Cách yêu cầu xóa tài khoản Yabai Nail và dữ liệu liên quan của bạn.",
-};
-
-const AccountDeletionRoute = () => {
+/**
+ * The binding Vietnamese account-deletion page, frozen (site-i18n plan
+ * section 6.3): everything that sat inside <main> of the old
+ * /account-deletion page, verbatim. legal-text.test.tsx pins every word,
+ * deadline and link. Do not edit.
+ */
+export const AccountDeletionDocumentVi = () => {
   return (
-    <main id="main" className="flex-1">
+    <>
       <PageHead
         eyebrow="Yabai Nail"
         title="Yêu cầu xóa tài khoản"
@@ -86,8 +85,6 @@ const AccountDeletionRoute = () => {
           </p>
         </div>
       </SiteWrap>
-    </main>
+    </>
   );
 };
-
-export default AccountDeletionRoute;

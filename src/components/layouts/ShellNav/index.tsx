@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/i18n/site/navigation";
 import { useTheme } from "next-themes";
 import { CustomerLoginDialog } from "@/components/overlays/auth/CustomerLoginDialog";
 import { useSiteBranches } from "@/components/site/data";

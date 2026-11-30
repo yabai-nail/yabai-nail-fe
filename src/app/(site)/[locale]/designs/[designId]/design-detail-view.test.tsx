@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDesign, useDesignGallery, useSiteBranches, type SiteBranch, type SiteDesign, type SiteService } from "@/components/site/data";
 import { DesignDetailView } from "./design-detail-view";
@@ -28,10 +28,10 @@ beforeEach(() => {
 
 describe("design detail", () => {
   it("shows unique full-size photos and the general booking link without a related service", () => {
-    const markup = renderToStaticMarkup(<DesignDetailView designId={design.id} />);
+    const markup = renderSite(<DesignDetailView designId={design.id} />);
     expect(useDesign).toHaveBeenCalledWith(design.id);
     expect(markup).toContain("Lưu ảnh mẫu này và đưa kỹ thuật viên xem khi đến tiệm.");
-    expect(markup).toContain('href="/booking/services"');
+    expect(markup).toContain('href="/vi/booking/services"');
     expect(markup.match(/<img\b/g)).toHaveLength(2);
     expect(markup.match(/loading="eager"/g)).toHaveLength(1);
     expect(markup.match(/<h1\b/g)).toHaveLength(1);
@@ -40,22 +40,22 @@ describe("design detail", () => {
 
   it("builds production-shaped booking links for every published branch", () => {
     vi.mocked(useDesign).mockReturnValue({ ...ready, design: { ...design, relatedService: service }, notFound: false });
-    const markup = renderToStaticMarkup(<DesignDetailView designId={design.id} />);
+    const markup = renderSite(<DesignDetailView designId={design.id} />);
     expect(markup).toContain("Dịch vụ phù hợp");
     expect(markup).toContain("90 phút");
-    expect(markup).toContain('href="/booking?branchId=branch-hakata&amp;serviceId=service-1"');
-    expect(markup).toContain('href="/booking?branchId=branch-tenjin&amp;serviceId=service-1"');
+    expect(markup).toContain('href="/vi/booking?branchId=branch-hakata&amp;serviceId=service-1"');
+    expect(markup).toContain('href="/vi/booking?branchId=branch-tenjin&amp;serviceId=service-1"');
     expect(markup).not.toContain("branchId=&amp;");
     expect(markup).toContain('lang="ja"');
   });
 
   it("distinguishes not-found, other errors and loading", () => {
     vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: true, error: new Error("404") });
-    expect(renderToStaticMarkup(<DesignDetailView designId="missing" />)).toContain("Mẫu này không còn được hiển thị.");
+    expect(renderSite(<DesignDetailView designId="missing" />)).toContain("Mẫu này không còn được hiển thị.");
     vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: false, error: new Error("offline") });
-    expect(renderToStaticMarkup(<DesignDetailView designId="missing" />)).toContain("Không tải được mẫu nail.");
+    expect(renderSite(<DesignDetailView designId="missing" />)).toContain("Không tải được mẫu nail.");
     vi.mocked(useDesign).mockReturnValue({ ...ready, design: null, notFound: false, isLoading: true });
-    expect(renderToStaticMarkup(<DesignDetailView designId="missing" />)).toContain('aria-busy="true"');
+    expect(renderSite(<DesignDetailView designId="missing" />)).toContain('aria-busy="true"');
   });
 
   it("shows at most four other designs and excludes repeated photos", () => {
@@ -66,10 +66,10 @@ describe("design detail", () => {
       ...ready, facets: { styles: [], nailLengths: [] },
       designs: [design, { ...design, id: "duplicate-photo" }, ...others],
     });
-    const markup = renderToStaticMarkup(<DesignDetailView designId={design.id} />);
+    const markup = renderSite(<DesignDetailView designId={design.id} />);
     expect(markup).toContain("Mẫu khác");
-    expect(markup).not.toContain('href="/designs/design-1"');
-    expect(markup).not.toContain('href="/designs/duplicate-photo"');
-    expect(markup.match(/href="\/designs\/other-/g)).toHaveLength(4);
+    expect(markup).not.toContain('href="/vi/designs/design-1"');
+    expect(markup).not.toContain('href="/vi/designs/duplicate-photo"');
+    expect(markup.match(/href="\/vi\/designs\/other-/g)).toHaveLength(4);
   });
 });

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSalon, useSiteBranches, type SiteBranch } from "@/components/site/data";
 import { BranchesView } from "./branches-view";
@@ -20,7 +20,7 @@ beforeEach(() => {
 describe("branches page", () => {
   it("loads salon facts for each branch and retains contacts if those facts fail", () => {
     vi.mocked(useSalon).mockReturnValue({ ...ready, salon: null, error: new Error("offline") });
-    const markup = renderToStaticMarkup(<BranchesView />);
+    const markup = renderSite(<BranchesView />);
     expect(useSalon).toHaveBeenCalledWith(branch.id);
     expect(markup).toContain("1 chi nhánh tại Fukuoka.");
     expect(markup).toContain(branch.address);
@@ -30,10 +30,10 @@ describe("branches page", () => {
 
   it("shows loading, empty and error states", () => {
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [], isLoading: true });
-    expect(renderToStaticMarkup(<BranchesView />)).toContain('aria-busy="true"');
+    expect(renderSite(<BranchesView />)).toContain('aria-busy="true"');
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [] });
-    expect(renderToStaticMarkup(<BranchesView />)).toContain("Chưa có chi nhánh nào được công bố.");
+    expect(renderSite(<BranchesView />)).toContain("Chưa có chi nhánh nào được công bố.");
     vi.mocked(useSiteBranches).mockReturnValue({ ...ready, branches: [], error: new Error("offline") });
-    expect(renderToStaticMarkup(<BranchesView />)).toContain("Không tải được danh sách chi nhánh.");
+    expect(renderSite(<BranchesView />)).toContain("Không tải được danh sách chi nhánh.");
   });
 });

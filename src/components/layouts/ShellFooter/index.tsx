@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/i18n/site/navigation";
 import { isBookingPath } from "@/components/layouts/ShellNav/ActionBar";
 import { SITE_CITY, useSiteBranches } from "@/components/site/data";
 import { _ShellFooter, type ShellFooterBranches, type ShellFooterLink } from "./component";

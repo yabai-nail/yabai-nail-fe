@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
  * see, because they are CSS or next/font wiring.
  */
 const root = process.cwd();
-const css = readFileSync(join(root, "src/app/(site)/site.css"), "utf8").replace(/\r\n/g, "\n");
-const layout = readFileSync(join(root, "src/app/(site)/layout.tsx"), "utf8");
+const css = readFileSync(join(root, "src/app/(site)/[locale]/site.css"), "utf8").replace(/\r\n/g, "\n");
+const layout = readFileSync(join(root, "src/app/(site)/[locale]/layout.tsx"), "utf8");
 
 /** The declarations of the first rule whose selector list matches exactly. */
 const rule = (selector: string, from = 0): string => {

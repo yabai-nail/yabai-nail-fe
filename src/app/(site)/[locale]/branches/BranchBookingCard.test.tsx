@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it } from "vitest";
 
 import type { SiteBranch, SiteSalon } from "@/components/site/data";
@@ -15,8 +15,8 @@ const salon: SiteSalon = {
 
 describe("BranchBookingCard", () => {
   it("shows real branch facts with booking, telephone and external map links", () => {
-    const markup = renderToStaticMarkup(<BranchBookingCard branch={branch} salon={salon} />);
-    expect(markup).toContain('href="/booking/services?branchId=branch-tenjin"');
+    const markup = renderSite(<BranchBookingCard branch={branch} salon={salon} />);
+    expect(markup).toContain('href="/vi/booking/services?branchId=branch-tenjin"');
     expect(markup).toContain("Đặt lịch ở chi nhánh này");
     expect(markup).toContain("天神店");
     expect(markup).toContain(branch.address);
@@ -33,7 +33,7 @@ describe("BranchBookingCard", () => {
   });
 
   it("keeps the address and booking link when salon facts are unavailable", () => {
-    const markup = renderToStaticMarkup(<BranchBookingCard branch={branch} salon={null} />);
+    const markup = renderSite(<BranchBookingCard branch={branch} salon={null} />);
     expect(markup).toContain(branch.address);
     expect(markup).toContain("/booking/services?branchId=branch-tenjin");
     expect(markup).not.toContain("Giờ mở cửa");
@@ -42,13 +42,13 @@ describe("BranchBookingCard", () => {
   });
 
   it("shows a real photo when available and puts facts before it in reading order", () => {
-    const markup = renderToStaticMarkup(<BranchBookingCard branch={{ ...branch, imageUrl: "/branch.webp" }} salon={salon} />);
+    const markup = renderSite(<BranchBookingCard branch={{ ...branch, imageUrl: "/branch.webp" }} salon={salon} />);
     expect(markup).toContain('alt="Chi nhánh 天神店"');
     expect(markup.indexOf("Giờ mở cửa")).toBeLessThan(markup.indexOf("<img"));
   });
 
   it("announces loading while keeping the branch contacts available", () => {
-    const markup = renderToStaticMarkup(<BranchBookingCard branch={branch} />);
+    const markup = renderSite(<BranchBookingCard branch={branch} />);
     expect(markup).toContain('aria-busy="true"');
     expect(markup).toContain('role="status"');
     expect(markup).toContain(branch.address);
