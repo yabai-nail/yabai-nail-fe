@@ -621,6 +621,26 @@
     color: var(--foreground);
   }
 
+  /*
+   * ServiceName (critique item 16): the 【tag】 on its own muted line, phrases
+   * that never break inside, and Japanese line breaking on Japanese names.
+   */
+  .site-shell .site-svc-tag {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-svc-phrase {
+    display: inline-block;
+  }
+
+  .site-shell .site-svc:lang(ja),
+  .site-shell .site-row-title:lang(ja) {
+    word-break: auto-phrase;
+    line-break: strict;
+  }
+
   .site-shell .site-row-meta {
     margin-top: 4px;
     color: var(--muted);
