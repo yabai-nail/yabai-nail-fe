@@ -36,7 +36,7 @@ export function ServicesLoading() {
   const t = useTranslations("site.services");
   return (
     <main id="main">
-      <PageHead title={t("page.title")} lead={<Skeleton shape="line" />}>
+      <PageHead title={t.rich("page.title", SITE_RICH_TAGS)} lead={<Skeleton shape="line" />}>
         <Skeleton shape="block" className="h-12 max-w-64" />
       </PageHead>
       <SiteWrap><MenuSkeleton /></SiteWrap>
@@ -61,7 +61,7 @@ export function ServicesView() {
 
   return (
     <main id="main">
-      <PageHead title={t("page.title")}
+      <PageHead title={t.rich("page.title", SITE_RICH_TAGS)}
         lead={branches.isLoading ? <Skeleton shape="line" /> : branch ? (
           t.rich("page.lead", { ...SITE_RICH_TAGS, branch: branch.name })
         ) : undefined}
@@ -106,7 +106,7 @@ export function ServicesView() {
       </SiteWrap>
       {branch && !branches.error ? (
         <SiteSection labelledBy="service-tips">
-          <SectionHead id="service-tips" title={t("page.tipsTitle")} />
+          <SectionHead id="service-tips" title={t.rich("page.tipsTitle", SITE_RICH_TAGS)} />
           <div className="site-grid">
             {[
               [t("tips.arrive"), t("tips.photo"), t("tips.water")],

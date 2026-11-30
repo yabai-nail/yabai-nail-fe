@@ -69,7 +69,7 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
             <p className="t-body measure">{t("detail.guide")}</p>
             {service ? (
               <div className="site-panel flex w-full flex-col items-start gap-4">
-                <h2 className="t-label">{t("detail.matchingService")}</h2>
+                <h2 className="t-label">{t.rich("detail.matchingService", SITE_RICH_TAGS)}</h2>
                 <DataText as="p" text={service.name} className="t-name" />
                 <p className="t-small text-muted"><DurationText minutes={service.durationMinutes} /></p>
                 <PriceTag price={service.price} sale={service.sale} />
@@ -95,7 +95,7 @@ export function DesignDetailView({ designId }: Readonly<{ designId: string }>) {
       </SiteSection>
       {gallery.isLoading || (!gallery.error && others.length > 0) ? (
         <SiteSection labelledBy="more-designs" busy={gallery.isLoading}>
-          <SectionHead id="more-designs" title={t("detail.more")} action={{ href: "/designs", label: t("detail.allDesigns") }} />
+          <SectionHead id="more-designs" title={t.rich("detail.more", SITE_RICH_TAGS)} action={{ href: "/designs", label: t("detail.allDesigns") }} />
           <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {gallery.isLoading ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} shape="photo" ratio="3/4" />)
               : others.map((item) => (

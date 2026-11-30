@@ -97,13 +97,13 @@ describe("services page in Japanese", () => {
     query.branchId = "tenjin";
     vi.mocked(useServiceMenu).mockReturnValue(menu);
     const markup = renderSite(<ServicesView />, { locale: "ja" });
-    expect(markup).toContain(">メニュー・料金</h1>");
+    expect(markup).toContain('<span class="site-ph">メニュー・</span><span class="site-ph">料金</span></h1>');
     expect(markup).toContain("<span>天神店</span>の各メニューの料金と所要時間をご案内します。メニューを選んでご予約ください。");
     expect(markup).toContain('aria-label="店舗"');
     expect(markup).toContain('href="/ja/services?branchId=hakata"');
     expect(markup).toContain("その他のメニュー");
     expect(markup).toContain("¥4,980");
-    expect(markup).toContain("施術前後のポイント");
+    expect(markup).toContain('<span class="site-ph">施術前後の</span><span class="site-ph">ポイント</span>');
     expect(markup).toContain("数分早めにご来店ください。");
     expect(markup).toContain("手袋を着用してください。");
     expect(markup).not.toMatch(VIETNAMESE);

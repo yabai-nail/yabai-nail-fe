@@ -18,11 +18,11 @@
   "detail": {
     "back": "ネイルデザイン一覧",
     "guide": "この画像を保存して、ご来店時にスタッフへお見せください。",
-    "matchingService": "このデザインのメニュー",
+    "matchingService": "<ph>このデザインの</ph><ph>メニュー</ph>",
     "bookAtBranch": "<name>{branch}</name>で予約する",
     "bookAtBranchLabel": "{branch}で予約する",
     "book": "予約する",
-    "more": "ほかのデザイン",
+    "more": "<ph>ほかの</ph><ph>デザイン</ph>",
     "allDesigns": "デザインをすべて見る",
     "notFound": "このデザインは現在掲載していません。"
   },

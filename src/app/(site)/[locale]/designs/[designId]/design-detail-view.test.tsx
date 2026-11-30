@@ -94,13 +94,13 @@ describe("design detail in Japanese", () => {
     expect(markup).toContain("デザイン No.29");
     expect(markup).toContain("参考価格");
     expect(markup).toContain("この画像を保存して、ご来店時にスタッフへお見せください。");
-    expect(markup).toContain("このデザインのメニュー");
+    expect(markup).toContain('<span class="site-ph">このデザインの</span><span class="site-ph">メニュー</span>');
     expect(markup).toContain("90分");
     expect(markup).toContain('aria-label="博多店で予約する"');
     expect(markup).toContain("<span>博多店</span>で予約する");
     expect(markup).toContain('href="/ja/booking?branchId=branch-tenjin&amp;serviceId=service-1"');
     expect(markup).toContain('alt="ネイルデザイン No.29"');
-    expect(markup).toContain("ほかのデザイン");
+    expect(markup).toContain('<span class="site-ph">ほかの</span><span class="site-ph">デザイン</span>');
     expect(markup).toContain("デザインをすべて見る");
     expect(markup).toContain('aria-label="ネイルデザイン No.29を見る"');
     expect(markup).not.toMatch(VIETNAMESE);
