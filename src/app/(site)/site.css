@@ -563,7 +563,23 @@
   .site-shell .site-photo-img {
     object-fit: cover;
     object-position: center;
-    transition: transform var(--m-image) var(--m-ease);
+    transition:
+      transform var(--m-image) var(--m-ease),
+      filter var(--m-image) var(--m-ease);
+  }
+
+  /*
+   * Dark theme (critique item 28): the studio photos are shot on white, so they
+   * glare on the near-black ground. Dim them slightly and sit each frame in
+   * the ground with a 1 px inset rule. Tokens and colours are unchanged.
+   */
+  .site-shell .site-photo-img:where(.dark *) {
+    filter: brightness(0.88) contrast(1.04);
+  }
+
+  .site-shell .site-photo:where(.dark *) {
+    outline: 1px solid var(--site-rule);
+    outline-offset: -1px;
   }
 
   .site-shell .site-photo-link {
@@ -1384,6 +1400,12 @@
     .site-shell .site-photo-link:hover .site-photo-img,
     .site-shell .site-card:hover .site-photo-img {
       transform: scale(1.03);
+    }
+
+    /* A linked photo returns to full brightness while it is pointed at (dark only dims). */
+    .site-shell .site-photo-link:hover .site-photo-img,
+    .site-shell .site-card:hover .site-photo-img {
+      filter: none;
     }
 
     .site-shell .site-chip:hover:not([aria-current]) {

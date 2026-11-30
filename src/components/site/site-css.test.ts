@@ -42,6 +42,21 @@ describe("critique items 7 and 8: home screens", () => {
   });
 });
 
+describe("critique item 28: photos in the dark theme", () => {
+  it("dims the white-ground photos a little and frames them in the dark theme only", () => {
+    expect(rule(".site-shell .site-photo-img:where(.dark *)")).toMatch(/filter: brightness\(0\.88\) contrast\(1\.04\)/);
+    const frame = rule(".site-shell .site-photo:where(.dark *)");
+    expect(frame).toMatch(/outline: 1px solid var\(--site-rule\)/);
+    expect(frame).toMatch(/outline-offset: -1px/);
+  });
+
+  it("returns a linked photo to full brightness on hover, over the 600 ms image transition", () => {
+    expect(rule(".site-shell .site-photo-img")).toMatch(/filter var\(--m-image\)/);
+    const hover = css.slice(css.indexOf("@media (hover: hover) and (pointer: fine) {"));
+    expect(hover).toMatch(/\.site-photo-link:hover \.site-photo-img,\n\s+\.site-shell \.site-card:hover \.site-photo-img \{\n\s+filter: none;/);
+  });
+});
+
 describe("critique item 18: inner page head", () => {
   it("has 64 px above the h1 from 1024", () => {
     const at = css.indexOf("@media (min-width: 1024px) {\n    .site-shell .site-pagehead {");
