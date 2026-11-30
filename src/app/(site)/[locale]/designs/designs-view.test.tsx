@@ -10,7 +10,7 @@ vi.mock("@/components/site/data", async (importOriginal) => ({
 }));
 const ready = { isLoading: false, error: null, retry: vi.fn(), facets: { styles: [], nailLengths: [] } };
 const design: SiteDesign = {
-  id: "design-1", displayName: "Mẫu 29", imageUrl: "/29.webp", images: ["/29.webp"],
+  id: "design-1", title: null, number: "29", imageUrl: "/29.webp", images: ["/29.webp"],
   price: 7980, sale: null, relatedService: null,
 };
 

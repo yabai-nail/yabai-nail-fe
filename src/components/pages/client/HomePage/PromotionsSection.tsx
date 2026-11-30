@@ -1,5 +1,6 @@
 import { DataText, SectionHead, SiteSection } from "@/components/site";
-import { formatDate } from "@/components/site/data";
+import { formatDate } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { homeCopy } from "./home-copy";
 import type { PromotionsModel } from "./home-model";
@@ -9,6 +10,7 @@ const COPY = homeCopy.promotions;
 
 /** Real promotions only; nothing at all while there are none (today). */
 export const PromotionsSection = ({ promotions }: { promotions: PromotionsModel }) => {
+  const locale = useSiteLocale();
   if (!promotions.show) return null;
   return (
     <SiteSection id="promotions" labelledBy="promotions-title" h={1}>
@@ -22,7 +24,7 @@ export const PromotionsSection = ({ promotions }: { promotions: PromotionsModel 
           <li key={promotion.id} className="site-rule-top col-span-12 pt-6 sm:col-span-6 lg:col-span-4">
             <DataText text={promotion.title} as="h3" className="t-name" />
             {promotion.validTo ? (
-              <p className="t-small mt-2 text-muted">{COPY.until(formatDate(promotion.validTo))}</p>
+              <p className="t-small mt-2 text-muted">{COPY.until(formatDate(promotion.validTo, locale))}</p>
             ) : null}
           </li>
         ))}

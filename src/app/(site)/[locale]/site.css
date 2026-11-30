@@ -375,6 +375,53 @@
     font-weight: 500;
   }
 
+  /*
+   * The Japanese page (site-i18n plan section 8). Every rule below starts at
+   * `.site-shell:lang(ja)`, the shell of a /ja page, so a /vi page (including
+   * its Japanese data, tagged lang="ja") renders exactly as before.
+   * Faces: body in --site-face-ja (system Gothic, Inter for Latin and digits),
+   * h1 and h2 in --site-face-jp-serif (the rule above), no web font added.
+   */
+
+  /* YABAI and the step digits stay Playfair italic on a ja page. */
+  .site-shell:lang(ja) :where(.t-moment, .t-step) {
+    font-family: var(--site-face-display);
+    font-style: italic;
+  }
+
+  /* Kinsoku: no 、。」）ー or small kana at a line start; long emoji names still wrap. */
+  .site-shell:lang(ja) {
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  /* Headings and leads break between phrases (Chrome, Edge) and balance their lines. */
+  .site-shell:lang(ja) :where(.t-h1, .t-h2, .t-lead) {
+    word-break: auto-phrase;
+    text-wrap: balance;
+  }
+
+  .site-shell:lang(ja) :where(.t-body, .t-small) {
+    text-wrap: pretty;
+  }
+
+  .site-shell:lang(ja) .t-body {
+    line-height: 1.8;
+  }
+
+  .site-shell:lang(ja) .t-h1,
+  .site-shell:lang(ja) .t-h2 {
+    line-height: 1.45;
+  }
+
+  /*
+   * A phrase that never breaks inside: the <ph> rich tag (SITE_RICH_TAGS.ph).
+   * iOS Safari has no auto-phrase, so ja headings mark their phrases.
+   */
+  .site-shell .site-ph {
+    display: inline-block;
+  }
+
   .site-shell .measure {
     max-width: 62ch;
   }

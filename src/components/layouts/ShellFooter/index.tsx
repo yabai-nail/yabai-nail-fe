@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/site/navigation";
 import { isBookingPath } from "@/components/layouts/ShellNav/ActionBar";
-import { SITE_CITY, useSiteBranches } from "@/components/site/data";
+import { useSiteBranches } from "@/components/site/data";
 import { _ShellFooter, type ShellFooterBranches, type ShellFooterLink } from "./component";
 
 const BOOKING_HREF = "/booking/services";
@@ -22,6 +23,7 @@ const INFO: ReadonlyArray<ShellFooterLink> = [
 /** Resolve the route and the branch directory for the global footer. */
 export const ShellFooter = () => {
   const pathname = usePathname();
+  const common = useTranslations("site.common");
   const { branches, isLoading, error } = useSiteBranches();
 
   const directory: ShellFooterBranches = isLoading
@@ -39,7 +41,7 @@ export const ShellFooter = () => {
         closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
         bookingHref: BOOKING_HREF,
         bookingLabel: "Đặt lịch",
-        description: `Tiệm nail tại ${SITE_CITY}. Đặt lịch trực tuyến.`,
+        description: `Tiệm nail tại ${common("city")}. Đặt lịch trực tuyến.`,
         pagesLabel: "Trang",
         pages: PAGES,
         branchesLabel: "Chi nhánh",

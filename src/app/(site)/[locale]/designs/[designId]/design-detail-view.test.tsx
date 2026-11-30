@@ -12,7 +12,7 @@ const branches: SiteBranch[] = [
   { id: "branch-tenjin", name: "天神店", address: "天神", timezone: "Asia/Tokyo", phone: null, accessNote: null, imageUrl: null },
 ];
 const design: SiteDesign = {
-  id: "design-1", displayName: "Mẫu 29", imageUrl: "/29.webp",
+  id: "design-1", title: null, number: "29", imageUrl: "/29.webp",
   images: ["/29.webp", "/29.webp", "/29-side.webp"], price: 7980, sale: null, relatedService: null,
 };
 const service: SiteService = {
