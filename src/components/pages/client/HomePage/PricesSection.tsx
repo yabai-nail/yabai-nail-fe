@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 import {
   DataText,
   EmptyState,
@@ -5,6 +7,7 @@ import {
   Photo,
   PriceTag,
   RuledRows,
+  SITE_RICH_TAGS,
   SectionHead,
   SiteSection,
   Skeleton,
@@ -13,11 +16,8 @@ import {
 import { formatDuration } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
-import { homeCopy } from "./home-copy";
 import type { PriceRow, PricesModel } from "./home-model";
 import { KickedTitle } from "./Kicker";
-
-const COPY = homeCopy.prices;
 
 const PHOTO_SIZES = "(min-width:1280px) 282px, (min-width:1024px) 24vw, (min-width:640px) 40vw, 100vw";
 /** The detail crop shows the photo at 1.6×, so its source is at least 1.6 × the frame (critique item 15). */
@@ -54,11 +54,11 @@ const PHOTO_COL = [
 const DETAIL_FRAME = "overflow-hidden sm:max-lg:hidden [&_img]:scale-[1.6] [&_img]:object-[50%_30%]";
 
 const RowMeta = ({ service }: PriceRow) => {
-  const locale = useSiteLocale();
+  const t = useTranslations("site.home.prices");
+  const duration = formatDuration(service.durationMinutes, useSiteLocale());
   return (
     <span className="whitespace-nowrap">
-      {formatDuration(service.durationMinutes, locale)}
-      {service.warrantyDays > 0 ? COPY.warranty(service.warrantyDays) : null}
+      {service.warrantyDays > 0 ? t("metaWarranty", { duration, days: service.warrantyDays }) : duration}
     </span>
   );
 };
@@ -98,23 +98,18 @@ export const PricesSection = ({
   prices: PricesModel;
   onRetry: () => void;
 }) => {
+  const t = useTranslations("site.home.prices");
   // With no branch at all, the visit section already says so: nothing to price.
   if (prices.status === "empty" && prices.branch === null) return null;
 
   const branch = prices.status === "ready" || prices.status === "empty" ? prices.branch : null;
-  const lead = branch ? (
-    <>
-      {COPY.leadBefore}
-      <DataText text={branch.name} />
-      {COPY.leadAfter}
-    </>
-  ) : undefined;
+  const lead = branch ? t.rich("lead", { ...SITE_RICH_TAGS, branch: branch.name }) : undefined;
   const action = branch
     ? {
         href: `/services?branchId=${encodeURIComponent(branch.id)}`,
-        label: COPY.action,
+        label: t("action"),
       }
-    : { href: "/services", label: COPY.action };
+    : { href: "/services", label: t("action") };
 
   return (
     <SiteSection
@@ -125,7 +120,7 @@ export const PricesSection = ({
       ht={1}
       busy={prices.status === "loading"}
     >
-      <SectionHead id="prices-title" title={<KickedTitle kicker={COPY.kicker} title={COPY.title} />}
+      <SectionHead id="prices-title" title={<KickedTitle kicker={t("kicker")} title={t("title")} />}
         lead={lead} action={action} />
 
       {prices.status === "loading" ? (
@@ -133,13 +128,13 @@ export const PricesSection = ({
       ) : null}
 
       {prices.status === "error" ? (
-        <ErrorState title={COPY.error} onRetry={onRetry} />
+        <ErrorState title={t("error")} onRetry={onRetry} />
       ) : null}
 
       {prices.status === "empty" ? (
         <EmptyState
-          title={COPY.empty}
-          action={{ href: "/branches", label: COPY.emptyAction }}
+          title={t("empty")}
+          action={{ href: "/branches", label: t("emptyAction") }}
         />
       ) : null}
 

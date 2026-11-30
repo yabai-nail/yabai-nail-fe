@@ -4,9 +4,10 @@ import {
   pickDistinct,
   sortBranches,
 } from "@/components/site/data";
-import { formatShortDate } from "@/components/site/format";
+import { formatDuration, formatShortDate } from "@/components/site/format";
 import type { Translator } from "@/i18n/config";
 import type { SiteLocale } from "@/i18n/site/routing";
+import type { SiteTranslator } from "@/i18n/site/translator";
 import type {
   ServiceGroup,
   SiteBanner,
@@ -19,8 +20,6 @@ import type {
   SiteSalon,
   SiteService,
 } from "@/components/site/data";
-
-import { homeCopy } from "./home-copy";
 
 /**
  * The home page view model: the premium landing (round 2, critique §5).
@@ -57,13 +56,69 @@ export type HomeInputs = {
   readonly locale: SiteLocale;
   /** A translator over site.common: city, design labels, code labels, fallbacks. */
   readonly common: Translator;
+  /** A translator over site.home: every word of the page. */
+  readonly t: SiteTranslator;
 };
+
+/** What the copy needs: the page locale and its two translators. */
+export type HomeCopy = Pick<HomeInputs, "locale" | "common" | "t">;
 
 /**
  * A piece of mixed text. `data` pieces are API strings and must be drawn
- * through `DataText` (they may be Japanese); the others are our Vietnamese copy.
+ * through `DataText` (they may be in the other language); the others are our copy.
  */
 export type TextPiece = { readonly text: string; readonly data?: true };
+
+const DATA_MARK = "\u0001";
+const LIST_MARK = "\u0002";
+
+/**
+ * One message as text pieces (plan section 3.2: one message per sentence).
+ * `<name>…</name>` chunks become data pieces; an empty list tag
+ * (`<names></names>`, `<stations></stations>`, `<methods></methods>`) is
+ * replaced by `list`. Adjacent copy pieces are merged.
+ */
+export const messagePieces = (
+  t: Pick<SiteTranslator, "markup">,
+  key: string,
+  values: Readonly<Record<string, string | number>> = {},
+  list: ReadonlyArray<TextPiece> = [],
+): TextPiece[] => {
+  const wrap = (chunks: string) => `${DATA_MARK}${chunks}${DATA_MARK}`;
+  const slot = () => LIST_MARK;
+  const text = t.markup(key, { ...values, name: wrap, names: slot, stations: slot, methods: slot });
+  const pieces: TextPiece[] = [];
+  const push = (piece: TextPiece) => {
+    if (!piece.text) return;
+    const last = pieces[pieces.length - 1];
+    if (last && !last.data && !piece.data) pieces[pieces.length - 1] = { text: last.text + piece.text };
+    else pieces.push(piece);
+  };
+  text.split(DATA_MARK).forEach((part, index) => {
+    if (index % 2 === 1) {
+      push({ text: part, data: true });
+      return;
+    }
+    part.split(LIST_MARK).forEach((plain, slotIndex) => {
+      if (slotIndex > 0) list.forEach(push);
+      push({ text: plain });
+    });
+  });
+  return pieces;
+};
+
+/** API names joined the locale's way ("A và B" / "A、B"), each name a data piece. */
+export const namePieces = (names: ReadonlyArray<string>, locale: SiteLocale): TextPiece[] =>
+  new Intl.ListFormat(locale, { type: "conjunction" })
+    .formatToParts(names)
+    .map((part) => (part.type === "element" ? { text: part.value, data: true as const } : { text: part.value }));
+
+/** Stations as pieces: "博多駅 · 天神駅" / "博多駅・天神駅" (each a data piece). */
+export const stationPieces = (stations: ReadonlyArray<string>, separator: string): TextPiece[] =>
+  stations.flatMap((station, index) => [
+    ...(index > 0 ? [{ text: separator }] : []),
+    { text: station, data: true as const },
+  ]);
 
 export type HomePhoto = {
   readonly key: string;
@@ -191,10 +246,6 @@ export const PRICE_ROWS = 6;
 export const REVIEW_CARDS = 3;
 export const PROMOTION_CARDS = 3;
 
-const COPY = homeCopy;
-const { subline: SUBLINE, notice: NOTICE } = COPY.hero;
-const { links: LINKS, alt: ALT } = COPY;
-
 /** The first branch: the home default, the same as booking's (review R-2). */
 export const defaultBranch = (
   branches: ReadonlyArray<SiteBranch>,
@@ -225,12 +276,12 @@ const designPhoto = (common: Translator) => (design: SiteDesign): HomePhoto | nu
   };
 };
 
-const bannerPhoto = (common: Translator) => (banner: SiteBanner): HomePhoto => ({
+const bannerPhoto = ({ common, t }: HomeCopy) => (banner: SiteBanner): HomePhoto => ({
   key: `banner-${banner.id}`,
   src: banner.imageUrl,
   alt: banner.alt ?? common("bannerAlt"),
   href: "/designs",
-  linkLabel: LINKS.allDesigns,
+  linkLabel: t("links.allDesigns"),
 });
 
 const isReady = <T>(source: HomeSource<T>): boolean =>
@@ -301,32 +352,19 @@ export const latestClose = (
 /** The hero sub-line for 0 (or unknown), 1, 2 and 3+ branches. */
 export const heroSubline = (
   branches: ReadonlyArray<SiteBranch>,
-  common: Translator,
+  { locale, common, t }: HomeCopy,
 ): ReadonlyArray<TextPiece> => {
   const sorted = sortBranches(branches);
-  if (sorted.length === 1) {
-    return [
-      { text: SUBLINE.oneBefore },
-      { text: sorted[0].name, data: true },
-      { text: `${SUBLINE.namesAfter}${SUBLINE.tail}` },
-    ];
-  }
+  if (sorted.length === 1) return messagePieces(t, "hero.subline.one", { branch: sorted[0].name });
   if (sorted.length === 2) {
-    // Reads as `2 chi nhánh: ${joinNames(names)}.`, but the names stay
-    // separate pieces so each one gets its own lang attribute.
-    const [first, second] = sorted;
-    return [
-      { text: SUBLINE.twoBefore(2) },
-      { text: first.name, data: true },
-      { text: SUBLINE.and },
-      { text: second.name, data: true },
-      { text: `${SUBLINE.namesAfter}${SUBLINE.tail}` },
-    ];
+    // The names stay separate pieces so each one gets its own lang attribute.
+    const names = namePieces(sorted.map((branch) => branch.name), locale);
+    return messagePieces(t, "hero.subline.two", { count: 2 }, names);
   }
   if (sorted.length >= 3) {
-    return [{ text: `${SUBLINE.many(sorted.length, common("city"))}${SUBLINE.tail}` }];
+    return messagePieces(t, "hero.subline.many", { count: sorted.length, city: common("city") });
   }
-  return [{ text: SUBLINE.tail }];
+  return messagePieces(t, "hero.subline.none");
 };
 
 /** The plain text of mixed pieces (tests, aria). */
@@ -337,7 +375,7 @@ export const piecesText = (pieces: ReadonlyArray<TextPiece>): string =>
 export const heroNotice = (
   feed: HomeInputs["feed"],
   promotions: HomeInputs["promotions"],
-  locale: SiteLocale,
+  { locale, t }: Pick<HomeCopy, "locale" | "t">,
 ): ReadonlyArray<TextPiece> | null => {
   if (feed.isLoading) return null;
   const announcement = feed.error ? undefined : feed.data.notices[0];
@@ -346,19 +384,10 @@ export const heroNotice = (
   const promotion = promotions.data[0];
   if (!promotion) return null;
   const until = promotion.validTo ? formatShortDate(promotion.validTo, locale) || null : null;
-  return [
-    { text: NOTICE.promotionBefore },
-    { text: promotion.title, data: true },
-    ...(until ? [{ text: NOTICE.until(until) }] : []),
-  ];
+  return until
+    ? messagePieces(t, "hero.notice.promotionUntil", { title: promotion.title, date: until })
+    : messagePieces(t, "hero.notice.promotion", { title: promotion.title });
 };
-
-/** Stations as pieces: "博多駅 · 天神駅" (each a data piece). */
-const stationPieces = (stations: ReadonlyArray<string>, and: string): TextPiece[] =>
-  stations.flatMap((station, index) => [
-    ...(index > 0 ? [{ text: and }] : []),
-    { text: station, data: true as const },
-  ]);
 
 const readyBranches = (input: HomeInputs): ReadonlyArray<SiteBranch> =>
   isReady(input.branches) ? sortBranches(input.branches.data) : [];
@@ -366,15 +395,15 @@ const readyBranches = (input: HomeInputs): ReadonlyArray<SiteBranch> =>
 const buildHero = (input: HomeInputs, used: Set<string>, booking: string): HeroModel => {
   const subline = input.branches.isLoading
     ? null
-    : heroSubline(input.branches.error ? [] : input.branches.data, input.common);
-  const notice = heroNotice(input.feed, input.promotions, input.locale);
+    : heroSubline(input.branches.error ? [] : input.branches.data, input);
+  const notice = heroNotice(input.feed, input.promotions, input);
   const base = { subline, notice, bookingHref: booking };
 
   if (photosSettling(input)) return { variant: "loading", photo: null, ...base };
 
   const banners = input.feed.error ? [] : input.feed.data.banners;
   const candidates: HomePhoto[] = [
-    ...banners.map(bannerPhoto(input.common)),
+    ...banners.map(bannerPhoto(input)),
     ...readyDesigns(input)
       .map(designPhoto(input.common))
       .filter((photo): photo is HomePhoto => photo !== null),
@@ -393,13 +422,15 @@ const buildFacts = (input: HomeInputs): FactsModel => {
   const branches = readyBranches(input);
   if (branches.some((branch) => input.salons[branch.id] === undefined)) return { status: "loading" };
 
+  const { t, locale } = input;
+  const separator = t("separator");
   const cells: FactCell[] = [];
   const access = parseAccess(branches);
   if (access) {
     cells.push({
       key: "walk",
-      value: COPY.facts.walk.value(access.minutes),
-      label: [{ text: COPY.facts.walk.labelBefore }, ...stationPieces(access.stations, COPY.facts.walk.and)],
+      value: formatDuration(access.minutes, locale),
+      label: messagePieces(t, "facts.walk", {}, stationPieces(access.stations, separator)),
     });
   }
   const close = latestClose(branches, input.salons);
@@ -407,15 +438,15 @@ const buildFacts = (input: HomeInputs): FactsModel => {
     cells.push({
       key: "hours",
       value: close.time,
-      label: [{ text: close.branch.name, data: true }, { text: COPY.facts.hours.labelAfter }],
+      label: messagePieces(t, "facts.hours", { branch: close.branch.name }),
     });
   }
   const warranty = maxWarranty(input);
   if (warranty !== null) {
     cells.push({
       key: "warranty",
-      value: COPY.facts.warranty.value(warranty),
-      label: [{ text: COPY.facts.warranty.label }],
+      value: t("facts.warranty.value", { days: warranty }),
+      label: [{ text: t("facts.warranty.label") }],
     });
   }
   // The band speaks for the whole salon: state only what every branch with known payments accepts.
@@ -430,7 +461,7 @@ const buildFacts = (input: HomeInputs): FactsModel => {
     cells.push({
       key: "payments",
       value: input.common(`payment.${lead}`),
-      label: rest.length > 0 ? [{ text: `${COPY.facts.payments.labelBefore}${rest.join(COPY.facts.payments.separator)}` }] : [],
+      label: rest.length > 0 ? messagePieces(t, "facts.payments", {}, [{ text: rest.join(separator) }]) : [],
     });
   }
   return cells.length > 0 ? { status: "ready", cells } : { status: "hidden" };
@@ -485,14 +516,14 @@ const buildPrices = (input: HomeInputs, used: Set<string>): PricesModel => {
     .map((service) => ({
       service,
       href: bookingHref(branch.id, service.id),
-      ariaLabel: LINKS.book(service.name),
+      ariaLabel: input.t("links.book", { service: service.name }),
     }));
   const [pictured] = pickDistinct(rows, (row) => row.service.imageUrl, used, 1);
   const photo: HomePhoto | null = pictured
     ? {
         key: `service-${pictured.service.id}`,
         src: pictured.service.imageUrl as string,
-        alt: ALT.service(pictured.service.name),
+        alt: input.t("alt.service", { name: pictured.service.name }),
         href: pictured.href,
         linkLabel: pictured.ariaLabel,
       }
@@ -508,7 +539,7 @@ const buildWhy = (input: HomeInputs, used: Set<string>): WhyModel => {
   } else {
     const [design] = pickDistinct(readyDesigns(input), designPhotoUrl, used, 1);
     const picked = design ? designPhoto(input.common)(design) : null;
-    photo = picked ? { ...picked, href: "/designs", linkLabel: LINKS.allDesigns } : null;
+    photo = picked ? { ...picked, href: "/designs", linkLabel: input.t("links.allDesigns") } : null;
   }
   return { photo, warrantyDays: maxWarranty(input) };
 };
@@ -529,9 +560,9 @@ const buildVisit = (input: HomeInputs, used: Set<string>): VisitModel => {
     photo = {
       key: `branch-${first.id}`,
       src: first.imageUrl,
-      alt: ALT.branch(first.name),
+      alt: input.t("alt.branch", { name: first.name }),
       href: "/branches",
-      linkLabel: LINKS.allBranches,
+      linkLabel: input.t("links.allBranches"),
     };
   }
 
@@ -539,7 +570,10 @@ const buildVisit = (input: HomeInputs, used: Set<string>): VisitModel => {
     status: "ready",
     branches: shown.map((branch) => ({ branch, salon: input.salons[branch.id] })),
     total: sorted.length,
-    linkLabel: sorted.length > VISIT_BRANCHES ? COPY.visit.actionMany(sorted.length) : COPY.visit.action,
+    linkLabel:
+      sorted.length > VISIT_BRANCHES
+        ? input.t("visit.actionMany", { count: sorted.length })
+        : input.t("visit.action"),
     photo,
     access: parseAccess(shown),
   };

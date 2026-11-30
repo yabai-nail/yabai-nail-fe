@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 import {
   BranchFacts,
   EmptyState,
@@ -8,14 +10,9 @@ import {
   Skeleton,
 } from "@/components/site";
 
-import { homeCopy } from "./home-copy";
-import type { Access, HomePhoto, VisitModel } from "./home-model";
+import { messagePieces, stationPieces, type Access, type HomePhoto, type VisitModel } from "./home-model";
 import { KickedTitle } from "./Kicker";
 import { TextPieces } from "./TextPieces";
-
-const COPY = homeCopy.visit;
-const TITLE = <KickedTitle kicker={COPY.kicker} title={COPY.title} />;
-const LEAD = COPY.lead;
 
 /**
  * The branches sit in one row so the section fits one screen at every desktop
@@ -57,25 +54,22 @@ const layout = (count: number, hasPhoto: boolean) => {
  * then the stations as the data names them. Only when every branch states the
  * same minutes.
  */
-const AccessMoment = ({ access }: { access: Access }) => (
-  <div className="flex h-full flex-col justify-center sm:items-start">
-    {/* A full line box: the italic numeral's tail stays clear of the line under it. */}
-    <p className="font-display pl-2 text-[clamp(160px,16vw,240px)] leading-none text-foreground italic">
-      {access.minutes}
-    </p>
-    <p className="t-lead mt-2">
-      <TextPieces
-        pieces={[
-          { text: COPY.momentBefore },
-          ...access.stations.flatMap((station, index) => [
-            ...(index > 0 ? [{ text: COPY.momentAnd }] : []),
-            { text: station, data: true as const },
-          ]),
-        ]}
-      />
-    </p>
-  </div>
-);
+const AccessMoment = ({ access }: { access: Access }) => {
+  const t = useTranslations("site.home");
+  return (
+    <div className="flex h-full flex-col justify-center sm:items-start">
+      {/* A full line box: the italic numeral's tail stays clear of the line under it. */}
+      <p className="font-display pl-2 text-[clamp(160px,16vw,240px)] leading-none text-foreground italic">
+        {access.minutes}
+      </p>
+      <p className="t-lead mt-2">
+        <TextPieces
+          pieces={messagePieces(t, "visit.moment", {}, stationPieces(access.stations, t("separator")))}
+        />
+      </p>
+    </div>
+  );
+};
 
 /** A photo that is 4:3 on its own (phone) and takes the row's height beside the panels. */
 const RowPhoto = ({ photo, sizes }: { photo: HomePhoto; sizes: string }) => (
@@ -123,11 +117,13 @@ export const VisitSection = ({
   visit: VisitModel;
   onRetry: () => void;
 }) => {
+  const t = useTranslations("site.home.visit");
+  const title = <KickedTitle kicker={t("kicker")} title={t("title")} />;
   if (visit.status === "empty") {
     return (
       <SiteSection id="visit" labelledBy="visit-title">
-        <SectionHead id="visit-title" title={TITLE} />
-        <EmptyState title={COPY.empty} />
+        <SectionHead id="visit-title" title={title} />
+        <EmptyState title={t("empty")} />
       </SiteSection>
     );
   }
@@ -147,15 +143,15 @@ export const VisitSection = ({
     >
       <SectionHead
         id="visit-title"
-        title={TITLE}
-        lead={LEAD}
-        action={{ href: "/branches", label: ready ? visit.linkLabel : COPY.action }}
+        title={title}
+        lead={t("lead")}
+        action={{ href: "/branches", label: ready ? visit.linkLabel : t("action") }}
       />
 
       {visit.status === "loading" ? <Loading /> : null}
 
       {visit.status === "error" ? (
-        <ErrorState title={COPY.error} onRetry={onRetry} />
+        <ErrorState title={t("error")} onRetry={onRetry} />
       ) : null}
 
       {ready && slots ? (

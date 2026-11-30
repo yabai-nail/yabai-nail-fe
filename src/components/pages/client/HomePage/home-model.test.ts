@@ -7,6 +7,7 @@ import { formatList } from "@/components/site/format";
 import {
   HAKATA,
   common,
+  copyFor,
   MEDIA,
   SET_PRICES,
   TAIL,
@@ -26,6 +27,7 @@ import {
   sets,
   tenjinSalon,
   today,
+  vi,
 } from "./home-fixtures.test-utils";
 import {
   bookingStartHref,
@@ -116,11 +118,11 @@ describe("buildHomeModel: hero", () => {
     { count: 1, list: [HAKATA], text: `Chi nhánh 博多店. ${TAIL}` },
     { count: 3, list: [HAKATA, TENJIN, branch("c", "小倉店")], text: `3 chi nhánh tại Fukuoka. ${TAIL}` },
   ])("writes the sub-line for $count branches", ({ list, text }) => {
-    expect(piecesText(heroSubline(list, common))).toBe(text);
+    expect(piecesText(heroSubline(list, vi))).toBe(text);
   });
 
   it("writes the 2-branch sub-line, 博多店 first (review R-2), each name as data", () => {
-    const pieces = heroSubline([TENJIN, HAKATA], common);
+    const pieces = heroSubline([TENJIN, HAKATA], vi);
 
     expect(piecesText(pieces)).toBe(`2 chi nhánh: ${formatList(["博多店", "天神店"], "vi")}. ${TAIL}`);
     expect(pieces.filter((piece) => piece.data).map((piece) => piece.text)).toEqual(["博多店", "天神店"]);
@@ -373,6 +375,66 @@ describe("buildHomeModel: reviews and promotions", () => {
 
     expect(many.reviews.show && many.reviews.reviews).toHaveLength(3);
     expect(many.promotions.show && many.promotions.promotions).toHaveLength(3);
+  });
+});
+
+describe("buildHomeModel in ja", () => {
+  const ja = copyFor("ja");
+  const model = buildHomeModel(today(ja));
+  const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+  it("writes every sub-line as one Japanese sentence, the names as data", () => {
+    expect(piecesText(heroSubline([], ja))).toBe(
+      "デザイン、担当スタッフ、ご希望の日時を選んで、アカウント登録なしでオンライン予約いただけます。",
+    );
+    expect(piecesText(heroSubline([HAKATA], ja))).toMatch(/^博多店で、デザイン/);
+    const two = heroSubline([TENJIN, HAKATA], ja);
+    expect(piecesText(two)).toMatch(/^博多店、天神店の2店舗で、/);
+    expect(two.filter((piece) => piece.data).map((piece) => piece.text)).toEqual(["博多店", "天神店"]);
+    expect(piecesText(heroSubline([HAKATA, TENJIN, branch("c", "小倉店")], ja))).toMatch(/^福岡の3店舗で、/);
+  });
+
+  it("states the facts in Japanese word order, stations and branch as data", () => {
+    expect(model.facts.status).toBe("ready");
+    if (model.facts.status !== "ready") return;
+    const cells = model.facts.cells;
+    expect(cellOf(cells, "walk")).toEqual({
+      key: "walk",
+      value: "3分",
+      label: [{ text: "博多駅", data: true }, { text: "・" }, { text: "天神駅", data: true }, { text: "から徒歩" }],
+    });
+    expect(cellOf(cells, "hours")?.label).toEqual([{ text: "博多店", data: true }, { text: "の営業終了時間" }]);
+    expect(cellOf(cells, "warranty")).toMatchObject({ value: "7日間", label: [{ text: "施術後の保証" }] });
+    expect(cellOf(cells, "payments")).toEqual({
+      key: "payments",
+      value: "PayPay",
+      label: [{ text: "現金・Visa・Mastercardにも対応" }],
+    });
+  });
+
+  it("writes the promotion notice with the ja date", () => {
+    const promotion: SitePromotion = { id: "p", title: "冬のキャンペーン", validTo: "2026-12-24T03:00:00.000Z" };
+    expect(piecesText(buildHomeModel(today({ ...ja, promotions: ready([promotion]) })).hero.notice ?? [])).toBe(
+      "キャンペーン：冬のキャンペーン（12月24日まで）",
+    );
+  });
+
+  it("labels links and photos in Japanese, with no Vietnamese", () => {
+    const withPhoto = buildHomeModel(
+      today({ ...ja, branches: ready([TENJIN, branch(HAKATA.id, HAKATA.name, `${MEDIA}/branch-hakata/public-content`)]) }),
+    );
+    expect(model.prices.status === "ready" && model.prices.rows[0].ariaLabel).toBe(`${service(10).name}を予約する`);
+    expect(withPhoto.visit.status === "ready" && withPhoto.visit.photo).toMatchObject({
+      alt: "博多店の写真",
+      linkLabel: "店舗一覧を見る",
+    });
+    expect(model.visit.status === "ready" && model.visit.linkLabel).toBe("店舗一覧を見る");
+    const labels = [
+      ...placedPhotoUrls(model),
+      ...(model.collection.status === "ready" ? model.collection.photos.flatMap((photo) => [photo.alt, photo.linkLabel]) : []),
+      model.why.photo?.linkLabel ?? "",
+    ];
+    expect(labels.join(" ")).not.toMatch(VIETNAMESE);
   });
 });
 

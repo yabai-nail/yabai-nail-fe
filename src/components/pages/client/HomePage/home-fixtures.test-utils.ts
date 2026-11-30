@@ -14,12 +14,21 @@ import type {
   SiteService,
 } from "@/components/site/data";
 
+import type { SiteLocale } from "@/i18n/site/routing";
 import { createSiteTranslator } from "@/i18n/site/translator";
 
-import type { HomeInputs, HomeSource } from "./home-model";
+import type { HomeCopy, HomeInputs, HomeSource } from "./home-model";
 
-/** The site.common translator the home page passes to buildHomeModel. */
-export const common = createSiteTranslator("vi", "site.common");
+/** The locale, site.common and site.home translators the home page passes to buildHomeModel. */
+export const copyFor = (locale: SiteLocale): HomeCopy => ({
+  locale,
+  common: createSiteTranslator(locale, "site.common"),
+  t: createSiteTranslator(locale, "site.home"),
+});
+
+const VI = copyFor("vi");
+export const common = VI.common;
+export const vi = VI;
 
 export const MEDIA = "https://api.example.test/api/v1/media";
 export const TAIL =
@@ -74,7 +83,8 @@ export const designs = (count: number): SiteDesign[] =>
 export const banner = (n: number, imageUrl = `${MEDIA}/banner-${n}/public-content`): SiteBanner => ({
   id: `banner-${n}`,
   imageUrl,
-  alt: "Mẫu nail tại YABAI",
+  // The production banner title is not a meaningful alt: the adapter gives null, the page prints common.bannerAlt.
+  alt: null,
 });
 
 export const service = (
@@ -145,7 +155,6 @@ export const today = (overrides: Partial<HomeInputs> = {}): HomeInputs => ({
   ]),
   reviews: ready([]),
   promotions: ready([]),
-  locale: "vi",
-  common,
+  ...VI,
   ...overrides,
 });

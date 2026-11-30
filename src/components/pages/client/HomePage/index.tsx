@@ -22,6 +22,7 @@ import { REVIEW_CARDS, buildHomeModel } from "./home-model";
 export const HomePage = () => {
   const locale = useSiteLocale();
   const common = useTranslations("site.common");
+  const t = useTranslations("site.home");
   const branches = useSiteBranches();
   const sorted = useMemo(() => sortBranches(branches.branches), [branches.branches]);
   // The visit section shows at most 2 branches (VISIT_BRANCHES): one salon
@@ -56,6 +57,7 @@ export const HomePage = () => {
     },
     locale,
     common,
+    t,
   });
 
   return (
