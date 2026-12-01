@@ -1,6 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import {
   sortBranches,
@@ -18,6 +20,9 @@ import { REVIEW_CARDS, buildHomeModel } from "./home-model";
 
 /** The home page, wired to the public data adapters. */
 export const HomePage = () => {
+  const locale = useSiteLocale();
+  const common = useTranslations("site.common");
+  const t = useTranslations("site.home");
   const branches = useSiteBranches();
   const sorted = useMemo(() => sortBranches(branches.branches), [branches.branches]);
   // The visit section shows at most 2 branches (VISIT_BRANCHES): one salon
@@ -50,6 +55,9 @@ export const HomePage = () => {
       isLoading: promotions.isLoading,
       error: promotions.error,
     },
+    locale,
+    common,
+    t,
   });
 
   return (

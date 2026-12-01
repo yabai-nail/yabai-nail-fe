@@ -1,14 +1,25 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "@/components/site/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { _HomePage } from "./component";
-import { HAKATA, designs, failed, group, loading, ready, review, service, today } from "./home-fixtures.test-utils";
+import {
+  HAKATA,
+  copyFor,
+  designs,
+  failed,
+  group,
+  loading,
+  ready,
+  review,
+  service,
+  today,
+} from "./home-fixtures.test-utils";
 import { buildHomeModel, type HomeInputs } from "./home-model";
 
 const noop = () => {};
 
 const render = (overrides: Partial<HomeInputs> = {}) =>
-  renderToStaticMarkup(
+  renderSite(
     <_HomePage model={buildHomeModel(today(overrides))} onRetryBranches={noop} onRetryPrices={noop} />,
   );
 
@@ -40,7 +51,7 @@ const expectClean = (html: string) => {
 };
 
 const EMPTY_FEED = { banners: [], notices: [] };
-const BOOKING = `/booking/services?branchId=${HAKATA.id}`;
+const BOOKING = `/vi/booking/services?branchId=${HAKATA.id}`;
 
 describe("_HomePage with today's data", () => {
   const html = render();
@@ -132,7 +143,7 @@ describe("_HomePage states", () => {
     const html = render({ branches: loading([]), feed: loading(EMPTY_FEED), designs: loading([]), menu: loading([]) });
 
     expect(text(html)).toContain("Nail theo mẫu bạn chọn");
-    expect(html).toContain('href="/booking/services"');
+    expect(html).toContain('href="/vi/booking/services"');
     expect(html).toContain("Đang tải…");
     expect(html).not.toContain("<img");
     expectClean(html);
@@ -196,5 +207,90 @@ describe("_HomePage states", () => {
     expect(text(html)).toContain("5/5 · 01/11/2026");
     expect(text(html)).toContain("Đến 24/12/2026");
     expectClean(html);
+  });
+});
+
+describe("_HomePage in ja", () => {
+  const ja = copyFor("ja");
+  const renderJa = (overrides: Partial<HomeInputs> = {}) =>
+    renderSite(
+      <_HomePage model={buildHomeModel(today({ ...ja, ...overrides }))} onRetryBranches={noop} onRetryPrices={noop} />,
+      { locale: "ja" },
+    );
+  const html = renderJa();
+  const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+  /** text() without any space: Japanese has none, and tags would add them. */
+  const flat = (markup: string) => text(markup).replace(/\s+/g, "");
+
+  it("draws the Japanese copy in the same section order", () => {
+    expect(sectionIds(html)).toEqual(["hero", "designs", "prices", "why", "visit", "booking-guide"]);
+    const plain = flat(html);
+    for (const line of [
+      "選んだデザインで、福岡のネイル",
+      "おすすめデザイン",
+      "30点のデザインを、参考価格¥8,080〜¥10,980でご紹介しています。",
+      "メニュー・料金",
+      "博多店の料金です。",
+      "YABAIの特長",
+      "店舗・営業時間",
+      "分（博多駅・天神駅から徒歩）",
+      "ご予約の流れ",
+      "メニューにより150〜210分です。",
+    ]) {
+      expect(plain).toContain(line);
+    }
+  });
+
+  it("marks the h1's phrases for iOS Safari (plan section 8)", () => {
+    expect(html).toMatch(
+      /<h1[^>]*><span class="site-ph[^"]*">選んだ<\/span><span class="site-ph[^"]*">デザインで、<\/span><span class="site-ph[^"]*">福岡のネイル<\/span><\/h1>/,
+    );
+  });
+
+  it("uses the one CTA wording and Latin kickers (Q-7)", () => {
+    const filled = Array.from(html.matchAll(/class="site-btn site-btn--primary[^"]*"[^>]*>([^<]+)</g), (m) => m[1]);
+
+    expect(new Set(filled)).toEqual(new Set(["予約する"]));
+    for (const kicker of ["Gallery", "Menu &amp; Price", "Why YABAI", "Access", "How to book", "FAQ"]) {
+      expect(html).toMatch(new RegExp(`font-display italic[^"]*"[^>]*>(<span[^>]*></span>)?${kicker}<`));
+    }
+    // The tategaki stays Japanese: set vertically it labels the photo, it does not repeat the h1 (review ja-h).
+    expect(html).toMatch(/lang="ja"[^>]*>ネイルケア・ネイルデザイン</);
+  });
+
+  it("states the facts in Japanese, with ja prices and durations", () => {
+    const hero = flat(section(html, "hero"));
+    for (const fact of ["3分博多駅・天神駅から徒歩", "23:00博多店の閉店", "7日間施術後の保証", "PayPay現金・Visa・Mastercardにも対応"]) {
+      expect(hero).toContain(fact);
+    }
+    expect(text(section(html, "prices"))).toMatch(/180分・7日間保証/);
+    expect(text(section(html, "prices"))).toContain("¥7,480");
+  });
+
+  it("prints no Vietnamese, links under /ja, and no raw value", () => {
+    // Shows the context of a leak, markup and attributes included.
+    expect(html.match(new RegExp(`.{0,60}${VIETNAMESE.source}.{0,20}`, "i"))?.[0]).toBeUndefined();
+    const hrefs = Array.from(html.matchAll(/href="([^"]+)"/g), (match) => match[1]).filter((href) => href.startsWith("/"));
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) expect(href).toMatch(/^\/ja(\/|$|\?)/);
+    expectClean(html);
+  });
+
+  it("states and optional sections in Japanese", () => {
+    expect(text(renderJa({ branches: failed([]) }))).toContain("店舗情報を読み込めませんでした。");
+    expect(text(renderJa({ menu: failed([]) }))).toContain("料金表を読み込めませんでした。");
+    expect(text(renderJa({ menu: ready([group("empty", [])]) }))).toContain("この店舗の料金は、まだオンラインで公開していません。");
+    expect(text(renderJa({ branches: ready([]) }))).toContain("オンライン予約を受け付けている店舗はまだありません。");
+
+    const withData = renderJa({
+      reviews: ready([{ ...review(1), comment: "とても綺麗でした。", reply: "ありがとうございます" }]),
+      promotions: ready([{ id: "p1", title: "冬のキャンペーン", validTo: "2026-12-24T03:00:00.000Z" }]),
+    });
+    expect(flat(withData)).toContain("お客様の声");
+    expect(flat(withData)).toContain("YABAIからの返信：ありがとうございます");
+    expect(flat(withData)).toContain("キャンペーン：冬のキャンペーン（12月24日まで）");
+    expect(flat(withData)).toContain("2026年12月24日まで");
+    expect(flat(withData)).toContain("5/5・2026年11月1日");
   });
 });

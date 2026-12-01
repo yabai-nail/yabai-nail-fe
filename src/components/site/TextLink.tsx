@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import type { ReactNode } from "react";
+import { NewTabText } from "./SiteText";
 import type { Href } from "./types";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -25,7 +26,7 @@ export function LinkArrow() {
 /**
  * The drawn-underline link (design.md section 4.5). A URL with a scheme
  * (`https:`, `tel:`, `mailto:`) renders a plain <a>; `external` adds
- * target=_blank, rel=noopener noreferrer and a hidden "(mở trong thẻ mới)".
+ * target=_blank, rel=noopener noreferrer and a hidden common.a11y.newTab.
  */
 export function TextLink({
   href,
@@ -43,7 +44,7 @@ export function TextLink({
   external?: boolean;
   tone?: "accent" | "ink";
   ariaLabel?: string;
-  lang?: "ja";
+  lang?: "ja" | "vi";
   className?: string;
 }) {
   const classes = ["site-link", tone === "ink" ? "site-link--ink" : null, className].filter(Boolean).join(" ");
@@ -51,7 +52,12 @@ export function TextLink({
     <>
       <span className="site-link-text">{children}</span>
       {arrow ? <LinkArrow /> : null}
-      {external ? <span className="sr-only"> (mở trong thẻ mới)</span> : null}
+      {external ? (
+        <span className="sr-only">
+          {" "}
+          <NewTabText />
+        </span>
+      ) : null}
     </>
   );
 

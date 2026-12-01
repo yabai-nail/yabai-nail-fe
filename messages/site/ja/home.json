@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "YABAI Nail Studio｜福岡のネイルサロン",
+    "description": "福岡のネイルサロン YABAI。ネイルケア・ネイルデザインのご予約を承ります。"
+  },
+  "separator": "・",
+  "hero": {
+    "kicker": "ネイルケア・ネイルデザイン",
+    "title": "<ph>選んだ</ph><ph>デザインで、</ph><ph>福岡のネイル</ph>",
+    "primary": "予約する",
+    "secondary": "デザインを見る",
+    "subline": {
+      "short": "担当スタッフと日時を選んで、オンラインでご予約いただけます。",
+      "none": "デザイン、担当スタッフ、ご希望の日時を選んで、オンラインでご予約いただけます。",
+      "one": "<name>{branch}</name>で、デザイン、担当スタッフ、ご希望の日時を選んで、オンラインでご予約いただけます。",
+      "two": "<names></names>の{count}店舗で、デザイン、担当スタッフ、ご希望の日時を選んで、オンラインでご予約いただけます。",
+      "many": "{city}の{count}店舗で、デザイン、担当スタッフ、ご希望の日時を選んで、オンラインでご予約いただけます。"
+    },
+    "notice": {
+      "promotion": "キャンペーン：<name>{title}</name>",
+      "promotionUntil": "キャンペーン：<name>{title}</name>（{date}まで）"
+    }
+  },
+  "facts": {
+    "title": "YABAIの基本情報",
+    "walk": "<stations></stations>から徒歩",
+    "hours": "<name>{branch}</name>の閉店",
+    "warranty": {
+      "value": "{days}日間",
+      "label": "施術後の保証"
+    },
+    "payments": "<methods></methods>にも対応"
+  },
+  "collection": {
+    "kicker": "Gallery",
+    "title": "おすすめデザイン",
+    "lead": {
+      "range": "{count}点のデザインを、<nowrap>参考価格 {min}〜{max}</nowrap>でご紹介しています。お好きなデザインを選んで、ご予約ください。",
+      "from": "{count}点のデザインを、<nowrap>参考価格 {min}〜</nowrap>でご紹介しています。お好きなデザインを選んで、ご予約ください。",
+      "plain": "{count}点のデザインをご紹介しています。お好きなデザインを選んで、ご予約ください。"
+    },
+    "action": "デザインを見る"
+  },
+  "prices": {
+    "kicker": "Menu & Price",
+    "title": "メニュー・料金",
+    "lead": "<name>{branch}</name>の料金です。追加オプションはご予約時に加算されます。",
+    "action": "メニュー・料金をすべて見る",
+    "metaWarranty": "{duration}・{days}日間保証",
+    "empty": "この店舗の料金は、まだオンラインで公開していません。",
+    "emptyAction": "ほかの店舗を見る",
+    "error": "料金表を読み込めませんでした。"
+  },
+  "why": {
+    "kicker": "Why YABAI",
+    "title": "YABAIの特長",
+    "lead": "ご来店のたびに、YABAIでお受けいただけることをご紹介します。",
+    "pillars": {
+      "design": {
+        "title": "ご希望のデザインで施術",
+        "body": "ギャラリーからお選びいただけるほか、お好きなデザインの画像もお持ちいただけます。各メニューの施術内容は、料金表に明記しています。"
+      },
+      "staff": {
+        "title": "担当スタッフを指名",
+        "body": "ご予約時に、ご希望のスタッフをご指名いただけます。指名なしの場合は、空いているスタッフが担当します。"
+      },
+      "price": {
+        "title": "ご予約前にわかる料金",
+        "body": "各メニューの料金は、このサイトに掲載しています。追加オプションは、ご予約を確定する前に合計金額へ加算されます。"
+      },
+      "warranty": {
+        "title": "施術後の保証つき",
+        "body": "保証の有無と期間は料金表に明記しています。最長{days}日間です。"
+      }
+    }
+  },
+  "visit": {
+    "kicker": "Access",
+    "title": "店舗・営業時間",
+    "lead": "各店舗の住所・営業時間・電話番号をご案内します。",
+    "action": "店舗一覧を見る",
+    "actionMany": "全{count}店舗を見る",
+    "moment": "分（<stations></stations>から徒歩）",
+    "empty": "オンライン予約を受け付けている店舗はまだありません。",
+    "error": "店舗情報を読み込めませんでした。"
+  },
+  "reviews": {
+    "kicker": "Voice",
+    "title": "お客様の声",
+    "rating": "{rating}/5・{date}",
+    "reply": "YABAIからの返信：<name>{reply}</name>"
+  },
+  "promotions": {
+    "kicker": "Campaign",
+    "title": "開催中のキャンペーン",
+    "until": "{date}まで",
+    "action": "予約する"
+  },
+  "guide": {
+    "kicker": "How to book",
+    "title": "ご予約の流れ",
+    "lead": "メニューを選び、担当スタッフと日時を選んで、ご予約を確定します。アカウント登録は不要です。ご予約の際にSMSで電話番号を確認します。",
+    "steps": {
+      "service": {
+        "title": "メニューを選ぶ",
+        "body": "店舗ごとのメニュー・料金をご確認のうえ、ご希望のメニューをお選びください。"
+      },
+      "staff": {
+        "title": "スタッフと日時を選ぶ",
+        "body": "必要に応じて追加オプションを選び、ご希望のスタッフか「指名なし」を選んでから、空き時間をお選びください。"
+      },
+      "confirm": {
+        "title": "予約内容の確認",
+        "body": "お名前と電話番号をご入力のうえ、SMSで電話番号をご確認ください。ご予約はその場で承り、予約番号を発行します。"
+      }
+    },
+    "action": "予約する",
+    "faqTitle": "よくある質問",
+    "faqKicker": "FAQ",
+    "faq": {
+      "account": {
+        "question": "予約にアカウント登録は必要ですか？",
+        "answer": "いいえ、アカウント登録は不要です。ご予約の際にSMSで電話番号を確認します。"
+      },
+      "duration": {
+        "question": "施術時間はどのくらいですか？",
+        "answerRange": "メニューにより{min}〜{max}分です。詳しくは料金表をご覧ください。",
+        "answer": "各メニューの施術時間は、料金表に明記しています。"
+      },
+      "prepare": {
+        "question": "ご来店前に準備しておくことはありますか？",
+        "answer": "お好きなデザインの画像をスマートフォンに保存のうえ、スタッフとカラーを選べるよう、数分早めにお越しください。"
+      },
+      "change": {
+        "question": "予約の変更・キャンセルはどうすればいいですか？",
+        "answer": "ご予約いただいた店舗へお電話ください。電話番号は「店舗」ページに掲載しています。"
+      }
+    }
+  },
+  "links": {
+    "allDesigns": "ネイルデザインを見る",
+    "allBranches": "店舗一覧を見る",
+    "book": "{service}を予約する"
+  },
+  "alt": {
+    "service": "メニュー「{name}」の写真",
+    "branch": "{name}の店舗写真"
+  }
+}

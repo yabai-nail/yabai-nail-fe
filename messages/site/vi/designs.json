@@ -1,0 +1,33 @@
+{
+  "page": {
+    "title": "Mẫu nail",
+    "lead": "{count} mẫu kèm giá tham khảo. Chọn mẫu bạn thích rồi đặt lịch.",
+    "all": "Tất cả",
+    "filterStyle": "Phong cách",
+    "filterLength": "Độ dài móng"
+  },
+  "states": {
+    "error": "Không tải được mẫu nail.",
+    "empty": "Chưa có mẫu nào được công bố.",
+    "services": "Xem bảng giá dịch vụ"
+  },
+  "meta": {
+    "title": "Mẫu nail — YABAI Nail Studio",
+    "description": "Mẫu nail tại YABAI kèm giá tham khảo. Chọn mẫu bạn thích rồi đặt lịch."
+  },
+  "detail": {
+    "back": "Tất cả mẫu nail",
+    "guide": "Lưu ảnh mẫu này và đưa kỹ thuật viên xem khi đến tiệm.",
+    "matchingService": "Dịch vụ phù hợp",
+    "bookAtBranch": "Đặt lịch tại <name>{branch}</name>",
+    "bookAtBranchLabel": "Đặt lịch tại {branch}",
+    "book": "Đặt lịch",
+    "more": "Mẫu khác",
+    "allDesigns": "Xem tất cả mẫu",
+    "notFound": "Mẫu này không còn được hiển thị."
+  },
+  "detailMeta": {
+    "title": "Mẫu nail — YABAI Nail Studio",
+    "description": "Xem ảnh mẫu nail, giá tham khảo và dịch vụ phù hợp tại YABAI."
+  }
+}

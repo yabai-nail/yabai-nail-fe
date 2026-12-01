@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderSite } from "./test-utils";
 import { describe, expect, it } from "vitest";
 
 import { RuledRows, ServiceName, splitServiceName } from "./index";
@@ -41,7 +41,7 @@ describe("splitServiceName", () => {
 describe("ServiceName", () => {
   it("keeps the whole API string for screen readers and shows the tag line and phrases", () => {
     const name = "💝【人気No.1】長さ出し10本★マグネット＆パーツ4個無料";
-    const markup = renderToStaticMarkup(<ServiceName name={name} textClassName="x" />);
+    const markup = renderSite(<ServiceName name={name} textClassName="x" />);
     expect(markup).toBe(
       `<span lang="ja" class="site-svc"><span class="sr-only">${name}</span><span aria-hidden="true"><span class="t-label site-svc-tag">人気No.1</span><span class="x"><span class="site-svc-phrase">長さ出し10本★</span><span class="site-svc-phrase">マグネット＆パーツ4個無料</span></span></span></span>`,
     );
@@ -49,11 +49,11 @@ describe("ServiceName", () => {
   });
 
   it("renders a plain name as it is", () => {
-    expect(renderToStaticMarkup(<ServiceName name="Sơn gel" textClassName="x" />)).toBe('<span class="x">Sơn gel</span>');
+    expect(renderSite(<ServiceName name="Sơn gel" textClassName="x" />)).toBe('<span class="x">Sơn gel</span>');
   });
 
   it("is what RuledRows draws for a row title", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderSite(
       <RuledRows rows={[{ key: "s", title: "👑【PREMIUM DESIGN】長さ出し10本★持込＆アート", href: "/booking?serviceId=s" }]} />,
     );
     expect(markup).toContain('<span class="t-label site-svc-tag">PREMIUM DESIGN</span>');

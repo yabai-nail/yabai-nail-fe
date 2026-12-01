@@ -1,11 +1,10 @@
-import { ButtonLink, Photo, SiteSection, Skeleton, TextLink } from "@/components/site";
+import { useTranslations } from "next-intl";
+
+import { ButtonLink, Photo, SITE_RICH_TAGS, SiteSection, Skeleton, TextLink } from "@/components/site";
 
 import { FactsBand } from "./FactsBand";
-import { homeCopy } from "./home-copy";
 import type { FactsModel, HeroModel } from "./home-model";
 import { TextPieces } from "./TextPieces";
-
-const COPY = homeCopy.hero;
 
 /** The hero photograph: half the wrap from 1024, the full width of the screen on a phone. */
 const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
@@ -21,6 +20,8 @@ const PHOTO_SIZES = "(min-width:1280px) 588px, (min-width:1024px) 50vw, 100vw";
 const PHOTO_FRAME = [
   "relative overflow-hidden",
   "max-sm:-mx-[var(--site-gut)] max-sm:h-[max(280px,calc(100svh-var(--site-nav)-var(--site-bar)-330px))]",
+  // ja: the two Mincho h1 lines at 1.45 are about 20 px taller than vi's.
+  "max-sm:[&:lang(ja)]:h-[max(280px,calc(100svh-var(--site-nav)-var(--site-bar)-350px))]",
   "sm:h-[max(240px,min(50vw,calc(100svh-var(--site-nav)-560px)))]",
   "lg:h-[min(735px,calc(100svh-var(--site-nav)-96px))]",
   // The work sits a little above the centre of the studio shots.
@@ -28,6 +29,7 @@ const PHOTO_FRAME = [
 ].join(" ");
 
 export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsModel }) => {
+  const t = useTranslations("site.home.hero");
   const statement = hero.variant === "statement";
   return (
     <SiteSection
@@ -50,15 +52,21 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
               <TextPieces pieces={hero.notice} />
             </p>
           ) : null}
-          <h1 id="hero-title" className="t-h1 text-balance xl:text-[64px] xl:leading-[68px]">
-            {COPY.title}
+          {/* ja at 1024–1279: three Mincho lines at the 1.45 ja rhythm overrun one 1024×768
+              screen, so they close to 58 px there (from 1280 every locale uses 68 px). */}
+          <h1
+            id="hero-title"
+            className="t-h1 text-balance xl:text-[64px] xl:leading-[68px] lg:max-xl:[&:lang(ja)]:leading-[58px]"
+          >
+            {/* ja marks its phrases (<ph>): iOS Safari has no auto-phrase. */}
+            {t.rich("title", SITE_RICH_TAGS)}
           </h1>
           {hero.subline ? (
             <>
               {/* The one-sentence sub-line on a phone and at 1024–1279, where the text
                   column is narrow beside the photo; the full one elsewhere. */}
               <p className="t-lead measure mt-3 text-pretty sm:max-lg:hidden xl:hidden lg:mt-6">
-                {COPY.subline.short}
+                {t("subline.short")}
               </p>
               <p className="t-lead measure mt-4 text-pretty max-sm:hidden lg:max-xl:hidden xl:mt-6">
                 <TextPieces pieces={hero.subline} />
@@ -69,14 +77,14 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
           )}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3 lg:mt-8">
             <ButtonLink href={hero.bookingHref} block>
-              {COPY.primary}
+              {t("primary")}
             </ButtonLink>
             {/* One button on a phone: the second action is a link under it (critique item 3). */}
             <ButtonLink href="/designs" variant="secondary" className="max-sm:hidden">
-              {COPY.secondary}
+              {t("secondary")}
             </ButtonLink>
             <TextLink href="/designs" arrow className="site-target self-start sm:hidden">
-              {COPY.secondary}
+              {t("secondary")}
             </TextLink>
           </div>
           {/* The decision facts close the text column from 640; on a phone they follow the hero. */}
@@ -85,12 +93,13 @@ export const HeroSection = ({ hero, facts }: { hero: HeroModel; facts: FactsMode
 
         {statement ? null : (
           <div className="relative col-span-12 max-lg:order-first lg:col-span-6 lg:col-start-7 lg:row-start-1">
-            {/* Tategaki: set vertically 32 px left of the photo, open and in ink (critique item 12). */}
+            {/* Tategaki: set vertically 32 px left of the photo, open and in ink (critique item 12).
+                Japanese in both locales: set vertically it is a label, not a repeat of the h1. */}
             <span
               lang="ja"
               className="t-jp-serif absolute top-0 -left-8 hidden text-[16px] leading-none text-[color-mix(in_srgb,var(--foreground)_80%,transparent)] [letter-spacing:0.3em] [writing-mode:vertical-rl] lg:block"
             >
-              {COPY.kicker}
+              {t("kicker")}
             </span>
             <div className={PHOTO_FRAME}>
               {hero.photo ? (

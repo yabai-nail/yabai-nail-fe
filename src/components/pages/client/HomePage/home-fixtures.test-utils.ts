@@ -14,11 +14,26 @@ import type {
   SiteService,
 } from "@/components/site/data";
 
-import type { HomeInputs, HomeSource } from "./home-model";
+import type { SiteLocale } from "@/i18n/site/routing";
+import { createSiteTranslator } from "@/i18n/site/translator";
+
+import type { HomeCopy, HomeInputs, HomeSource } from "./home-model";
+
+/** The locale, site.common and site.home translators the home page passes to buildHomeModel. */
+export const copyFor = (locale: SiteLocale): HomeCopy => ({
+  locale,
+  common: createSiteTranslator(locale, "site.common"),
+  t: createSiteTranslator(locale, "site.home"),
+});
+
+const VI = copyFor("vi");
+export const common = VI.common;
+export const vi = VI;
 
 export const MEDIA = "https://api.example.test/api/v1/media";
 export const TAIL =
-  "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến không cần tài khoản.";
+  // No "no account" claim in the hero: booking verifies the phone by SMS (owner ruling, 2026-11-30).
+  "Chọn mẫu, chọn kỹ thuật viên và giờ hẹn, đặt lịch trực tuyến.";
 
 export const ready = <T>(data: T): HomeSource<T> => ({ data, isLoading: false, error: undefined });
 export const loading = <T>(data: T): HomeSource<T> => ({ data, isLoading: true, error: undefined });
@@ -38,23 +53,24 @@ export const branch = (id: string, name: string, imageUrl: string | null = null)
 export const HAKATA = branch("bee49259", "博多店");
 export const TENJIN = branch("a4079696", "天神店");
 
-const PAYMENTS = ["Tiền mặt", "PayPay", "Visa", "Mastercard"];
+const PAYMENTS: SiteSalon["payments"] = ["CASH", "PAYPAY", "VISA", "MASTERCARD"];
 
 export const salon: SiteSalon = {
   hours: { open: "09:00", close: "23:00", lastBooking: "22:00" },
-  amenities: ["Wi-Fi"],
+  amenities: ["WIFI"],
   payments: PAYMENTS,
 };
 
 export const tenjinSalon: SiteSalon = {
   hours: { open: "10:00", close: "20:00", lastBooking: "19:00" },
-  amenities: ["Wi-Fi"],
+  amenities: ["WIFI"],
   payments: PAYMENTS,
 };
 
 export const design = (n: number, price: number | null = 7980 + n * 100): SiteDesign => ({
   id: `design-${n}`,
-  displayName: `Mẫu ${n}`,
+  title: null,
+  number: String(n),
   imageUrl: `${MEDIA}/design-${n}/public-content`,
   images: [`${MEDIA}/design-${n}/public-content`],
   price,
@@ -68,7 +84,8 @@ export const designs = (count: number): SiteDesign[] =>
 export const banner = (n: number, imageUrl = `${MEDIA}/banner-${n}/public-content`): SiteBanner => ({
   id: `banner-${n}`,
   imageUrl,
-  alt: "Mẫu nail tại YABAI",
+  // The production banner title is not a meaningful alt: the adapter gives null, the page prints common.bannerAlt.
+  alt: null,
 });
 
 export const service = (
@@ -139,5 +156,6 @@ export const today = (overrides: Partial<HomeInputs> = {}): HomeInputs => ({
   ]),
   reviews: ready([]),
   promotions: ready([]),
+  ...VI,
   ...overrides,
 });

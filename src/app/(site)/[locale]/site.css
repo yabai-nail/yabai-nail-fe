@@ -1,0 +1,1535 @@
+/*
+ * Customer site tokens and classes (design.md sections 4 and 6, plan.md section 3.1).
+ *
+ * This file is imported by src/app/(site)/layout.tsx and stays loaded after a
+ * client navigation to /admin, so EVERY selector starts with `.site-shell`
+ * (or `body:has(.site-shell)`). Nothing here applies until a page uses a class.
+ *
+ * The rules sit in Tailwind's `components` layer, so a Tailwind utility on the
+ * same element still wins (for example `pt-0` on a SiteSection).
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---- tokens --------------------------------------------------------- */
+
+  .site-shell {
+    --site-rule: color-mix(in srgb, var(--foreground) 14%, transparent);
+    --site-nav: 56px;
+    --site-bar: 0px;
+    --site-gut: 24px;
+    --site-gap: 12px;
+    --site-wrap: 1200px;
+    --site-padt: 96px;
+    --site-padb: 48px;
+
+    --m-in: 140ms;
+    --m-out: 200ms;
+    --m-press: 90ms;
+    --m-image: 600ms;
+    --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    --site-face-display: var(--font-playfair-display), "Playfair Display", Georgia, serif;
+    --site-face-text: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --site-face-ja: var(--font-inter), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
+      "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+    /* Noto Serif JP is loaded by (site)/layout.tsx as --site-font-jp-serif (critique item 2). */
+    --site-face-jp-serif: var(--site-font-jp-serif), "Hiragino Mincho ProN", "Yu Mincho", YuMincho,
+      "Noto Serif CJK JP", serif;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell {
+      --site-nav: 72px;
+      --site-gut: 48px;
+      --site-gap: 24px;
+      --site-padt: 120px;
+      --site-padb: 72px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell {
+      --site-gut: 120px;
+    }
+  }
+
+  /* The phone action bar (ShellNav/ActionBar) adds its height to the bottom paddings. */
+  @media (max-width: 639.98px) {
+    .site-shell:has(.site-actionbar) {
+      --site-bar: calc(64px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ---- wrap, grid, sections --------------------------------------------- */
+
+  .site-shell .site-wrap {
+    width: min(100% - 2 * var(--site-gut), var(--site-wrap));
+    margin-inline: auto;
+  }
+
+  .site-shell .site-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--site-gap);
+  }
+
+  .site-shell .site-section {
+    padding: var(--site-padt) 0 calc(var(--site-padb) + var(--site-bar));
+  }
+
+  .site-shell .site-section[data-tone="alt"] {
+    background: var(--surface-secondary);
+  }
+
+  /* Home only (design.md D-3): a minimum of h screens, content capped by the page. */
+  @media (max-width: 639.98px) {
+    .site-shell .site-section[data-hm] {
+      min-height: calc(var(--hm) * 100lvh);
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .site-shell .site-section[data-h] {
+      min-height: calc(var(--ht) * 100svh);
+    }
+  }
+
+  /*
+   * From 1024 a home screen centres its content with 96 px above and below,
+   * instead of hanging it under 120 px with a dead band at the foot
+   * (critique item 7). The wrap keeps its width; content grows into the room.
+   */
+  @media (min-width: 1024px) {
+    .site-shell .site-section[data-h] {
+      --site-padt: 96px;
+      --site-padb: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: calc(var(--h) * 100svh);
+    }
+  }
+
+  /*
+   * The section head (critique item 11): the h2, the lead under it in the same
+   * column, and the link alone at the right on the h2's baseline from 1024.
+   */
+  .site-shell .site-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .site-shell .site-head-lead {
+    max-width: 48ch;
+    margin-top: 16px;
+  }
+
+  .site-shell .site-head .t-h2 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .site-shell .site-head .t-h2:lang(ja) {
+    font-size: 24px;
+    line-height: 34px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-head .t-h2 {
+      font-size: 32px;
+      line-height: 38px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 28px;
+      line-height: 40px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-head {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--site-gap);
+      align-items: baseline;
+      margin-bottom: 48px;
+    }
+
+    .site-shell .site-head-main {
+      grid-column: 1 / 9;
+    }
+
+    .site-shell .site-head-lead {
+      margin-top: 24px;
+    }
+
+    .site-shell .site-head-action {
+      grid-column: 9 / 13;
+      justify-self: end;
+    }
+
+    .site-shell .site-head .t-h2 {
+      font-size: 40px;
+      line-height: 46px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 32px;
+      line-height: 45px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .site-shell .site-head .t-h2 {
+      font-size: 44px;
+      line-height: 50px;
+    }
+
+    .site-shell .site-head .t-h2:lang(ja) {
+      font-size: 36px;
+      line-height: 50px;
+    }
+  }
+
+  .site-shell .site-pagehead {
+    padding: calc(var(--site-padt) - 24px) 0 48px;
+  }
+
+  /* Less air above an inner page's h1 on desktop (critique item 18). */
+  @media (min-width: 1024px) {
+    .site-shell .site-pagehead {
+      padding-top: 64px;
+    }
+  }
+
+  .site-shell .site-pagehead-notice {
+    margin-bottom: 16px;
+  }
+
+  .site-shell .site-pagehead-eyebrow {
+    margin-bottom: 12px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-pagehead-lead {
+    margin-top: 16px;
+  }
+
+  .site-shell .site-pagehead-controls {
+    margin-top: 32px;
+  }
+
+  /* ---- type ------------------------------------------------------------- */
+
+  .site-shell .t-moment,
+  .site-shell .t-h1,
+  .site-shell .t-h2,
+  .site-shell .t-step {
+    font-family: var(--site-face-display);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--foreground);
+  }
+
+  .site-shell .t-moment {
+    display: block;
+    font-size: clamp(96px, 26vw, 380px);
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .site-shell .t-h1 {
+    font-size: 32px;
+    line-height: 37px;
+    letter-spacing: -0.02em;
+  }
+
+  .site-shell .t-h2 {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.015em;
+  }
+
+  .site-shell .t-step {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .site-shell .t-name,
+  .site-shell .t-lead,
+  .site-shell .t-body,
+  .site-shell .t-small,
+  .site-shell .t-label,
+  .site-shell .t-price {
+    font-family: var(--site-face-text);
+    font-style: normal;
+    letter-spacing: normal;
+  }
+
+  .site-shell .t-name {
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+
+  .site-shell .t-lead {
+    font-size: 18px;
+    line-height: 28px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-body {
+    font-size: 16px;
+    line-height: 26px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-small {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  .site-shell .t-label {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .site-shell .t-price {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .site-shell .t-price[data-size="lg"] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .t-h1 {
+      font-size: 40px;
+      line-height: 45px;
+    }
+
+    .site-shell .t-h2 {
+      font-size: 28px;
+      line-height: 35px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .t-h1 {
+      font-size: 48px;
+      line-height: 53px;
+    }
+
+    .site-shell .t-h2 {
+      font-size: 32px;
+      line-height: 40px;
+    }
+
+    .site-shell .t-step {
+      font-size: 28px;
+      line-height: 32px;
+    }
+
+    .site-shell .t-lead {
+      font-size: 20px;
+      line-height: 30px;
+    }
+  }
+
+  /* Japanese data is never set in Playfair (no Japanese glyphs); body text is the system Gothic. */
+  .site-shell :lang(ja) {
+    font-family: var(--site-face-ja);
+    font-style: normal;
+    letter-spacing: normal;
+  }
+
+  /*
+   * Japanese headings and accents in Noto Serif JP (critique item 2): an h1 or
+   * h2 whose own language is Japanese is set upright at 600. Japanese data
+   * inside a Vietnamese heading (the /services groups, /branches names) keeps
+   * the text face above. `:where()` keeps this at the specificity of the sans
+   * rule, so the later `.t-jp-serif` accent class (kickers, the tategaki) wins.
+   */
+  .site-shell :where(.t-h1, .t-h2):lang(ja) {
+    font-family: var(--site-face-jp-serif);
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .site-shell .t-jp-serif {
+    font-family: var(--site-face-jp-serif);
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  /*
+   * The Japanese page (site-i18n plan section 8). Every rule below starts at
+   * `.site-shell:lang(ja)`, the shell of a /ja page, so a /vi page (including
+   * its Japanese data, tagged lang="ja") renders exactly as before.
+   * Faces: body in --site-face-ja (system Gothic, Inter for Latin and digits),
+   * h1 and h2 in --site-face-jp-serif (the rule above), no web font added.
+   */
+
+  /* YABAI and the step digits stay Playfair italic on a ja page. */
+  .site-shell:lang(ja) :where(.t-moment, .t-step) {
+    font-family: var(--site-face-display);
+    font-style: italic;
+  }
+
+  /* Kinsoku: no 、。」）ー or small kana at a line start; long emoji names still wrap. */
+  .site-shell:lang(ja) {
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  /* Headings and leads break between phrases (Chrome, Edge) and balance their lines. */
+  .site-shell:lang(ja) :where(.t-h1, .t-h2, .t-lead) {
+    word-break: auto-phrase;
+    text-wrap: balance;
+  }
+
+  /*
+   * `.t-name` too: long API service names (【当店】ハンドソフトジェルオフのみ) left one
+   * character on their last line at 375 (…の / み, …つけ放 / 題); pretty avoids that.
+   */
+  .site-shell:lang(ja) :where(.t-body, .t-small, .t-name) {
+    text-wrap: pretty;
+  }
+
+  .site-shell:lang(ja) .t-body {
+    line-height: 1.8;
+  }
+
+  .site-shell:lang(ja) .t-h1,
+  .site-shell:lang(ja) .t-h2 {
+    line-height: 1.45;
+  }
+
+  /*
+   * A phrase that never breaks inside: the <ph> rich tag (SITE_RICH_TAGS.ph).
+   * iOS Safari has no auto-phrase, so ja headings mark their phrases.
+   */
+  /*
+   * The phrase span inherits its heading's face: on a ja page it also matches
+   * `.site-shell :lang(ja)` (the Gothic data rule above), which set the sans face
+   * on the span itself, so every <ph> heading rendered Gothic, not Noto Serif JP.
+   * <ph> only appears in ja values, so a /vi page is unchanged.
+   */
+  .site-shell .site-ph {
+    display: inline-block;
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  .site-shell .measure {
+    max-width: 62ch;
+  }
+
+  .site-shell .site-rule-top {
+    border-top: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-rule-bottom {
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-nowrap {
+    white-space: nowrap;
+  }
+
+  /* ---- panels and cards ------------------------------------------------- */
+
+  .site-shell .site-panel {
+    background: var(--surface-secondary);
+    padding: 24px;
+    border-radius: 0;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-panel {
+      padding: 48px;
+    }
+  }
+
+  .site-shell .site-card {
+    position: relative;
+    display: block;
+    border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-radius: 0;
+    background: var(--background);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      transform var(--m-in) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      box-shadow var(--m-out) var(--m-ease);
+  }
+
+  /* ---- buttons ---------------------------------------------------------- */
+
+  .site-shell .site-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 24px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-family: var(--site-face-text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      background-color var(--m-in) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      color var(--m-in) var(--m-ease),
+      transform var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-btn--primary {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .site-shell .site-btn--secondary {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+    color: var(--foreground);
+  }
+
+  /* The large size, for the one closing call to action (critique item 14). */
+  .site-shell .site-btn--lg {
+    min-height: 56px;
+    padding: 0 32px;
+  }
+
+  .site-shell .site-btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: var(--m-press);
+  }
+
+  .site-shell .site-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 639.98px) {
+    .site-shell .site-btn--block {
+      display: flex;
+      width: 100%;
+    }
+  }
+
+  /* ---- text link: drawn underline, optional arrow ----------------------- */
+
+  .site-shell .site-link {
+    color: var(--accent);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .site-shell .site-link--ink {
+    color: var(--foreground);
+  }
+
+  .site-shell .site-link-text {
+    background-image:
+      linear-gradient(currentColor, currentColor),
+      linear-gradient(var(--site-rule), var(--site-rule));
+    background-repeat: no-repeat;
+    background-position:
+      0 100%,
+      0 100%;
+    background-size:
+      0% 1px,
+      100% 1px;
+    padding-bottom: 2px;
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+
+  /* A stand-alone action link: the text stays its size, the target is 44 px tall. */
+  .site-shell .site-target {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-shell .site-link-arrow {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 6px;
+    vertical-align: -0.125em;
+    transition: transform var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-link:focus-visible .site-link-text {
+    background-size:
+      100% 1px,
+      100% 1px;
+  }
+
+  /* ---- photographs ------------------------------------------------------ */
+
+  .site-shell .site-photo {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--surface-secondary);
+  }
+
+  .site-shell .site-photo[data-ratio="3/4"] {
+    aspect-ratio: 3 / 4;
+  }
+
+  .site-shell .site-photo[data-ratio="4/5"] {
+    aspect-ratio: 4 / 5;
+  }
+
+  .site-shell .site-photo[data-ratio="1/1"] {
+    aspect-ratio: 1 / 1;
+  }
+
+  .site-shell .site-photo[data-ratio="4/3"] {
+    aspect-ratio: 4 / 3;
+  }
+
+  .site-shell .site-photo[data-frame="parent"] {
+    height: 100%;
+  }
+
+  .site-shell .site-photo-img {
+    object-fit: cover;
+    object-position: center;
+    transition:
+      transform var(--m-image) var(--m-ease),
+      filter var(--m-image) var(--m-ease);
+  }
+
+  /*
+   * Dark theme (critique item 28): the studio photos are shot on white, so they
+   * glare on the near-black ground. Dim them slightly and sit each frame in
+   * the ground with a 1 px inset rule. Tokens and colours are unchanged.
+   */
+  .site-shell .site-photo-img:where(.dark *) {
+    filter: brightness(0.88) contrast(1.04);
+  }
+
+  .site-shell .site-photo:where(.dark *) {
+    outline: 1px solid var(--site-rule);
+    outline-offset: -1px;
+  }
+
+  .site-shell .site-photo-link {
+    display: block;
+    color: inherit;
+  }
+
+  .site-shell .site-photo-link[data-frame="parent"] {
+    height: 100%;
+  }
+
+  /* ---- price ------------------------------------------------------------ */
+
+  .site-shell .site-price-prefix {
+    font-weight: 400;
+  }
+
+  .site-shell .site-price-amount {
+    white-space: nowrap;
+  }
+
+  .site-shell .site-price-was {
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* ---- ruled rows ------------------------------------------------------- */
+
+  .site-shell .site-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-height: 64px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-row-media {
+    flex: none;
+    width: var(--site-row-media, 96px);
+  }
+
+  .site-shell .site-row-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .site-shell .site-row-title {
+    display: block;
+    font-family: var(--site-face-text);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  /*
+   * ServiceName (critique item 16): the 【tag】 on its own muted line, phrases
+   * that never break inside, and Japanese line breaking on Japanese names.
+   */
+  .site-shell .site-svc-tag {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-svc-phrase {
+    display: inline-block;
+  }
+
+  .site-shell .site-svc:lang(ja),
+  .site-shell .site-row-title:lang(ja) {
+    word-break: auto-phrase;
+    line-break: strict;
+  }
+
+  .site-shell .site-row-meta {
+    margin-top: 4px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-row-aside {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    text-align: right;
+  }
+
+  .site-shell .site-row-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The title link covers the whole row; asides sit above it and stay clickable. */
+  .site-shell .site-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .site-shell .site-row-link .site-row-title-text {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    padding-bottom: 2px;
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-row-link:focus-visible {
+    outline: none;
+  }
+
+  .site-shell .site-row:has(.site-row-link:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .site-shell .site-row-link:focus-visible .site-row-title-text {
+    background-size: 100% 1px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-row {
+      gap: 24px;
+    }
+
+    .site-shell .site-row-media {
+      width: var(--site-row-media, 120px);
+    }
+  }
+
+  /* ---- states ----------------------------------------------------------- */
+
+  .site-shell .site-skel {
+    display: block;
+    width: 100%;
+    border-radius: 0;
+    background: var(--surface-secondary);
+  }
+
+  .site-shell .site-section[data-tone="alt"] .site-skel,
+  .site-shell .site-panel .site-skel {
+    background: color-mix(in srgb, var(--foreground) 7%, var(--surface-secondary));
+  }
+
+  .site-shell .site-skel--line {
+    width: 70%;
+    height: 1lh;
+    padding-block: 0.2lh;
+    background-clip: content-box;
+  }
+
+  .site-shell .site-skel-lines {
+    display: block;
+  }
+
+  .site-shell .site-skel-lines > .site-skel--line {
+    width: 100%;
+  }
+
+  .site-shell .site-skel-lines > .site-skel--line:last-child:not(:first-child) {
+    width: 60%;
+  }
+
+  .site-shell .site-skel--block {
+    min-height: 64px;
+  }
+
+  .site-shell .site-skel--photo {
+    aspect-ratio: 1 / 1;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="3/4"] {
+    aspect-ratio: 3 / 4;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="4/5"] {
+    aspect-ratio: 4 / 5;
+  }
+
+  .site-shell .site-skel--photo[data-ratio="4/3"] {
+    aspect-ratio: 4 / 3;
+  }
+
+  .site-shell .site-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px 0;
+  }
+
+  .site-shell .site-state-body {
+    margin-top: -8px;
+  }
+
+  /* ---- branch facts and switcher ---------------------------------------- */
+
+  /* No gap between fact lines: the 44 px link targets carry their own air (review R-5). */
+  .site-shell .site-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .site-shell .site-facts-name {
+    margin-bottom: 12px;
+  }
+
+  .site-shell .site-facts-muted {
+    color: var(--muted);
+  }
+
+  .site-shell .site-facts-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    /* The links are 44 px targets; their own height gives the space above. */
+    margin-top: 0;
+  }
+
+  /* Compact: two 44 px rows, the name with the phone beside it, then the address. */
+  .site-shell .site-facts--compact {
+    gap: 0;
+  }
+
+  .site-shell .site-facts-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .site-shell .site-facts--compact .site-facts-name {
+    margin-bottom: 0;
+  }
+
+  .site-shell .site-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .site-shell .site-switch-label {
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .site-shell .site-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--site-rule);
+    border-radius: 2px;
+    color: var(--foreground);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      outline-offset var(--m-out) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      background-color var(--m-in) var(--m-ease);
+  }
+
+  .site-shell .site-chip[aria-current="true"],
+  .site-shell .site-chip[aria-current="page"] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+
+  /* ---- shell: skip link, header, phone menu, action bar ----------------- */
+
+  .site-shell .site-skip:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .site-shell .site-skip:focus {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 70;
+    padding: 12px 16px;
+    border: 1px solid var(--foreground);
+    border-radius: 2px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .site-shell #main {
+    scroll-margin-top: calc(var(--site-nav) + 1px);
+  }
+
+  .site-shell .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--background);
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: var(--site-nav);
+  }
+
+  .site-shell .site-header-nav {
+    display: none;
+  }
+
+  .site-shell .site-header-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-shell .site-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .site-shell .site-navword {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-family: var(--site-face-text);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      color var(--m-in) var(--m-ease),
+      outline-offset var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-navword-text {
+    padding-block: 4px;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    transition: background-size var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-navword[aria-current="page"] {
+    color: var(--foreground);
+  }
+
+  .site-shell .site-navword[aria-current="page"] .site-navword-text {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-size: 100% 2px;
+  }
+
+  .site-shell .site-navword:focus-visible {
+    color: var(--foreground);
+  }
+
+  .site-shell .site-iconbtn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--foreground);
+    cursor: pointer;
+    transition:
+      background-color var(--m-in) var(--m-ease),
+      border-color var(--m-in) var(--m-ease),
+      outline-offset var(--m-out) var(--m-ease);
+  }
+
+  .site-shell .site-iconbtn--outline {
+    border-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  }
+
+  .site-shell .site-iconbtn:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  .site-shell .site-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .site-shell .site-account-name {
+    max-width: 160px;
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+
+  .site-shell .site-header-book {
+    display: none;
+  }
+
+  .site-shell .site-desk {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-header-book {
+      display: inline-flex;
+    }
+
+    .site-shell .site-header-actions {
+      gap: 12px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-header-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .site-shell .site-header-nav {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .site-shell .site-header-actions {
+      justify-self: end;
+      gap: 16px;
+    }
+
+    .site-shell .site-desk {
+      display: inline-flex;
+    }
+
+    .site-shell .site-header-menu {
+      display: none;
+    }
+  }
+
+  .site-shell .site-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--background);
+  }
+
+  .site-shell .site-menu-top {
+    flex: none;
+    border-bottom: 1px solid var(--site-rule);
+  }
+
+  .site-shell .site-menu-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: var(--site-nav);
+  }
+
+  .site-shell .site-menu-body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    padding: 8px 0 calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .site-shell .site-menu-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    border-bottom: 1px solid var(--site-rule);
+    color: var(--foreground);
+    font-family: var(--site-face-text);
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+
+  .site-shell .site-menu-account {
+    justify-content: space-between;
+  }
+
+  .site-shell .site-menu-account-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .site-shell .site-menu-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .site-shell .site-menu-row.site-menu-action {
+    min-height: 56px;
+    border-bottom: 1px solid var(--site-rule);
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+
+  .site-shell .site-menu-action:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  .site-shell .site-menu-foot {
+    display: grid;
+    gap: 24px;
+    margin-top: auto;
+    padding-top: 32px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-menu-foot {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-menu {
+      display: none;
+    }
+  }
+
+  .site-shell .site-actionbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    padding: 7px var(--site-gut) calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--site-rule);
+    background: var(--background);
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-actionbar {
+      display: none;
+    }
+  }
+
+  /* ---- footer: the booking close and the directory ---------------------- */
+
+  .site-shell .site-closing {
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
+    padding-bottom: var(--site-bar);
+  }
+
+  /*
+   * The close (critique item 14): a full-bleed --surface-secondary band, the
+   * heading at h1 size, one line and a 56 px button, all centred. The logo is
+   * the only wordmark. The footer takes its content height.
+   */
+  .site-shell .site-close {
+    padding: 96px 0;
+    background: var(--surface-secondary);
+    text-align: center;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-close {
+      padding: 112px 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-close {
+      padding: 128px 0;
+    }
+  }
+
+  .site-shell .site-close-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .site-shell .site-close-title {
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+
+  .site-shell .site-close-line {
+    max-width: 48ch;
+    margin-top: 16px;
+  }
+
+  .site-shell .site-close-book {
+    margin-top: 32px;
+  }
+
+  .site-shell .site-directory {
+    padding: 64px 0 16px;
+  }
+
+  .site-shell .site-closing[data-close] .site-dir-grid {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  @media (max-width: 639.98px) {
+    .site-shell .site-directory {
+      padding-top: 48px;
+    }
+  }
+
+  .site-shell .site-closing:not([data-close]) .site-directory {
+    padding-top: var(--site-padb);
+  }
+
+  .site-shell .site-dir-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px var(--site-gap);
+    padding-top: 24px;
+    border-top: 1px solid var(--site-rule);
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-dir-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell .site-dir-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    /* The branches column is widest so a Japanese address stays on one line. */
+    .site-shell .site-dir-brand {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: start;
+    }
+
+    .site-shell .site-dir-pages,
+    .site-shell .site-dir-info {
+      grid-column: span 2;
+    }
+
+    .site-shell .site-dir-branches {
+      grid-column: span 5;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .site-shell .site-dir-info {
+      grid-column: span 3;
+    }
+
+    .site-shell .site-dir-branches {
+      grid-column: span 4;
+    }
+  }
+
+  .site-shell .site-dir-label {
+    margin-bottom: 8px;
+    color: var(--muted);
+  }
+
+  .site-shell .site-dir-line {
+    margin-top: 12px;
+    max-width: 30ch;
+  }
+
+  .site-shell .site-foot-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-footword {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .site-shell .site-dir-branch-list {
+    display: grid;
+    gap: 16px;
+  }
+
+  .site-shell .site-legal {
+    color: var(--muted);
+  }
+
+  /* The language switcher (site-i18n plan section 2.6): header from 640 px, footer list at every width. */
+  .site-shell .site-lang--header {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-lang--header {
+      display: inline-flex;
+    }
+  }
+
+  .site-shell .site-lang-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-shell .site-lang-list .site-navword {
+    font-size: 14px;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell .site-legal {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* From 1024 the legal line closes the brand column, level with the grid foot. */
+  @media (min-width: 1024px) {
+    .site-shell .site-legal {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: end;
+    }
+  }
+
+  /* ---- focus: a 2 px ring whose offset settles from 6 px to 2 px --------- */
+
+  .site-shell :where(a, button, input, select, textarea, summary, [tabindex]) {
+    outline: 2px solid transparent;
+    outline-offset: 6px;
+    transition-property: outline-offset, outline-color;
+    transition-duration: var(--m-out);
+    transition-timing-function: var(--m-ease);
+  }
+
+  .site-shell :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .site-shell :is(.site-btn, .site-chip, .site-card):focus-visible {
+    outline-color: var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- the hover layer: only for a fine pointer -------------------------- */
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-shell .site-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .site-shell .site-btn--primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .site-shell .site-btn--secondary:hover:not(:disabled) {
+      border-color: var(--foreground);
+      background: var(--surface-secondary);
+    }
+
+    .site-shell .site-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .site-shell .site-link:hover .site-link-text {
+      background-size:
+        100% 1px,
+        100% 1px;
+    }
+
+    .site-shell .site-link:hover .site-link-arrow {
+      transform: translateX(3px);
+    }
+
+    .site-shell .site-row:hover .site-row-title-text {
+      background-size: 100% 1px;
+    }
+
+    .site-shell .site-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+      box-shadow: var(--shadow-atelier);
+    }
+
+    .site-shell .site-photo-link:hover .site-photo-img,
+    .site-shell .site-card:hover .site-photo-img {
+      transform: scale(1.03);
+    }
+
+    /* A linked photo returns to full brightness while it is pointed at (dark only dims). */
+    .site-shell .site-photo-link:hover .site-photo-img,
+    .site-shell .site-card:hover .site-photo-img {
+      filter: none;
+    }
+
+    .site-shell .site-chip:hover:not([aria-current]) {
+      border-color: var(--foreground);
+    }
+
+    .site-shell .site-navword:hover {
+      color: var(--foreground);
+    }
+
+    .site-shell .site-navword:hover:not([aria-current="page"]) .site-navword-text {
+      background-size: 100% 1px;
+    }
+
+    .site-shell .site-iconbtn:hover:not(:disabled) {
+      background: var(--surface-secondary);
+    }
+
+    .site-shell .site-iconbtn--outline:hover:not(:disabled) {
+      border-color: var(--foreground);
+    }
+  }
+
+  .site-shell .site-photo-link:focus-visible .site-photo-img,
+  .site-shell .site-card:focus-visible .site-photo-img {
+    transform: scale(1.03);
+  }
+
+  /* ---- reduced motion: colours still change, nothing travels ------------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-shell :is(.site-btn, .site-card, .site-photo-img, .site-link-arrow) {
+      transform: none !important;
+    }
+
+    .site-shell :is(.site-link-text, .site-row-title-text) {
+      transition: none;
+    }
+
+    .site-shell :where(a, button, input, select, textarea, summary, [tabindex]) {
+      outline-offset: 2px;
+    }
+  }
+}

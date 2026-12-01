@@ -246,12 +246,297 @@ for (const file of SCOPE.flatMap((directory) => walk(directory))) {
   }
 }
 
+// == customer site (site-i18n plan section 3.4) ====================================
+/**
+ * A second, site-only block. It reads only messages/site/{vi,ja}/*.json and the
+ * site scope, and prints after a `site:` heading, so everything above that
+ * heading is exactly the admin check's output. The site has no `en`.
+ */
+const SITE_LOCALES = ["vi", "ja"];
+const SITE_MESSAGES = join("messages", "site");
+const SITE_SCOPE = [
+  "src/app/(site)",
+  "src/components/site",
+  "src/components/layouts/ShellNav",
+  "src/components/layouts/ShellFooter",
+  "src/components/pages/client/HomePage",
+  "src/components/overlays/auth/CustomerLoginDialog",
+];
+
+const siteFailures = [];
+const siteNotes = [];
+
+function readSiteCatalogue(locale) {
+  const out = new Map();
+  let files = [];
+  try {
+    files = readdirSync(join(SITE_MESSAGES, locale)).filter((file) => file.endsWith(".json"));
+  } catch {
+    siteFailures.push(`messages/site/${locale}/ is missing`);
+  }
+  for (const file of files) {
+    const namespace = file.replace(/\.json$/, "");
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(join(SITE_MESSAGES, locale, file), "utf8"));
+    } catch (error) {
+      siteFailures.push(`messages/site/${locale}/${file} is not valid JSON: ${error.message}`);
+      continue;
+    }
+    out.set(`site.${namespace}`, "");
+    flatten(parsed, `site.${namespace}`, out);
+  }
+  // Namespace entries mark a file; drop them once they hold keys of their own.
+  for (const key of [...out.keys()]) if (out.get(key) === "" && [...out.keys()].some((other) => other.startsWith(`${key}.`))) out.delete(key);
+  return { files: new Set(files), values: out };
+}
+
+const siteCatalogues = Object.fromEntries(SITE_LOCALES.map((locale) => [locale, readSiteCatalogue(locale)]));
+const siteVi = siteCatalogues.vi.values;
+const siteJa = siteCatalogues.ja.values;
+const isFileMarker = (key, value) => value === "" && !key.slice("site.".length).includes(".");
+
+// -- S1. file and key parity, no empty value ----------------------------------------
+for (const [locale, other] of [["ja", "vi"], ["vi", "ja"]]) {
+  for (const file of siteCatalogues[locale].files) {
+    if (!siteCatalogues[other].files.has(file)) siteFailures.push(`messages/site/${locale}/${file} has no messages/site/${other}/${file}`);
+  }
+  const missing = [...siteCatalogues[other].values.keys()].filter((key) => !siteCatalogues[locale].values.has(key));
+  if (missing.length) {
+    siteFailures.push(`site ${locale} is missing ${missing.length} key(s): ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}`);
+  }
+}
+for (const locale of SITE_LOCALES) {
+  for (const [key, value] of siteCatalogues[locale].values) {
+    if (!isFileMarker(key, value) && !value.trim()) siteFailures.push(`site ${locale} ${key} is empty`);
+  }
+}
+
+// -- S2. a ja value left as the Vietnamese text -------------------------------------
+// For the admin this is a note; on a customer site it is a defect a Japanese visitor sees.
+for (const [key, value] of siteJa) {
+  if (siteVi.get(key) === value && VIETNAMESE.test(value)) siteFailures.push(`site ja ${key} still holds the Vietnamese text: ${JSON.stringify(value)}`);
+}
+
+// -- S3. placeholder and tag parity ---------------------------------------------------
+const icuArguments = (value) => new Set([...value.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]));
+// `ph` (phrase span) is Japanese line-breaking typography, which plan section 8 allows in ja only,
+// so it is left out of the parity check. Every other tag must match between vi and ja.
+const icuTags = (value) => new Set([...value.matchAll(/<([A-Za-z]\w*)\s*\/?>/g)].map((match) => match[1]).filter((tag) => tag !== "ph"));
+const sameSet = (a, b) => a.size === b.size && [...a].every((item) => b.has(item));
+for (const [key, viValue] of siteVi) {
+  const jaValue = siteJa.get(key);
+  if (jaValue === undefined) continue;
+  const [viArgs, jaArgs] = [icuArguments(viValue), icuArguments(jaValue)];
+  if (!sameSet(viArgs, jaArgs)) siteFailures.push(`site ${key}: vi has {${[...viArgs].join(", ")}}, ja has {${[...jaArgs].join(", ")}}`);
+  const [viTags, jaTags] = [icuTags(viValue), icuTags(jaValue)];
+  if (!sameSet(viTags, jaTags)) siteFailures.push(`site ${key}: vi has <${[...viTags].join(", ")}>, ja has <${[...jaTags].join(", ")}>`);
+}
+
+// -- S4. stray scripts ----------------------------------------------------------------
+for (const locale of SITE_LOCALES) {
+  for (const [key, value] of siteCatalogues[locale].values) {
+    if (STRAY_SCRIPT.test(value)) siteFailures.push(`site ${locale} ${key} contains a character from a script neither language uses: ${JSON.stringify(value)}`);
+  }
+}
+
+// -- S5. literal keys the site code asks for ------------------------------------------
+/**
+ * The translator variable pattern (plan section 3.2 rule 7):
+ *   const t = useTranslations("site.<area>[.<section>]");
+ *   const t = await getSiteTranslator(locale, "site.<area>");
+ * then t("key"), t.rich("key", …), t.markup("key", …) or t.raw("key"). A key built
+ * from a variable is beyond a static reader: keep it over a typed list with a test.
+ */
+const siteHas = (path) => siteVi.has(path) || [...siteVi.keys()].some((key) => key.startsWith(`${path}.`));
+for (const file of SITE_SCOPE.flatMap((directory) => walk(directory))) {
+  const source = readFileSync(file, "utf8");
+  const hooks = [
+    ...source.matchAll(/const (\w+) = useTranslations\("([^"]+)"\)/g),
+    ...source.matchAll(/const (\w+) = (?:await )?(?:getSiteTranslator|createSiteTranslator)\([^,()]+, "([^"]+)"\)/g),
+  ].sort((a, b) => a.index - b.index);
+  for (const [position, hook] of hooks.entries()) {
+    const [, variable, namespace] = hook;
+    if (!namespace.startsWith("site.")) {
+      siteFailures.push(`${file} reads the namespace ${namespace}; site code reads only site.*`);
+      continue;
+    }
+    if (!siteHas(namespace)) siteFailures.push(`${file} asks for the namespace ${namespace}, which no site catalogue holds`);
+    // A file may declare `t` more than once (one per component): each declaration
+    // owns the calls up to the next declaration of the same name.
+    const next = hooks.slice(position + 1).find((other) => other[1] === variable);
+    const scope = source.slice(hook.index, next ? next.index : source.length);
+    const calls = scope.matchAll(new RegExp(String.raw`\b${variable}(?:\.rich|\.markup|\.raw)?\("([^"{}]+)"`, "g"));
+    for (const [, key] of calls) {
+      const full = `${namespace}.${key}`;
+      if (!siteHas(full)) siteFailures.push(`${file} asks for ${full}, which no site catalogue holds`);
+    }
+  }
+}
+
+// -- S6. leaks in the site scope ------------------------------------------------------
+/**
+ * Hard-coded customer copy: a quoted literal or JSX text holding Vietnamese
+ * diacritics or kana/kanji. These were notes while the pages were converted
+ * (phase B); since the integration of every area they fail. Tests, fixtures,
+ * test utilities and the two frozen Vietnamese legal documents are out of
+ * scope, as is any line carrying `i18n-check: allow <reason>`.
+ */
+const SITE_ENFORCE_LEAKS = true;
+const JAPANESE_TEXT = /[぀-ヿ㐀-䶿一-鿿]/;
+const SITE_COPY = new RegExp(`${VIETNAMESE.source}|${JAPANESE_TEXT.source}`);
+const isSiteSource = (path) =>
+  /\.tsx?$/.test(path) &&
+  !/\.test\.tsx?$/.test(path) &&
+  !/\.test-utils\.tsx?$/.test(path) &&
+  !/[\\/]test-utils\.tsx?$/.test(path) &&
+  !/-fixtures\.tsx?$/.test(path) &&
+  !/-document-vi\.tsx$/.test(path);
+
+function findSiteLeaks() {
+  const found = [];
+  for (const path of SITE_SCOPE.flatMap((directory) => walkAll(directory)).filter(isSiteSource)) {
+    const lines = readFileSync(path, "utf8").split(/\r?\n/);
+    let inJsxComment = false;
+    let inBlockComment = false;
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (inBlockComment) {
+        if (line.includes("*/")) inBlockComment = false;
+        return;
+      }
+      if (trimmed.startsWith("/*")) {
+        if (!line.includes("*/")) inBlockComment = true;
+        return;
+      }
+      if (inJsxComment) {
+        if (line.includes("*/}")) inJsxComment = false;
+        return;
+      }
+      if (trimmed.startsWith("{/*")) {
+        if (!line.includes("*/}")) inJsxComment = true;
+        return;
+      }
+      if (trimmed.startsWith("//") || trimmed.startsWith("*")) return;
+      if (line.includes("i18n-check: allow")) return;
+      const code = line.replace(/\s\/\/.*$/, "");
+      if (!SITE_COPY.test(code)) return;
+      const quoted = code.match(/"[^"]*"|'[^']*'|`[^`]*`/g) ?? [];
+      const jsxText = code.match(/>[^<>{}]+</g) ?? [];
+      const plainJsxText = /^[^<>{};=]*$/.test(code.trim()) && SITE_COPY.test(code) ? [code.trim()] : [];
+      const hits = [...quoted, ...jsxText, ...plainJsxText].filter((value) => SITE_COPY.test(value));
+      if (hits.length) found.push({ file: relative(process.cwd(), path), line: index + 1 });
+    });
+  }
+  return found;
+}
+
+/** Like walk(), without its admin data.ts exclusion: the site filter above decides. */
+function walkAll(directory, files = []) {
+  let entries;
+  try {
+    entries = readdirSync(directory);
+  } catch {
+    return files;
+  }
+  for (const entry of entries) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) walkAll(path, files);
+    else files.push(path);
+  }
+  return files;
+}
+
+const siteLeaks = findSiteLeaks();
+if (siteLeaks.length) {
+  const byFile = new Map();
+  for (const leak of siteLeaks) byFile.set(leak.file, (byFile.get(leak.file) ?? 0) + 1);
+  const message = `${siteLeaks.length} hardcoded Vietnamese or Japanese line(s) in ${byFile.size} site file(s) still to convert`;
+  if (SITE_ENFORCE_LEAKS) {
+    siteFailures.push(message);
+    for (const leak of siteLeaks.slice(0, 40)) siteFailures.push(`    ${leak.file}:${leak.line}`);
+  } else {
+    siteNotes.push(message);
+    for (const [file, count] of [...byFile].sort((a, b) => b[1] - a[1])) siteNotes.push(`    ${file} (${count})`);
+  }
+}
+
+// -- S7. site glossary drift (note) ---------------------------------------------------
+/** docs/specs/i18n-site-glossary.md: the `| VI | JA | Note |` tables of the site glossary. */
+function readSiteGlossary() {
+  const rows = [];
+  let text = "";
+  try {
+    text = readFileSync(join("docs", "specs", "i18n-site-glossary.md"), "utf8");
+  } catch {
+    siteFailures.push("docs/specs/i18n-site-glossary.md is missing");
+    return rows;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const cells = line.split("|").map((cell) => cell.trim());
+    if (cells.length < 5 || !cells[1] || cells[1] === "VI" || cells[1].startsWith("---")) continue;
+    const vi = cells[1].replace(/`/g, "");
+    if (!VIETNAMESE.test(vi) || /[{}]/.test(vi)) continue;
+    const ja = cells[2].replace(/`/g, "").split(/\s+\/\s+/).map((term) => term.trim()).filter(Boolean);
+    if (ja.length) rows.push({ vi, ja });
+  }
+  return rows;
+}
+
+const siteGlossary = readSiteGlossary();
+if (!siteGlossary.length) siteFailures.push("site glossary table parsed as empty — docs/specs/i18n-site-glossary.md has changed shape");
+const siteDrift = [];
+for (const [key, viValue] of siteVi) {
+  const jaValue = siteJa.get(key);
+  if (jaValue === undefined || isFileMarker(key, viValue)) continue;
+  const lowerVi = viValue.toLowerCase();
+  const matched = siteGlossary.filter((term) => lowerVi.includes(term.vi.toLowerCase()));
+  const terms = matched.filter((term) => !matched.some((other) => other !== term && other.vi.toLowerCase().includes(term.vi.toLowerCase())));
+  for (const term of terms) {
+    if (!term.ja.some((expected) => jaValue.includes(expected))) {
+      siteDrift.push(`${key}: vi says "${term.vi}", glossary says "${term.ja.join(" / ")}", ja says "${jaValue}"`);
+    }
+  }
+}
+if (siteDrift.length) {
+  siteNotes.push(`${siteDrift.length} ja value(s) do not use the site glossary term — substring matching, so expect false alarms on rephrasing:`);
+  for (const entry of siteDrift.slice(0, 20)) siteNotes.push(`    ${entry}`);
+  if (siteDrift.length > 20) siteNotes.push(`    …and ${siteDrift.length - 20} more`);
+}
+
+// -- S8. Japanese style (note) ----------------------------------------------------------
+/** glossary.md section 2: full-width punctuation, 〜 for ranges, no space inside Japanese, never あなた. */
+const KANA_KANJI = "\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff";
+const JA_STYLE = [
+  [new RegExp(`[${KANA_KANJI}][?!,.]|[?!,.][${KANA_KANJI}]`), "a half-width ? ! , . next to Japanese"],
+  [/~|\d\s?-\s?\d/, "~ or - used as a range (use 〜)"],
+  [new RegExp(`[${KANA_KANJI}\\u3000-\\u303f\\uff01-\\uff60] +[${KANA_KANJI}\\u3000-\\u303f\\uff01-\\uff60]`), "a space between two Japanese characters"],
+  [/あなた/, "あなた (drop the subject or say お客様)"],
+];
+const styleNotes = [];
+for (const [key, value] of siteJa) {
+  for (const [pattern, reason] of JA_STYLE) if (pattern.test(value)) styleNotes.push(`${key}: ${reason}: ${JSON.stringify(value)}`);
+}
+if (styleNotes.length) {
+  siteNotes.push(`${styleNotes.length} ja style note(s):`);
+  for (const entry of styleNotes.slice(0, 20)) siteNotes.push(`    ${entry}`);
+  if (styleNotes.length > 20) siteNotes.push(`    …and ${styleNotes.length - 20} more`);
+}
+
 // -- report ----------------------------------------------------------------------
 for (const note of notes) console.log(note.startsWith("    ") ? note : `note: ${note}`);
 for (const failure of failures) console.error(`fail: ${failure}`);
 
-if (failures.length) {
-  console.error(`\ni18n check failed (${failures.length}).`);
+console.log("\nsite:");
+for (const note of siteNotes) console.log(note.startsWith("    ") ? note : `note: ${note}`);
+for (const failure of siteFailures) console.error(`fail: ${failure}`);
+if (!siteNotes.length && !siteFailures.length) {
+  const count = [...siteVi].filter(([key, value]) => !isFileMarker(key, value)).length;
+  console.log(`site catalogues clean (${count} key(s) per locale).`);
+}
+
+if (failures.length || siteFailures.length) {
+  console.error(`\ni18n check failed (${failures.length + siteFailures.length}).`);
   process.exit(1);
 }
 console.log(`\ni18n check passed.${ENFORCE_LEAKS ? "" : " Leak enforcement is off until every screen is converted."}`);

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import { DataText } from "./DataText";
 import type { SiteBranch } from "./data/model";
 import type { Href } from "./types";

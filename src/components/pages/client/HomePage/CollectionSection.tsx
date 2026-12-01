@@ -1,12 +1,17 @@
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
 import { Photo, SectionHead, SiteSection, Skeleton } from "@/components/site";
-import { formatMoney } from "@/lib/admin-format";
+import { formatPrice } from "@/components/site/format";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
 import { FactsBand } from "./FactsBand";
-import { homeCopy } from "./home-copy";
 import type { CollectionModel, FactsModel, HomePhoto } from "./home-model";
 import { KickedTitle } from "./Kicker";
 
-const COPY = homeCopy.collection;
+/** The price part of the lead stays on one line. */
+const nowrap = (chunks: ReactNode) => <span className="whitespace-nowrap">{chunks}</span>;
+
 const PHOTO_SIZES = "(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 34vw, 50vw";
 
 /**
@@ -48,12 +53,14 @@ export const CollectionSection = ({
   collection: CollectionModel;
   facts: FactsModel;
 }) => {
+  const t = useTranslations("site.home");
+  const locale = useSiteLocale();
   if (collection.status === "hidden") {
     // The phone facts still need a home when there is no collection.
     return facts.status === "hidden" ? null : (
       <SiteSection id="facts" labelledBy="facts-title" className="sm:hidden">
         <h2 id="facts-title" className="sr-only">
-          {homeCopy.facts.title}
+          {t("facts.title")}
         </h2>
         <FactsBand facts={facts} />
       </SiteSection>
@@ -61,30 +68,31 @@ export const CollectionSection = ({
   }
 
   const ready = collection.status === "ready";
-  const lead = ready ? (
-    <>
-      {COPY.lead.count(collection.count)}
-      {collection.minPrice !== null && collection.maxPrice !== null ? (
-        <span className="whitespace-nowrap">
-          {collection.minPrice === collection.maxPrice
-            ? COPY.lead.from(formatMoney(collection.minPrice))
-            : COPY.lead.range(formatMoney(collection.minPrice), formatMoney(collection.maxPrice))}
-        </span>
-      ) : null}
-      {COPY.lead.end}
-    </>
-  ) : (
-    <Skeleton shape="line" />
-  );
+  let lead: ReactNode = <Skeleton shape="line" />;
+  if (ready) {
+    const { count, minPrice, maxPrice } = collection;
+    if (minPrice === null || maxPrice === null) {
+      lead = t("collection.lead.plain", { count });
+    } else if (minPrice === maxPrice) {
+      lead = t.rich("collection.lead.from", { count, min: formatPrice(minPrice, locale), nowrap });
+    } else {
+      lead = t.rich("collection.lead.range", {
+        count,
+        min: formatPrice(minPrice, locale),
+        max: formatPrice(maxPrice, locale),
+        nowrap,
+      });
+    }
+  }
   const photos: ReadonlyArray<HomePhoto | null> = ready ? collection.photos : [null, null, null, null, null];
 
   return (
     <SiteSection id="designs" labelledBy="designs-title" h={1} busy={!ready} className="@container">
       <SectionHead
         id="designs-title"
-        title={<KickedTitle kicker={COPY.kicker} title={COPY.title} />}
+        title={<KickedTitle kicker={t("collection.kicker")} title={t("collection.title")} />}
         lead={lead}
-        action={{ href: "/designs", label: COPY.action }}
+        action={{ href: "/designs", label: t("collection.action") }}
       />
       <div className={BAND}>
         {photos.map((photo, index) => (

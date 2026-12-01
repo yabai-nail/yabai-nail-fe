@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowRightStartOnRectangleIcon, MoonIcon, SunIcon, UserIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import { Link } from "@/i18n/site/navigation";
 import { useEffect, useRef, type RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { BranchFacts } from "@/components/site";
+import { BranchFacts, LanguageSwitcher } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
-import type { ShellNavAccount, ShellNavActions, ShellNavRoute } from "./component";
+import type { ShellNavAccount, ShellNavActions, ShellNavCopy, ShellNavRoute } from "./component";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -16,7 +16,7 @@ const DESKTOP = "(min-width: 1024px)";
 
 export type MobileMenuProps = {
   readonly open: boolean;
-  readonly brand: string;
+  readonly copy: ShellNavCopy;
   readonly routes: ReadonlyArray<ShellNavRoute>;
   readonly account: ShellNavAccount;
   readonly isDark: boolean;
@@ -34,7 +34,7 @@ export type MobileMenuProps = {
  */
 export function MobileMenu({
   open,
-  brand,
+  copy,
   routes,
   account,
   isDark,
@@ -104,18 +104,18 @@ export function MobileMenu({
       id="site-menu"
       role="dialog"
       aria-modal="true"
-      aria-label="Menu"
+      aria-label={copy.menuDialogLabel}
       className="site-menu"
     >
       <div className="site-menu-top">
         <div className="site-wrap site-menu-top-row">
-          <Link href="/" onNavigate={closeMenu} className="site-header-logo" aria-label={`${brand} — Trang chủ`}>
+          <Link href="/" onNavigate={closeMenu} className="site-header-logo" aria-label={copy.homeLabel}>
             <BrandMark className="h-9 sm:h-10" />
           </Link>
           <button
             type="button"
             onClick={closeMenu}
-            aria-label="Đóng menu"
+            aria-label={copy.menuClose}
             className="site-iconbtn site-iconbtn--outline"
           >
             <XMarkIcon aria-hidden="true" className="size-6" />
@@ -124,7 +124,7 @@ export function MobileMenu({
       </div>
 
       <div className="site-wrap site-menu-body">
-        <nav aria-label="Điều hướng trên thiết bị di động">
+        <nav aria-label={copy.menuNavLabel}>
           <ul className="site-menu-list">
             {routes.map((route) => (
               <li key={route.id}>
@@ -153,7 +153,7 @@ export function MobileMenu({
                 className="site-menu-row site-menu-action"
               >
                 <UserIcon aria-hidden="true" className="size-5" />
-                Đăng nhập
+                {copy.signIn}
               </button>
             </li>
           ) : null}
@@ -174,10 +174,14 @@ export function MobileMenu({
                 className="site-menu-action"
               >
                 <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />
-                Đăng xuất
+                {copy.signOut}
               </button>
             </li>
           ) : null}
+
+          <li>
+            <LanguageSwitcher variant="menu" onNavigate={closeMenu} />
+          </li>
 
           <li>
             <button type="button" onClick={on.toggleTheme} className="site-menu-row site-menu-action">

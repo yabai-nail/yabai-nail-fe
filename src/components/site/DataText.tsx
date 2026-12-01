@@ -1,5 +1,8 @@
+"use client";
+
 import { Fragment, type ElementType } from "react";
-import { textLang } from "./data/model";
+import { useSiteLocale } from "@/i18n/site/use-site-locale";
+import { dataLang } from "./data/model";
 
 /** The trailing block number of a Japanese address: 1-10-18-4F, 901号, 2丁目3-10. */
 const BLOCK_NUMBER = /[0-9０-９][0-9０-９\-－‐−丁目番地号階F]*$/;
@@ -28,7 +31,11 @@ export function AddressText({ text }: { text: string }) {
   );
 }
 
-/** Renders an API string, adding lang="ja" when it holds kana or CJK. Every API string a user reads goes through it. */
+/**
+ * Renders an API string. Every API string a user reads goes through it. It
+ * sets lang when the text is in the other language than the page: lang="ja"
+ * for kana or CJK on a vi page, lang="vi" for Vietnamese diacritics on a ja page.
+ */
 export function DataText({
   text,
   as: Tag = "span",
@@ -38,8 +45,9 @@ export function DataText({
   as?: ElementType;
   className?: string;
 }) {
+  const locale = useSiteLocale();
   return (
-    <Tag lang={textLang(text)} className={className}>
+    <Tag lang={dataLang(text, locale)} className={className}>
       {text}
     </Tag>
   );

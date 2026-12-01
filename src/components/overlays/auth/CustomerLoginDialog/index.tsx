@@ -1,10 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import type { SiteTranslator } from "@/i18n/site/translator";
 import { ApiClientError, useCustomerAuth } from "@/service";
 import {
   _CustomerLoginDialog,
+  formatCountdown,
   type CustomerLoginStep,
 } from "./component";
 
@@ -23,24 +26,45 @@ const secondsUntil = (isoInstant: string | undefined): number => {
   return Math.max(0, Math.ceil((target - Date.now()) / 1000));
 };
 
-/** Vietnamese phrasing for the error codes this flow can actually produce. */
-const messageFor = (error: unknown): string => {
+/**
+ * Catalogue phrasing (site.shell.login.errors) for the error codes this flow
+ * can actually produce. The API's own `message` is never shown: any other
+ * code gets the generic line.
+ *
+ * `step` says which request failed. On the code step, the phone-challenge
+ * verify endpoint answers a wrong or expired code with `VALIDATION_FAILED`
+ * (422), and the fifth wrong code locks the challenge for 15 minutes with
+ * `OTP_VERIFICATION_LOCKED` (429). `OTP_INVALID` is the same "wrong code" from
+ * the older /auth/otp/verify route.
+ */
+export const messageFor = (
+  error: unknown,
+  t: SiteTranslator,
+  step: CustomerLoginStep = "phone",
+): string => {
   if (error instanceof ApiClientError) {
     if (error.code === "PHONE_INVALID") {
-      return "Số điện thoại không hợp lệ. Hãy nhập theo dạng 0912345678.";
+      return t("errors.phoneInvalid");
+    }
+    if (error.code === "OTP_INVALID" || (step === "otp" && error.code === "VALIDATION_FAILED")) {
+      return t("errors.otpInvalid");
+    }
+    if (error.code === "OTP_VERIFICATION_LOCKED") {
+      // Like the send limit, `retryAfterSeconds` does not survive
+      // `normalizeApiError`, so the copy states the backend's 15-minute lock.
+      return t("errors.otpLocked");
     }
     if (error.code === "OTP_SEND_LIMIT_REACHED") {
       // The backend reports `retryAfterSeconds: 3600` on this code, but
       // `normalizeApiError` does not carry that field through, so the copy
       // states the window instead of counting it down.
-      return "Bạn đã yêu cầu quá nhiều mã OTP. Vui lòng thử lại sau khoảng một giờ.";
+      return t("errors.sendLimit");
     }
     if (error.code === "NETWORK_ERROR") {
-      return "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+      return t("errors.network");
     }
-    return error.message;
   }
-  return "Không thể đăng nhập. Vui lòng thử lại.";
+  return t("errors.generic");
 };
 
 /**
@@ -54,6 +78,7 @@ export const CustomerLoginDialog = ({
   onOpenChange,
   onSignedIn,
 }: CustomerLoginDialogProps) => {
+  const t = useTranslations("site.shell.login");
   const { requestOtp, verifyOtp } = useCustomerAuth();
   const [step, setStep] = useState<CustomerLoginStep>("phone");
   const [phone, setPhone] = useState("");
@@ -119,12 +144,12 @@ export const CustomerLoginDialog = ({
         setCode("");
         setStep("otp");
       } catch (caught) {
-        if (isMountedRef.current) setError(messageFor(caught));
+        if (isMountedRef.current) setError(messageFor(caught, t));
       } finally {
         if (isMountedRef.current) setIsSubmitting(false);
       }
     },
-    [requestOtp],
+    [requestOtp, t],
   );
 
   const submitPhone = useCallback(
@@ -153,13 +178,13 @@ export const CustomerLoginDialog = ({
           onOpenChange(false);
           onSignedIn?.();
         } catch (caught) {
-          if (isMountedRef.current) setError(messageFor(caught));
+          if (isMountedRef.current) setError(messageFor(caught, t, "otp"));
         } finally {
           if (isMountedRef.current) setIsSubmitting(false);
         }
       })();
     },
-    [challengeId, code, onOpenChange, onSignedIn, reset, verifyOtp],
+    [challengeId, code, onOpenChange, onSignedIn, reset, t, verifyOtp],
   );
 
   const backToPhone = useCallback(() => {
@@ -171,6 +196,23 @@ export const CustomerLoginDialog = ({
   return (
     <_CustomerLoginDialog
       props={{
+        copy: {
+          phoneTitle: t("phoneTitle"),
+          otpTitle: t("otpTitle"),
+          phoneLead: t("phoneLead"),
+          otpLead: maskedPhone ? t("otpLead", { phone: maskedPhone }) : t("otpLeadFallback"),
+          phoneLabel: t("phoneLabel"),
+          phonePlaceholder: t("phonePlaceholder"),
+          sending: t("sending"),
+          send: t("send"),
+          codeLabel: t("codeLabel"),
+          codePlaceholder: t("codePlaceholder"),
+          verifying: t("verifying"),
+          verify: t("verify"),
+          changePhone: t("changePhone"),
+          resend: t("resend"),
+          resendIn: t("resendIn", { time: formatCountdown(resendSeconds) }),
+        },
         isOpen,
         step,
         phone,

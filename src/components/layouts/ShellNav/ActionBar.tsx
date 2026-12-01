@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/site/navigation";
 import { ButtonLink } from "@/components/site";
 
 const BOOKING_HREF = "/booking/services";
@@ -9,10 +10,10 @@ const BOOKING_HREF = "/booking/services";
 export const isBookingPath = (pathname: string) => pathname === "/booking" || pathname.startsWith("/booking/");
 
 /** Pure bar: one full-width "Đặt lịch" fixed at the bottom, under 640 px only (design.md section 7.1). */
-export const _ActionBar = () => (
-  <nav aria-label="Đặt lịch nhanh" className="site-actionbar">
+export const _ActionBar = ({ label, bookingLabel }: { readonly label: string; readonly bookingLabel: string }) => (
+  <nav aria-label={label} className="site-actionbar">
     <ButtonLink href={BOOKING_HREF} block>
-      Đặt lịch
+      {bookingLabel}
     </ButtonLink>
   </nav>
 );
@@ -24,7 +25,8 @@ export const _ActionBar = () => (
  */
 export const ActionBar = () => {
   const pathname = usePathname();
-  return isBookingPath(pathname) ? null : <_ActionBar />;
+  const t = useTranslations("site.shell");
+  return isBookingPath(pathname) ? null : <_ActionBar label={t("actionBar.label")} bookingLabel={t("booking")} />;
 };
 
 export const meta = { world: "connected", domain: "shell" } as const;

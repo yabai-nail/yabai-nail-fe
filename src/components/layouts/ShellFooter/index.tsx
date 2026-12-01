@@ -1,28 +1,32 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/site/navigation";
 import { isBookingPath } from "@/components/layouts/ShellNav/ActionBar";
-import { SITE_CITY, useSiteBranches } from "@/components/site/data";
+import { SITE_RICH_TAGS } from "@/components/site";
+import { useSiteBranches } from "@/components/site/data";
 import { _ShellFooter, type ShellFooterBranches, type ShellFooterLink } from "./component";
 
 const BOOKING_HREF = "/booking/services";
 
-const PAGES: ReadonlyArray<ShellFooterLink> = [
-  { id: "services", href: "/services", label: "Dịch vụ" },
-  { id: "designs", href: "/designs", label: "Mẫu nail" },
-  { id: "branches", href: "/branches", label: "Chi nhánh" },
-  { id: "booking", href: BOOKING_HREF, label: "Đặt lịch" },
-];
-
-const INFO: ReadonlyArray<ShellFooterLink> = [
-  { id: "privacy", href: "/privacy", label: "Chính sách quyền riêng tư" },
-  { id: "account-deletion", href: "/account-deletion", label: "Yêu cầu xóa tài khoản" },
-];
-
 /** Resolve the route and the branch directory for the global footer. */
 export const ShellFooter = () => {
   const pathname = usePathname();
+  const common = useTranslations("site.common");
+  const t = useTranslations("site.shell");
   const { branches, isLoading, error } = useSiteBranches();
+
+  const pages: ReadonlyArray<ShellFooterLink> = [
+    { id: "services", href: "/services", label: t("nav.services") },
+    { id: "designs", href: "/designs", label: t("nav.designs") },
+    { id: "branches", href: "/branches", label: t("nav.branches") },
+    { id: "booking", href: BOOKING_HREF, label: t("booking") },
+  ];
+
+  const info: ReadonlyArray<ShellFooterLink> = [
+    { id: "privacy", href: "/privacy", label: t("footer.privacy") },
+    { id: "account-deletion", href: "/account-deletion", label: t("footer.accountDeletion") },
+  ];
 
   const directory: ShellFooterBranches = isLoading
     ? { status: "loading" }
@@ -34,19 +38,21 @@ export const ShellFooter = () => {
     <_ShellFooter
       props={{
         brand: "YABAI",
+        homeLabel: t("brandHome", { brand: "YABAI" }),
         showClose: !isBookingPath(pathname),
-        closeTitle: "Đặt lịch làm nail tại YABAI",
-        closeLine: "Chọn dịch vụ, chi nhánh và giờ hẹn. Không cần tạo tài khoản.",
+        closeTitle: t.rich("footer.closeTitle", SITE_RICH_TAGS),
+        closeLine: t("footer.closeLine"),
         bookingHref: BOOKING_HREF,
-        bookingLabel: "Đặt lịch",
-        description: `Tiệm nail tại ${SITE_CITY}. Đặt lịch trực tuyến.`,
-        pagesLabel: "Trang",
-        pages: PAGES,
-        branchesLabel: "Chi nhánh",
+        bookingLabel: t("booking"),
+        description: t("footer.description", { city: common("city") }),
+        pagesLabel: t("footer.pagesLabel"),
+        pages,
+        branchesLabel: t("footer.branchesLabel"),
         branches: directory,
-        infoLabel: "Thông tin",
-        info: INFO,
-        copyright: `© ${new Date().getFullYear()} YABAI Nail Studio`,
+        infoLabel: t("footer.infoLabel"),
+        info,
+        // A string, not a number: ICU would group 2026 as "2.026" in vi.
+        copyright: t("footer.copyright", { year: String(new Date().getFullYear()) }),
       }}
     />
   );
