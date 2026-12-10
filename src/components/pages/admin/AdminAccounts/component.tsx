@@ -245,7 +245,7 @@ export function AdminAccountsComponent() {
         <ConfigPanel />
       )}
 
-      {canWriteAccounts && creating ? <AccountModal account={null} onClose={() => setCreating(false)} onSaved={refreshAll} /> : null}
+      {canWriteAccounts && creating ? <AccountModal account={null} staffProfiles={candidates} onClose={() => setCreating(false)} onSaved={refreshAll} /> : null}
       {canWriteAccounts && editing ? <AccountModal account={editing} onClose={() => setEditing(null)} onSaved={refreshAll} /> : null}
       {canWriteAccounts && resetting ? <ResetPasswordModal accountId={resetting.id} accountName={resetting.displayName} onClose={() => setResetting(null)} onDone={() => void mutate()} /> : null}
       {canWriteAccounts && linking ? (

@@ -1273,6 +1273,10 @@
         "saving": "Đang lưu…",
         "save": "Lưu",
         "add": "Thêm",
+        "staffProfile": "Hồ sơ thợ",
+        "newStaffProfile": "Tạo hồ sơ thợ mới",
+        "staffProfileNewHint": "Một hồ sơ thợ mới sẽ được tạo cho tài khoản này. Nếu thợ đã có hồ sơ, hãy chọn hồ sơ đó để không bị trùng.",
+        "staffProfileLinkHint": "Tài khoản sẽ gắn vào hồ sơ này, giữ nguyên lịch sử. Tài khoản phải giữ chi nhánh của hồ sơ.",
         "saveFailed": "Không lưu được tài khoản."
       },
       "reset": {

@@ -1273,6 +1273,10 @@
         "saving": "Saving…",
         "save": "Save",
         "add": "Add",
+        "staffProfile": "Technician profile",
+        "newStaffProfile": "Create a new profile",
+        "staffProfileNewHint": "A new technician profile is created for this login. If the technician already has one, pick it so they are not listed twice.",
+        "staffProfileLinkHint": "The login is attached to this profile and keeps its history. It must keep the profile's branch.",
         "saveFailed": "Could not save the account."
       },
       "reset": {
