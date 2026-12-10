@@ -1002,7 +1002,8 @@
       "CANCELLED": "Cancelled",
       "CANCELLED_BY_CUSTOMER": "Cancelled by customer",
       "CANCELLED_BY_SALON": "Cancelled by salon",
-      "NO_SHOW": "No-show"
+      "NO_SHOW": "No-show",
+      "EXPIRED": "Hold expired"
     },
     "tier": {
       "MEMBER": "Member",
@@ -2750,7 +2751,8 @@
         "customer": "Pick a customer.",
         "service": "Pick a service.",
         "staff": "Pick a staff member.",
-        "endAfterStart": "The end time must be after the start time."
+        "endAfterStart": "The end time must be after the start time.",
+        "startTimeGrid": "The start time must be on a 15-minute step (for example 10:00 or 10:15)."
       },
       "actualServices": {
         "title": "Update actual services",

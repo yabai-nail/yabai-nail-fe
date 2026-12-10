@@ -1002,7 +1002,8 @@
       "CANCELLED": "キャンセル済み",
       "CANCELLED_BY_CUSTOMER": "顧客都合のキャンセル",
       "CANCELLED_BY_SALON": "店舗都合のキャンセル",
-      "NO_SHOW": "無断キャンセル"
+      "NO_SHOW": "無断キャンセル",
+      "EXPIRED": "仮予約期限切れ"
     },
     "tier": {
       "MEMBER": "メンバー",
@@ -2742,7 +2743,8 @@
         "customer": "顧客を選択してください。",
         "service": "メニューを選択してください。",
         "staff": "スタッフを選択してください。",
-        "endAfterStart": "終了時刻は開始時刻より後にしてください。"
+        "endAfterStart": "終了時刻は開始時刻より後にしてください。",
+        "startTimeGrid": "開始時刻は15分単位で指定してください（例：10:00、10:15）。"
       },
       "actualServices": {
         "title": "実施メニューを更新",

@@ -1002,7 +1002,8 @@
       "CANCELLED": "Đã huỷ",
       "CANCELLED_BY_CUSTOMER": "Khách đã huỷ",
       "CANCELLED_BY_SALON": "Salon đã huỷ",
-      "NO_SHOW": "Không đến"
+      "NO_SHOW": "Không đến",
+      "EXPIRED": "Hết hạn giữ chỗ"
     },
     "tier": {
       "MEMBER": "Thành viên",
@@ -2758,7 +2759,8 @@
         "customer": "Vui lòng chọn khách hàng.",
         "service": "Vui lòng chọn dịch vụ.",
         "staff": "Vui lòng chọn nhân viên.",
-        "endAfterStart": "Giờ kết thúc phải sau giờ bắt đầu."
+        "endAfterStart": "Giờ kết thúc phải sau giờ bắt đầu.",
+        "startTimeGrid": "Giờ bắt đầu phải theo mốc 15 phút (ví dụ 10:00, 10:15)."
       },
       "actualServices": {
         "title": "Cập nhật dịch vụ thực tế",

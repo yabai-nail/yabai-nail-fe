@@ -153,6 +153,7 @@ describe("appointment selectors", () => {
       awaiting_payment: 0,
       completed: 0,
       no_show: 0,
+      expired: 0,
     });
   });
 
@@ -184,19 +185,34 @@ describe("appointment validation", () => {
     ).toBe(true);
   });
 
-  it("allows adjacent time slots and overlapping slots for another staff member", () => {
-    expect(
-      hasAppointmentConflict(
-        appointments,
-        createDraft({ startTime: "11:30", endTime: "12:30" }),
-      ),
-    ).toBe(false);
+  it("keeps the API's 30-minute turnaround on both sides of a technician's appointment (CLIENT-31)", () => {
+    // appointment-1 holds Mai Linh 10:00-11:30, so the API takes her next start at 12:00.
+    expect(hasAppointmentConflict(appointments, createDraft({ startTime: "11:30", endTime: "12:30" }))).toBe(true);
+    expect(hasAppointmentConflict(appointments, createDraft({ startTime: "11:45", endTime: "12:30" }))).toBe(true);
+    expect(hasAppointmentConflict(appointments, createDraft({ startTime: "12:00", endTime: "13:00" }))).toBe(false);
+    // And one ending at 09:30 leaves her the 30 minutes before 10:00; 09:45 does not.
+    expect(hasAppointmentConflict(appointments, createDraft({ startTime: "08:30", endTime: "09:30" }))).toBe(false);
+    expect(hasAppointmentConflict(appointments, createDraft({ startTime: "08:45", endTime: "09:45" }))).toBe(true);
+  });
+
+  it.each(["no_show", "expired"] as const)("lets a %s appointment's time go, as the API does (CLIENT-31)", (status) => {
+    const released = appointments.map((row) => (row.id === "appointment-1" ? { ...row, status } : row));
+    expect(hasAppointmentConflict(released, createDraft({ startTime: "10:30", endTime: "11:45" }))).toBe(false);
+  });
+
+  it("asks for a start on the 15-minute grid, as the API does (CLIENT-31)", () => {
+    expect(validateAppointmentDraft(createDraft({ startTime: "14:10", endTime: "15:40" }), t)).toEqual({ startTime: "validation.startTimeGrid" });
+    expect(validateAppointmentDraft(createDraft({ startTime: "14:15", endTime: "15:45" }), t)).toEqual({});
+  });
+
+  it("allows an overlapping slot for another staff member", () => {
+    // Over Mai Linh's 10:00-11:30, and clear of Thao Vy's own 12:00 with her turnaround.
     expect(
       hasAppointmentConflict(
         appointments,
         createDraft({
           startTime: "10:30",
-          endTime: "11:45",
+          endTime: "11:15",
           staff: thaoVy,
         }),
       ),

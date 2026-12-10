@@ -75,6 +75,7 @@ export function getAppointmentSummary(appointments: ReadonlyArray<Appointment>) 
       awaiting_payment: 0,
       completed: 0,
       no_show: 0,
+      expired: 0,
     },
   );
 }
@@ -97,9 +98,30 @@ export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator)
     errors.endTime = t("validation.endAfterStart");
   }
 
+  // The API takes starts on the 15-minute grid only (422 otherwise); an old off-grid
+  // appointment being moved has to land on it too.
+  if (draft.startTime && !errors.startTime && timeToMinutes(draft.startTime) % BOOKING_GRID_MINUTES !== 0) {
+    errors.startTime = t("validation.startTimeGrid");
+  }
+
   return errors;
 }
 
+/** Starts must sit on this grid, as the API requires. */
+export const BOOKING_GRID_MINUTES = 15;
+
+/** Kept free after a technician's appointment before the next can start (the API's turnaround). */
+export const STAFF_TURNAROUND_MINUTES = 30;
+
+/** Statuses whose time the API has given back: they no longer hold the technician. */
+const RELEASED_STATUSES: ReadonlySet<Appointment["status"]> = new Set(["cancelled", "no_show", "expired"]);
+
+/**
+ * The console's own early warning for a double booking, held to the API's rule (CLIENT-31):
+ * each appointment keeps its technician for its duration plus the 30-minute turnaround, and a
+ * cancelled, no-show or expired one keeps nobody. It only sees the loaded range; the API's
+ * answer (SLOT_NO_LONGER_AVAILABLE) still decides.
+ */
 export function hasAppointmentConflict(
   appointments: ReadonlyArray<Appointment>,
   draft: AppointmentDraft,
@@ -111,7 +133,7 @@ export function hasAppointmentConflict(
   return appointments.some((appointment) => {
     if (
       appointment.id === excludeId ||
-      appointment.status === "cancelled" ||
+      RELEASED_STATUSES.has(appointment.status) ||
       appointment.date !== draft.date ||
       appointment.staff.id !== draft.staff.id
     ) {
@@ -120,7 +142,7 @@ export function hasAppointmentConflict(
 
     const appointmentStart = timeToMinutes(appointment.startTime);
     const appointmentEnd = timeToMinutes(appointment.endTime);
-    return draftStart < appointmentEnd && draftEnd > appointmentStart;
+    return draftStart < appointmentEnd + STAFF_TURNAROUND_MINUTES && draftEnd + STAFF_TURNAROUND_MINUTES > appointmentStart;
   });
 }
 

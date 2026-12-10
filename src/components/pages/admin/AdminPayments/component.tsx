@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/admin-format";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { notifySuccess } from "@/lib/app-toast";
 import { useApiErrorText } from "@/lib/api-error-text";
+import { isStaleAppointmentRefusal } from "../AdminAppointments/status";
 import {
   adminService,
   useAdminAppointment,
@@ -371,6 +372,8 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
       await mutateAppointment({ ...saved, checkoutCustomer: appointment.checkoutCustomer, checkoutStaff: appointment.checkoutStaff }, { revalidate: false });
       return null;
     } catch (thrown) {
+      // Changed on another device (409/412): reload it so the next try uses its current version.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointment();
       return explain(thrown, t("error.services"));
     }
   };
@@ -408,6 +411,8 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
       setDraftDiscount(null);
       return null;
     } catch (thrown) {
+      // Changed on another device (409/412): reload it so the next try uses its current version.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointment();
       return explain(thrown, t("error.adjustments"));
     }
   };

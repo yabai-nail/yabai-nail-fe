@@ -16,6 +16,9 @@ const DISPLAY_STATUS_BY_SERVER: Record<string, AppointmentStatus> = {
   AWAITING_PAYMENT: "awaiting_payment",
   COMPLETED: "completed",
   NO_SHOW: "no_show",
+  // An unconfirmed hold whose deadline passed (CLIENT-28). It used to fall through to
+  // "pending" and read as a booking still waiting for the salon.
+  EXPIRED: "expired",
 };
 
 export function normalizeAppointmentStatus(status: string): AppointmentStatus {
@@ -33,7 +36,49 @@ export function normalizeAppointmentStatus(status: string): AppointmentStatus {
  * EXPIRED has no display status of its own, so it is read from the server status.
  */
 export function isReassignable(status: AppointmentStatus, serverStatus?: string): boolean {
-  return status !== "cancelled" && status !== "completed" && status !== "no_show" && serverStatus?.toUpperCase() !== "EXPIRED";
+  return status !== "cancelled" && status !== "completed" && status !== "no_show" && status !== "expired" && serverStatus?.toUpperCase() !== "EXPIRED";
+}
+
+/** The API marks a no-show only from this long after the start (NO_SHOW_NOT_ALLOWED before). */
+export const NO_SHOW_GRACE_MS = 20 * 60_000;
+
+/**
+ * The transitions the API takes from each status (CLIENT-29): check-in and no-show from
+ * CONFIRMED (no-show only once the grace has passed), service start from CHECKED_IN and
+ * completion from IN_SERVICE. CHECKED_IN used to offer no-show, which the API refuses.
+ */
+export function lifecycleActionsFor(serverStatus: string | undefined, startsAt: string | undefined, now: Date): AppointmentLifecycleAction[] {
+  switch (serverStatus?.toUpperCase()) {
+    case "CONFIRMED": {
+      const start = startsAt ? Date.parse(startsAt) : Number.NaN;
+      return Number.isFinite(start) && now.getTime() >= start + NO_SHOW_GRACE_MS ? ["check-in", "no-show"] : ["check-in"];
+    }
+    case "CHECKED_IN":
+      return ["service-start"];
+    case "IN_SERVICE":
+      return ["service-complete"];
+    default:
+      return [];
+  }
+}
+
+/** The salon may cancel an appointment that has not started service yet (CLIENT-29). */
+export function isCancellable(serverStatus: string | undefined): boolean {
+  return ["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN"].includes(serverStatus?.toUpperCase() ?? "");
+}
+
+/** Only a pending or confirmed appointment can move to another time (CLIENT-29). */
+export function isReschedulable(serverStatus: string | undefined): boolean {
+  return ["PENDING_CONFIRMATION", "CONFIRMED"].includes(serverStatus?.toUpperCase() ?? "");
+}
+
+/**
+ * A 409 or 412 means the appointment changed on another device since the screen loaded it
+ * (CLIENT-32): the screen reloads it, so the next try starts from what it is now.
+ */
+export function isStaleAppointmentRefusal(error: unknown): boolean {
+  const status = typeof error === "object" && error !== null ? (error as { readonly status?: unknown }).status : undefined;
+  return status === 409 || status === 412;
 }
 
 export const appointmentStatusColor = {
@@ -45,6 +90,7 @@ export const appointmentStatusColor = {
   awaiting_payment: "warning",
   completed: "success",
   no_show: "default",
+  expired: "default",
 } as const satisfies Record<AppointmentStatus, "accent" | "warning" | "default" | "success">;
 
 /**
@@ -91,6 +137,7 @@ export const appointmentStatusTone = {
   completed: { bar: "border-l-admin-success", tint: "bg-admin-success/10", dot: "bg-admin-success" },
   cancelled: { bar: "border-l-admin-muted", tint: "bg-admin-muted/10", dot: "bg-admin-muted" },
   no_show: { bar: "border-l-admin-muted", tint: "bg-admin-muted/10", dot: "bg-admin-muted" },
+  expired: { bar: "border-l-admin-muted", tint: "bg-admin-muted/10", dot: "bg-admin-muted" },
 } as const satisfies Record<
   AppointmentStatus,
   { readonly bar: string; readonly tint: string; readonly dot: string }
@@ -110,6 +157,7 @@ export const APPOINTMENT_STATUS_KEY: Record<AppointmentStatus, string> = {
   awaiting_payment: "AWAITING_PAYMENT",
   completed: "COMPLETED",
   no_show: "NO_SHOW",
+  expired: "EXPIRED",
 };
 
 /**

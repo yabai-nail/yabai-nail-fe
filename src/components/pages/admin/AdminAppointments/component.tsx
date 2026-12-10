@@ -59,7 +59,13 @@ import {
   getAppointmentViewRange,
   shiftAppointmentDate,
 } from "./date-utils";
-import { normalizeAppointmentStatus } from "./status";
+import {
+  isCancellable,
+  isReschedulable,
+  isStaleAppointmentRefusal,
+  lifecycleActionsFor,
+  normalizeAppointmentStatus,
+} from "./status";
 import { bookedServices } from "./booked-services";
 
 const lifecycleSuccessKeys: Record<AppointmentLifecycleAction, "checkInDone" | "serviceStarted" | "serviceCompleted" | "noShowDone"> = {
@@ -167,16 +173,9 @@ function toFixtureAppointment(
     note: server.note ?? "",
     serverStatus: server.status,
     version: server.version,
+    startsAt: server.startsAt,
   };
 }
-
-// Which BE status → which set of lifecycle transitions are enabled. Anything
-// not listed = terminal (no action bar).
-const LIFECYCLE_BY_STATUS: Record<string, ReadonlyArray<AppointmentLifecycleAction>> = {
-  CONFIRMED: ["check-in", "no-show"],
-  CHECKED_IN: ["service-start", "no-show"],
-  IN_SERVICE: ["service-complete"],
-};
 
 export function AdminAppointmentsComponent({
   initialCreate = false,
@@ -325,7 +324,10 @@ export function AdminAppointmentsComponent({
           staffId: draft.staff.id,
         },
         selectedAppointment.version,
-      );
+      ).catch((thrown: unknown) => {
+        if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+        throw thrown;
+      });
       setSelectedDate(draft.date);
     } else if (formMode === "create") {
       const created = await adminService.createAppointment(branchId, {
@@ -374,6 +376,8 @@ export function AdminAppointmentsComponent({
       void mutateAppointments();
     } catch (thrown) {
       setLifecycleError(explain(thrown, t("error.lifecycle")));
+      // Changed on another device: reload so the panel offers what the status allows now.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setLifecyclePending(null);
     }
@@ -406,6 +410,7 @@ export function AdminAppointmentsComponent({
         return;
       }
       setAssignError(explain(thrown, t("error.assign")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setAssignSubmitting(false);
     }
@@ -433,6 +438,7 @@ export function AdminAppointmentsComponent({
       void mutateAppointments();
     } catch (thrown) {
       setActualError(explain(thrown, t("error.actualServices")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setActualSubmitting(false);
     }
@@ -478,6 +484,7 @@ export function AdminAppointmentsComponent({
       setIsCancelOpen(false);
     } catch (thrown) {
       setCancelError(explain(thrown, t("error.cancel")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setCancelPending(false);
     }
@@ -524,18 +531,14 @@ export function AdminAppointmentsComponent({
             <AppointmentDetailPanel
               photos={selectedPhotoDetail.data?.id === selectedAppointment.id ? selectedPhotoDetail.data.photos : undefined}
               appointment={selectedAppointment}
-              lifecycleActions={
-                selectedAppointment.serverStatus
-                  ? (LIFECYCLE_BY_STATUS[selectedAppointment.serverStatus] ?? []).filter((action) => canLifecycle[action])
-                  : []
-              }
+              lifecycleActions={lifecycleActionsFor(selectedAppointment.serverStatus, selectedAppointment.startsAt, new Date()).filter((action) => canLifecycle[action])}
               lifecyclePending={lifecyclePending}
               lifecycleError={lifecycleError}
               onLifecycle={(action) =>
                 runLifecycle(action, selectedAppointment.id, selectedAppointment.version)
               }
-              onEdit={canReschedule ? () => setFormMode("edit") : undefined}
-              onCancel={canCancel ? () => { setCancelError(null); setIsCancelOpen(true); } : undefined}
+              onEdit={canReschedule && isReschedulable(selectedAppointment.serverStatus) ? () => setFormMode("edit") : undefined}
+              onCancel={canCancel && isCancellable(selectedAppointment.serverStatus) ? () => { setCancelError(null); setIsCancelOpen(true); } : undefined}
               onMessage={canMessage ? () => router.push("/admin/messages") : undefined}
               onPayment={canTakePayment ? () => router.push(`/admin/payments?appointmentId=${encodeURIComponent(selectedAppointment.id)}`) : undefined}
               onAssignStaff={
