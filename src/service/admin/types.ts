@@ -264,6 +264,8 @@ export interface AdminStaffMember {
   readonly avatarUrl?: string | null;
   /** The login this profile belongs to; null until linked. A STAFF login without a profile cannot sign in. */
   readonly accountId?: string | null;
+  /** The login's phone on roster rows (C12); null when no login is linked. */
+  readonly phone?: string | null;
   readonly serviceIds: ReadonlyArray<string>;
   readonly active: boolean;
   readonly version: number;
