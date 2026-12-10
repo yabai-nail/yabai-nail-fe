@@ -3,7 +3,7 @@
 // does not carry this field" branches, which are the whole reason the fixtures
 // were removed.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   MISSING,
@@ -14,6 +14,7 @@ import {
   buildPaymentMethodRows,
   buildRangeRevenueRows,
   buildRevenueTrend,
+  branchToday,
   buildStaffCards,
   buildTodayRevenueRows,
   workingStaffIds,
@@ -336,6 +337,16 @@ describe("formatClock", () => {
 });
 
 describe("date ranges", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("counts today as the branch's day, not the browser's (CLIENT-39)", () => {
+    vi.useFakeTimers();
+    // 01:30 on 11 Dec in Tokyo is still 10 Dec in Ho Chi Minh City and in UTC.
+    vi.setSystemTime(new Date("2026-12-10T16:30:00.000Z"));
+    expect(revenueRange("today", branchToday("Asia/Tokyo"))).toEqual({ from: "2026-12-11", to: "2026-12-12" });
+    expect(revenueRange("today", branchToday("Asia/Ho_Chi_Minh"))).toEqual({ from: "2026-12-10", to: "2026-12-11" });
+  });
+
   it("builds an exclusive end bound for each preset", () => {
     // 2026-08-19 is a Wednesday, so the week starts on Monday 2026-08-17.
     const today = new Date(2026, 7, 19);

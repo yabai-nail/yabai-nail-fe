@@ -4,6 +4,7 @@
 // not carry the field yet.
 
 import { formatMoney } from "@/lib/admin-format";
+import { todayAtSalon } from "@/lib/salon-date";
 import type { Translator } from "@/i18n/config";
 import type { AdminDashboardKpi, RevenueReport } from "@/service";
 import type { DashboardMetric, MetricIcon, MetricTone, StaffMember } from "./data";
@@ -447,6 +448,16 @@ function toIsoDate(date: Date): string {
 }
 
 // `to` is exclusive, matching the backend's `toExclusive` reporting window.
+/**
+ * Today at the branch as a local-midnight Date, the input revenueRange expects. The API reads the
+ * range's bare dates as the branch's days (CLIENT-39), so "today" has to be the branch's too, not
+ * the browser's: a manager abroad near midnight asked for the wrong day.
+ */
+export function branchToday(timeZone?: string): Date {
+  const [year, month, day] = todayAtSalon(timeZone).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
 export function revenueRange(
   preset: RevenueRangePreset,
   today: Date,
