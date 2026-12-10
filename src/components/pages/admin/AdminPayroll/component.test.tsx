@@ -11,6 +11,8 @@ const harness = vi.hoisted(() => ({
   create: vi.fn(),
   download: vi.fn(),
   notify: vi.fn(),
+  pay: vi.fn(),
+  reload: vi.fn(),
 }));
 
 vi.mock("react", async (load) => ({
@@ -33,16 +35,31 @@ vi.mock("@/components/blocks/admin/AdminPageLayout", () => ({ AdminPageLayout: "
 vi.mock("@/components/blocks/admin/MonthPicker", () => ({ MonthPicker: "month-picker" }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: harness.notify }));
 vi.mock("@/service", () => ({
-  adminService: { createReportExport: harness.create, reportExportDownloadUrl: harness.download },
+  ApiClientError: class extends Error {
+    readonly code?: string;
+    readonly details?: unknown;
+    constructor(input: { message: string; code?: string; details?: unknown }) { super(input.message); this.code = input.code; this.details = input.details; }
+  },
+  adminService: { createReportExport: harness.create, reportExportDownloadUrl: harness.download, markPayrollPaid: harness.pay },
   useAdminBranch: () => ({ branchId: harness.branchId }),
   useAdminPermission: () => true,
-  useAdminPayroll: () => ({ data: { rows: harness.rows } }),
+  useAdminPayroll: () => ({ data: { rows: harness.rows }, mutate: harness.reload }),
   useAdminReportExport: () => ({ data: { status: "READY" }, mutate: vi.fn() }),
 }));
 
+import { ApiClientError } from "@/service";
 import { AdminPayrollComponent } from "./component";
 
-type Element = ReactElement<{ children?: ReactNode; onPress?: () => void }>;
+type Element = ReactElement<{ children?: ReactNode; onPress?: () => void; isDisabled?: boolean }>;
+
+function button(node: ReactNode, label: string): Element | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) { const found = button(child, label); if (found) return found; }
+  } else if (node && typeof node === "object" && "props" in node) {
+    const element = node as Element;
+    return element.props.children === label && element.props.onPress ? element : button(element.props.children, label);
+  }
+}
 
 function action(node: ReactNode, label: string): (() => void) | undefined {
   if (Array.isArray(node)) {
@@ -67,10 +84,10 @@ function boundary(period = "2026-09") {
   return AdminPayrollComponent();
 }
 
-function sheet(withExport = false): ReactNode {
+function sheet(withExport = false, confirm: unknown = null): ReactNode {
   const parent = boundary();
   harness.nextState = 0;
-  harness.states = [null, null, null, withExport ? { exportId: "september-file", status: "READY" } : null, null];
+  harness.states = [confirm, null, null, withExport ? { exportId: "september-file", status: "READY" } : null, null];
   return (parent.type as (props: typeof parent.props) => ReactNode)(parent.props);
 }
 
@@ -103,6 +120,41 @@ it("shows paid date only for a PAID payroll row", () => {
   expect(hasText(sheet(), "paidOn")).toBe(false);
   harness.rows = [{ ...row, status: "PAID" }];
   expect(hasText(sheet(), "paidOn")).toBe(true);
+});
+
+describe("pending reports block Pay", () => {
+  const open = {
+    staffId: "staff", displayName: "Technician", active: true,
+    approvedCount: 4, grossTotal: 11700, feeTotal: 0, staffTotal: 1170,
+    salonTotal: 10530, baseSalary: 0, payable: 1170,
+    status: "OPEN", periodId: null, paidAt: null, paidBy: null, unlockedAt: null, periodVersion: null, pendingCount: 0,
+  };
+
+  it("disables Pay, with the count and a hint, while the technician has pending reports", () => {
+    harness.rows = [{ ...open, pendingCount: 2 }];
+    const tree = sheet();
+    expect(button(tree, "actions.pay")?.props.isDisabled).toBe(true);
+    expect(hasText(tree, "pendingBadge")).toBe(true);
+    expect(hasText(tree, "payBlocked")).toBe(true);
+  });
+
+  it("enables Pay and shows no count once every report is decided", () => {
+    harness.rows = [open];
+    const tree = sheet();
+    expect(button(tree, "actions.pay")?.props.isDisabled).toBe(false);
+    expect(hasText(tree, "pendingBadge")).toBe(false);
+    expect(hasText(tree, "payBlocked")).toBe(false);
+  });
+
+  it("explains a Pay refused for a report filed after the sheet loaded, and reloads the sheet", async () => {
+    harness.rows = [open];
+    harness.pay.mockRejectedValue(new ApiClientError({ message: "raw", code: "PAYROLL_HAS_PENDING_REPORTS", details: { pendingCount: 1 } }));
+    action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09");
+    expect(harness.writes).toContainEqual({ slot: 2, value: "errors.pendingReports" });
+    expect(harness.reload).toHaveBeenCalled();
+  });
 });
 
 describe("payroll export branch/month lifetime", () => {

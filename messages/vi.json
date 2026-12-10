@@ -1945,6 +1945,8 @@
         "UNLOCKED": "Đã mở khoá"
       },
       "paidOn": "Trả ngày {date}",
+      "pendingBadge": "{count} chờ duyệt",
+      "payBlocked": "Duyệt hoặc từ chối hết báo cáo chờ duyệt trước khi trả lương.",
       "inactive": "Đã nghỉ",
       "totals": "Tổng chi nhánh",
       "empty": "Chi nhánh chưa có nhân viên.",
@@ -1976,7 +1978,8 @@
         "alreadyPaid": "Kỳ lương này đã được đánh dấu thanh toán.",
         "notPaid": "Kỳ lương này chưa thanh toán nên không có gì để mở khoá.",
         "forbidden": "Bạn không có quyền với thao tác này.",
-        "conflict": "Dữ liệu vừa thay đổi. Tải lại rồi thử lại."
+        "conflict": "Dữ liệu vừa thay đổi. Tải lại rồi thử lại.",
+        "pendingReports": "{count, plural, =0 {Tháng này còn báo cáo chờ duyệt.} other {Tháng này còn # báo cáo chờ duyệt.}} Duyệt hoặc từ chối hết rồi mới trả lương."
       },
       "exportSheet": "Xuất bảng lương (Excel)",
       "exportDetails": "Xuất chi tiết báo cáo (Excel)",

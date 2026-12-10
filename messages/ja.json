@@ -1936,6 +1936,8 @@
         "UNLOCKED": "ロック解除"
       },
       "paidOn": "{date} 支払",
+      "pendingBadge": "承認待ち {count}件",
+      "payBlocked": "承認待ちの報告をすべて承認または却下してから支払ってください。",
       "inactive": "退職",
       "totals": "店舗合計",
       "empty": "この店舗にスタッフがいません。",
@@ -1967,7 +1969,8 @@
         "alreadyPaid": "この月はすでに支払済みです。",
         "notPaid": "この月は未払いのため解除するものがありません。",
         "forbidden": "この操作の権限がありません。",
-        "conflict": "データが変更されました。再読み込みしてやり直してください。"
+        "conflict": "データが変更されました。再読み込みしてやり直してください。",
+        "pendingReports": "{count, plural, =0 {この月に承認待ちの報告があります。} other {この月に承認待ちの報告が#件あります。}}すべて承認または却下してから支払ってください。"
       },
       "exportSheet": "給与表を出力 (Excel)",
       "exportDetails": "報告明細を出力 (Excel)",

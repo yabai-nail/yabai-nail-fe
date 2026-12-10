@@ -1717,6 +1717,8 @@ export interface AdminPayrollRow {
   readonly paidBy: string | null;
   readonly unlockedAt: string | null;
   readonly periodVersion: number | null;
+  /** This technician's reports in the month still waiting for a decision; the API refuses Pay while above 0. */
+  readonly pendingCount: number;
 }
 
 export interface AdminPayrollTotals {

@@ -19,7 +19,7 @@ import {
   type AdminReportExport,
 } from "@/service";
 import { exportStatusLabel } from "../AdminReports/data";
-import { currentMonth, formatPeriod, isMonth, payrollErrorKey, shiftMonth } from "./data";
+import { currentMonth, formatPeriod, isMonth, payrollErrorKey, pendingReportCount, shiftMonth } from "./data";
 
 type Confirm = { readonly kind: "pay" | "unlock"; readonly row: AdminPayrollRow };
 type ExportKind = "PAYROLL_MONTHLY" | "SALES_REPORTS_MONTHLY";
@@ -61,6 +61,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
 
   const explain = (thrown: unknown): string => {
     const key = payrollErrorKey(thrown);
+    if (key === "pendingReports") return t("errors.pendingReports", { count: pendingReportCount(thrown) });
     if (key) return t(`errors.${key}`);
     return thrown instanceof Error && thrown.message ? thrown.message : t("actionFailed");
   };
@@ -80,6 +81,8 @@ function PayrollSheet({ branchId, period, setPeriod }: {
       void sheet.mutate();
     } catch (thrown) {
       setActionError(explain(thrown));
+      // A report was filed after the sheet loaded: reload it so the row shows the count and Pay locks.
+      if (payrollErrorKey(thrown) === "pendingReports") void sheet.mutate();
     } finally {
       setBusy(null);
     }
@@ -194,11 +197,16 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                     <td className="px-3 py-3">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}>{t(`status.${row.status}`)}</span>
                       {row.status === "PAID" && row.paidAt ? <div className="mt-1 text-xs text-admin-muted">{t("paidOn", { date: row.paidAt.slice(0, 10) })}</div> : null}
+                      {row.pendingCount > 0 ? (
+                        <div className="mt-1">
+                          <span className="inline-flex rounded-full bg-admin-soft px-2 py-0.5 text-xs font-semibold text-admin-warning">{t("pendingBadge", { count: row.pendingCount })}</span>
+                        </div>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex justify-end gap-1">
                         {canPay && row.status !== "PAID" ? (
-                          <Button size="sm" variant="primary" className="rounded-lg" isDisabled={busy !== null} onPress={() => setConfirm({ kind: "pay", row })}>{t("actions.pay")}</Button>
+                          <Button size="sm" variant="primary" className="rounded-lg" onPress={() => setConfirm({ kind: "pay", row })} isDisabled={busy !== null || row.pendingCount > 0}>{t("actions.pay")}</Button>
                         ) : null}
                         {canUnlock && row.status === "PAID" ? (
                           <Button size="sm" variant="outline" className="rounded-lg" isDisabled={busy !== null} onPress={() => setConfirm({ kind: "unlock", row })}>
@@ -206,6 +214,9 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                           </Button>
                         ) : null}
                       </div>
+                      {canPay && row.status !== "PAID" && row.pendingCount > 0 ? (
+                        <p className="mt-1 text-right text-xs text-admin-muted">{t("payBlocked")}</p>
+                      ) : null}
                     </td>
                   </tr>
                 ))
