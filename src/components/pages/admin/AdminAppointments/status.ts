@@ -27,6 +27,15 @@ export function normalizeAppointmentStatus(status: string): AppointmentStatus {
   return "pending";
 }
 
+/**
+ * Whether the visit can still move to another technician. The API refuses a finished,
+ * cancelled, no-show or expired appointment with 409 INVALID_APPOINTMENT_TRANSITION.
+ * EXPIRED has no display status of its own, so it is read from the server status.
+ */
+export function isReassignable(status: AppointmentStatus, serverStatus?: string): boolean {
+  return status !== "cancelled" && status !== "completed" && status !== "no_show" && serverStatus?.toUpperCase() !== "EXPIRED";
+}
+
 export const appointmentStatusColor = {
   confirmed: "accent",
   pending: "warning",

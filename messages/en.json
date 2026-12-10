@@ -2759,6 +2759,7 @@
         "notLoaded": "The appointment has not finished loading. Try again.",
         "lifecycle": "The action could not be carried out.",
         "assign": "The staff member could not be changed.",
+        "assignClosed": "This appointment is completed, cancelled, a no-show or expired, so its staff member cannot change. The appointments have been reloaded.",
         "actualServices": "The actual services could not be saved.",
         "photo": "The photo could not be attached.",
         "cancel": "The appointment could not be cancelled."

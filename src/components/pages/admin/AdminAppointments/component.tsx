@@ -9,6 +9,7 @@ import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { resolveVisibleSelection } from "@/lib/admin-selection";
 import { notifySuccess } from "@/lib/app-toast";
 import {
+  ApiClientError,
   adminService,
   useAdminAppointment,
   useAdminCalendar,
@@ -398,6 +399,12 @@ export function AdminAppointmentsComponent({
       setIsAssignOpen(false);
       void mutateAppointments();
     } catch (thrown) {
+      if (thrown instanceof ApiClientError && thrown.code === "INVALID_APPOINTMENT_TRANSITION") {
+        // The visit finished, was cancelled or expired elsewhere: reload so the panel shows its status.
+        setAssignError(t("error.assignClosed"));
+        void mutateAppointments();
+        return;
+      }
       setAssignError(
         thrown instanceof Error ? thrown.message : t("error.assign"),
       );

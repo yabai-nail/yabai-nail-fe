@@ -4,6 +4,7 @@ import type { AppointmentLifecycleAction } from "./data";
 import {
   appointmentStatusLabel,
   appointmentStatusTone,
+  isReassignable,
   normalizeAppointmentStatus,
   splitLifecycleActions,
 } from "./status";
@@ -146,5 +147,18 @@ describe("appointmentStatusTone", () => {
       tokenOf(appointmentStatusTone[status].bar),
     );
     expect(tokens).not.toContain("admin-danger");
+  });
+});
+
+describe("isReassignable", () => {
+  it.each(["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_SERVICE", "AWAITING_PAYMENT"])("offers reassign for %s", (server) => {
+    expect(isReassignable(normalizeAppointmentStatus(server), server)).toBe(true);
+  });
+  it.each(["COMPLETED", "NO_SHOW", "EXPIRED", "CANCELLED_BY_SALON", "CANCELLED_BY_CUSTOMER"])("hides reassign for %s, which the API refuses", (server) => {
+    expect(isReassignable(normalizeAppointmentStatus(server), server)).toBe(false);
+  });
+  it("reads a local row without a server status from its display status", () => {
+    expect(isReassignable("confirmed")).toBe(true);
+    expect(isReassignable("cancelled")).toBe(false);
   });
 });

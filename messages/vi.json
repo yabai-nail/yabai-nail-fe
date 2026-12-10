@@ -2767,6 +2767,7 @@
         "notLoaded": "Lịch hẹn chưa tải xong. Vui lòng thử lại.",
         "lifecycle": "Không thực hiện được thao tác.",
         "assign": "Không đổi được nhân viên.",
+        "assignClosed": "Lịch hẹn đã xong, đã hủy, vắng mặt hoặc hết hạn nên không đổi nhân viên được. Đã tải lại lịch hẹn.",
         "actualServices": "Không lưu được dịch vụ thực tế.",
         "photo": "Không đính kèm được ảnh.",
         "cancel": "Không hủy được lịch hẹn."
