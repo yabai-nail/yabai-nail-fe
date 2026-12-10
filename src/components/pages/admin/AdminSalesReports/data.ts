@@ -57,7 +57,7 @@ export function approvedSummary(items: ReadonlyArray<AdminSalesReport>, totals?:
 }
 
 /** How many reports a batch decision left alone because they are the manager's own (C8). */
-export function selfApprovalSkips(skipped: ReadonlyArray<{ readonly reason: string }>): number {
+export function selfApprovalSkips(skipped: ReadonlyArray<{ readonly id: string; readonly reason: string }>): number {
   return skipped.filter((entry) => entry.reason === "SELF_APPROVAL_FORBIDDEN").length;
 }
 
