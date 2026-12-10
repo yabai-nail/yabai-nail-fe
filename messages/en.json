@@ -2030,7 +2030,8 @@
         "notPaid": "This month has not been paid, so there is nothing to unlock.",
         "forbidden": "You are not allowed to do this.",
         "conflict": "The data just changed. Reload and try again.",
-        "pendingReports": "{count, plural, =0 {Some reports this month are still pending.} one {# report this month is still pending.} other {# reports this month are still pending.}} Approve or reject them before paying."
+        "pendingReports": "{count, plural, =0 {Some reports this month are still pending.} one {# report this month is still pending.} other {# reports this month are still pending.}} Approve or reject them before paying.",
+        "amountChanged": "The amount payable just changed to {amount}, so nothing was paid. The sheet was reloaded; check it and pay again."
       },
       "exportSheet": "Export payroll (Excel)",
       "exportDetails": "Export report details (Excel)",

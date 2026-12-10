@@ -995,10 +995,11 @@ export const adminService = {
     executeApiOperation<AdminSalesReportsBatchDecisionResult>("POST /api/v1/admin/sales-reports/decisions", { body: input }),
   payroll: (query: { readonly branchId: string; readonly period: string }) =>
     executeApiOperation<AdminPayrollSheet>("GET /api/v1/admin/payroll", { query }),
-  markPayrollPaid: (branchId: string, staffId: string, period: string) =>
+  /** `expectedPayable` is the figure the payer saw; the API pays nothing if it changed since (409 PAYROLL_AMOUNT_CHANGED). */
+  markPayrollPaid: (branchId: string, staffId: string, period: string, expectedPayable?: number) =>
     executeApiOperation<AdminPayrollRow>("POST /api/v1/admin/payroll/{branchId}/{staffId}/{period}/payments", {
       path: { branchId, staffId, period },
-      body: {},
+      body: expectedPayable === undefined ? {} : { expectedPayable },
     }),
   unlockPayroll: (branchId: string, staffId: string, period: string) =>
     executeApiOperation<AdminPayrollUnlockResult>("POST /api/v1/admin/payroll/{branchId}/{staffId}/{period}/unlock", {

@@ -122,6 +122,9 @@ it("shows paid date only for a PAID payroll row", () => {
   expect(hasText(sheet(), "paidOn")).toBe(false);
   harness.rows = [{ ...row, status: "PAID" }];
   expect(hasText(sheet(), "paidOn")).toBe(true);
+  // A PAID row without paidOn or paidAt names no day.
+  harness.rows = [{ ...row, status: "PAID", paidAt: null }];
+  expect(hasText(sheet(), "paidOn")).toBe(false);
 });
 
 describe("pending reports block Pay", () => {
@@ -153,8 +156,18 @@ describe("pending reports block Pay", () => {
     harness.pay.mockRejectedValue(new ApiClientError({ message: "raw", code: "PAYROLL_HAS_PENDING_REPORTS", details: { pendingCount: 1 } }));
     action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09");
+    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09", 1170);
     expect(harness.writes).toContainEqual({ slot: 2, value: "errors.pendingReports" });
+    expect(harness.reload).toHaveBeenCalled();
+  });
+
+  it("pays the amount on screen, and reloads with a message when it changed meanwhile (C10)", async () => {
+    harness.rows = [open];
+    harness.pay.mockRejectedValue(new ApiClientError({ message: "raw", code: "PAYROLL_AMOUNT_CHANGED", details: { payable: 1500 } }));
+    action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09", 1170);
+    expect(harness.writes).toContainEqual({ slot: 2, value: "errors.amountChanged" });
     expect(harness.reload).toHaveBeenCalled();
   });
 });

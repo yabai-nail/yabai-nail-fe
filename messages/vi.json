@@ -2038,7 +2038,8 @@
         "notPaid": "Kỳ lương này chưa thanh toán nên không có gì để mở khoá.",
         "forbidden": "Bạn không có quyền với thao tác này.",
         "conflict": "Dữ liệu vừa thay đổi. Tải lại rồi thử lại.",
-        "pendingReports": "{count, plural, =0 {Tháng này còn báo cáo chờ duyệt.} other {Tháng này còn # báo cáo chờ duyệt.}} Duyệt hoặc từ chối hết rồi mới trả lương."
+        "pendingReports": "{count, plural, =0 {Tháng này còn báo cáo chờ duyệt.} other {Tháng này còn # báo cáo chờ duyệt.}} Duyệt hoặc từ chối hết rồi mới trả lương.",
+        "amountChanged": "Số tiền phải trả vừa đổi thành {amount} nên chưa chi. Bảng lương đã được tải lại, hãy kiểm tra rồi trả lại."
       },
       "exportSheet": "Xuất bảng lương (Excel)",
       "exportDetails": "Xuất chi tiết báo cáo (Excel)",

@@ -1726,6 +1726,8 @@ export interface AdminPayrollRow {
   readonly status: AdminPayrollStatus;
   readonly periodId: string | null;
   readonly paidAt: string | null;
+  /** The salon-local day of `paidAt` (YYYY-MM-DD); absent on an older API. */
+  readonly paidOn?: string | null;
   readonly paidBy: string | null;
   readonly unlockedAt: string | null;
   readonly periodVersion: number | null;
