@@ -327,6 +327,7 @@ export function AdminStaffComponent({
                 branchId={detailedStaff.branchId}
                 period={period}
                 onEdit={canWriteStaff ? () => setEditingId(detailedStaff.id) : undefined}
+                onSkillsSaved={() => { void mutateStaff(); void staffDetail.mutate(); }}
               />
             ) : (
               <AdminEmptySelection

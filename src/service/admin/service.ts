@@ -498,10 +498,15 @@ export const adminService = {
       "GET /api/v1/admin/staff/{staffId}/skills",
       { path: { staffId } },
     ),
-  setStaffSkills: (staffId: string, input: AdminStaffSkillsInput, version?: string | number) =>
+  setStaffSkills: (
+    staffId: string,
+    input: AdminStaffSkillsInput,
+    version?: string | number,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
     executeApiOperation<AdminStaffSkillSet>(
       "PUT /api/v1/admin/staff/{staffId}/skills",
-      { path: { staffId }, body: input, version },
+      { path: { staffId }, body: input, version, quietErrorCodes },
     ),
   staffShifts: (
     branchId: string,

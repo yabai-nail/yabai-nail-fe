@@ -2465,6 +2465,7 @@
         "selectAll": "Chọn tất cả",
         "clearAll": "Bỏ chọn tất cả",
         "saveFailed": "Không lưu được kỹ năng.",
+        "inUse": "{count} lịch hẹn sắp tới vẫn cần kỹ năng vừa bỏ. Hãy chuyển các lịch đó sang thợ khác trước.",
         "heading": "Kỹ năng",
         "loading": "Đang tải…",
         "loadFailed": "Không tải được danh mục dịch vụ.",

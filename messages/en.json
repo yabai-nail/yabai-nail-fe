@@ -2457,6 +2457,7 @@
         "selectAll": "Select all",
         "clearAll": "Clear all",
         "saveFailed": "Could not save the skills.",
+        "inUse": "{count, plural, one {# upcoming booking still needs} other {# upcoming bookings still need}} a skill you removed. Reassign them first.",
         "heading": "Skills",
         "loading": "Loading…",
         "loadFailed": "Could not load the service catalogue.",
