@@ -6,7 +6,7 @@ import { Suspense, useMemo } from "react";
 
 import { useBranches, useBranchServices, type Branch, type BranchService } from "@/service";
 
-import { pickLocalized } from "@/components/site/data";
+import { pickLocalized, toSiteService } from "@/components/site/data";
 import type { SiteLocale } from "@/i18n/site/routing";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
@@ -127,7 +127,7 @@ const BookingServicesContent = () => {
                     </p>
                   </div>
                   <div className="col-start-2 flex min-w-0 flex-col items-end gap-2 text-right lg:col-span-3 lg:col-start-10">
-                    <PriceTag price={service.price} />
+                    <PriceTag price={service.price} sale={toSiteService(service, locale)?.sale} />
                     <TextLink
                       href={{
                         pathname: "/booking",

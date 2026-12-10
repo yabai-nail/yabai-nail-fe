@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { BranchServiceAddonGroup } from "@/service";
 
 import {
-  buildPublicAppointmentInput,
   summarisePublicAddonSelection,
   togglePublicAddonSelection,
 } from "./public-booking-addons";
@@ -108,22 +107,5 @@ describe("public booking add-ons", () => {
         ["gloss-service", "unavailable-service"],
       ),
     ).toEqual(["gloss-service", "unavailable-service"]);
-  });
-
-  it("puts selected option service IDs into the appointment payload", () => {
-    expect(
-      buildPublicAppointmentInput("base-service", ["off-service"], {
-        branchId: "branch-1",
-        staffId: null,
-        startsAt: "2026-09-22T03:00:00.000Z",
-        customer: { displayName: "Mai", phone: "0901234567" },
-      }),
-    ).toEqual({
-      branchId: "branch-1",
-      serviceIds: ["base-service", "off-service"],
-      staffId: null,
-      startsAt: "2026-09-22T03:00:00.000Z",
-      customer: { displayName: "Mai", phone: "0901234567" },
-    });
   });
 });

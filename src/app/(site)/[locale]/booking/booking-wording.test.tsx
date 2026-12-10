@@ -1,11 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderSite } from "@/components/site/test-utils";
-import type { BranchServiceAddonGroup } from "@/service";
+import { ApiClientError, type BranchServiceAddonGroup } from "@/service";
+
+/** GET /availability as the API returns it (booking.service.ts `availability`). */
+const availabilityResponse = (branchTimeZone: string, slots: ReadonlyArray<Record<string, unknown>>) => ({
+  branchId: "branch-a",
+  branchTimeZone,
+  staffMode: "ANY",
+  serviceIds: ["service-a"],
+  durationMinutes: 60,
+  slots,
+  generatedAt: "2026-11-29T00:00:00.000Z",
+});
+const openSlot = (startAt: string) => ({
+  startAt,
+  endAt: new Date(Date.parse(startAt) + 3_600_000).toISOString(),
+  staffOptions: [{ staffId: "staff-a", displayName: "Mai" }],
+  available: true,
+  availabilityVersion: "v1",
+});
 
 const harness = vi.hoisted(() => ({
   query: new URLSearchParams(),
   addons: { groups: [] as ReadonlyArray<BranchServiceAddonGroup> },
+  sale: null as null | Record<string, unknown>,
+  availability: undefined as unknown,
+  availabilityError: undefined as unknown,
 }));
 
 vi.mock("next/navigation", async (load) => ({
@@ -28,14 +49,20 @@ const service = {
 vi.mock("@/service", async (load) => ({
   ...(await load<typeof import("@/service")>()),
   useBranches: () => ({ branches: [branch] }),
-  useBranchServices: () => ({ data: { items: [service] }, isLoading: false, error: null }),
+  useBranchServices: () => ({
+    data: { items: [{ ...service, sale: harness.sale }] },
+    isLoading: false,
+    error: null,
+  }),
   useBranch: () => ({ data: branch }),
-  useBranchService: () => ({ data: service }),
-  useBranchServiceAddons: () => ({ data: harness.addons, isLoading: false, error: null }),
+  useBranchService: () => ({ data: { ...service, sale: harness.sale }, mutate: vi.fn() }),
+  useBranchServiceAddons: () => ({ data: harness.addons, isLoading: false, error: null, mutate: vi.fn() }),
   useBranchEligibleStaff: () => ({ data: { items: [{ id: "staff-a", displayName: "Mai" }] } }),
   useAvailability: () => ({
-    data: { slots: [{ startsAt: "2026-11-30T05:00:00.000Z", status: "AVAILABLE" }] },
+    data: harness.availability,
     isLoading: false,
+    error: harness.availabilityError,
+    mutate: vi.fn(),
   }),
 }));
 
@@ -48,6 +75,9 @@ const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹ
 beforeEach(() => {
   harness.query = new URLSearchParams();
   harness.addons = { groups: [] };
+  harness.sale = null;
+  harness.availability = availabilityResponse("Asia/Tokyo", [openSlot("2026-11-30T05:00:00.000Z")]);
+  harness.availabilityError = undefined;
 });
 
 describe("booking step 1", () => {
@@ -74,6 +104,13 @@ describe("booking step 1", () => {
     expect(markup).toContain('href="/ja/booking?branchId=branch-a&amp;serviceId=service-a"');
     expect(markup).not.toMatch(VIETNAMESE);
   });
+
+  it("shows the sale price the menu shows, with the list price struck (CLIENT-8)", () => {
+    harness.sale = { saleId: "sale-1", name: "Winter", price: 5980, endsAt: "2026-12-31T00:00:00.000Z" };
+    const markup = renderSite(<BookingServicesRoute />, { locale: "ja" });
+    expect(markup).toContain('<span class="site-price-amount">¥5,980</span>');
+    expect(markup).toMatch(/<s class="site-price-was">.*¥6,980<\/s>/);
+  });
 });
 
 describe("booking step 2", () => {
@@ -99,6 +136,44 @@ describe("booking step 2", () => {
       expect(renderSite(<BookingConfirmRoute />, { locale })).toMatch(/<button[^>]*>14:00<\/button>/);
     }
     expect(renderSite(<BookingConfirmRoute />, { locale: "ja" })).toContain("¥6,980");
+  });
+
+  it("labels slots from startAt and disables only the ones the API marks unavailable (CLIENT-4)", () => {
+    harness.availability = availabilityResponse("Asia/Tokyo", [
+      openSlot("2026-11-30T05:00:00.000Z"),
+      { ...openSlot("2026-11-30T05:30:00.000Z"), staffOptions: [], available: false },
+    ]);
+    const markup = renderSite(<BookingConfirmRoute />, { locale: "ja" });
+    expect(markup).toMatch(/<button type="button" aria-pressed="false" class="[^"]*">14:00<\/button>/);
+    expect(markup).toMatch(/<button type="button" disabled="" aria-pressed="false" class="[^"]*line-through[^"]*">14:30<\/button>/);
+    expect(markup).not.toMatch(/<button[^>]*><\/button>/);
+  });
+
+  it("shows slot times in the branch's zone the API names (QUESTION-CLIENT-13)", () => {
+    // 05:00 UTC is 12:00 in Ho Chi Minh City, the seed branch's zone.
+    harness.availability = availabilityResponse("Asia/Ho_Chi_Minh", [openSlot("2026-11-30T05:00:00.000Z")]);
+    expect(renderSite(<BookingConfirmRoute />, { locale: "ja" })).toMatch(/<button[^>]*>12:00<\/button>/);
+  });
+
+  it("explains a failed availability read and offers a retry, instead of 'no free times' (CLIENT-54)", () => {
+    harness.availability = undefined;
+    harness.availabilityError = new ApiClientError({ code: "OUTSIDE_BOOKING_WINDOW", status: 422, message: "Ngoai cua so" });
+    const ja = renderSite(<BookingConfirmRoute />, { locale: "ja" });
+    expect(ja).toContain("この日時はご予約いただける期間外です。別の日時をお選びください。");
+    expect(ja).toContain("もう一度読み込む");
+    expect(ja).not.toContain("この日に空き時間はありません。");
+
+    harness.availabilityError = new ApiClientError({ code: "INTERNAL_ERROR", status: 500, message: "Loi" });
+    const vi = renderSite(<BookingConfirmRoute />, { locale: "vi" });
+    expect(vi).toContain("Không tải được khung giờ. Vui lòng thử lại.");
+    expect(vi).toContain("Tải lại");
+  });
+
+  it("shows the sale price at step 2 too, add-ons on top (CLIENT-8)", () => {
+    harness.sale = { saleId: "sale-1", name: "Winter", price: 5980, endsAt: null };
+    const markup = renderSite(<BookingConfirmRoute />, { locale: "ja" });
+    expect(markup).toContain('<span class="site-price-amount">¥5,980</span>');
+    expect(markup).toMatch(/<s class="site-price-was">.*¥6,980<\/s>/);
   });
 
   it("speaks Japanese in ja, with no Vietnamese outside data", () => {

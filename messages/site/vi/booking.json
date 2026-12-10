@@ -39,6 +39,8 @@
     "finishAddonsFirst": "Hoàn tất tùy chọn dịch vụ trước khi chọn khung giờ.",
     "loadingSlots": "Đang tải khung giờ…",
     "noSlots": "Không có khung giờ khả dụng cho ngày này.",
+    "slotsError": "Không tải được khung giờ. Vui lòng thử lại.",
+    "retry": "Tải lại",
     "contactLabel": "Thông tin liên hệ",
     "contactHeading": "Thông tin của bạn",
     "name": "Tên",
@@ -64,7 +66,7 @@
   "confirmation": {
     "eyebrow": "Đặt lịch thành công",
     "title": "Cảm ơn bạn!",
-    "lead": "Lịch hẹn của bạn tại <name>{branch}</name> đã được ghi nhận. Chúng tôi sẽ liên hệ xác nhận trước giờ hẹn.",
+    "lead": "Lịch hẹn của bạn tại <name>{branch}</name> đã được xác nhận. Rất mong được đón tiếp bạn.",
     "bookingNumber": "Mã lịch hẹn: {id}",
     "home": "Về trang chủ"
   },
@@ -78,6 +80,8 @@
     "overlap": "Bạn đã có lịch hẹn trùng khung giờ này.",
     "openLimit": "Bạn đang có tối đa ba lịch hẹn mở.",
     "staffUnavailable": "Kỹ thuật viên không nhận được lịch này. Vui lòng chọn kỹ thuật viên hoặc giờ khác.",
-    "serviceUnavailable": "Dịch vụ hoặc tùy chọn đã chọn hiện không khả dụng."
+    "serviceUnavailable": "Dịch vụ hoặc tùy chọn đã chọn hiện không khả dụng.",
+    "priceChanged": "Giá dịch vụ vừa thay đổi. Vui lòng xem lại giá mới rồi thử lại.",
+    "holdExpired": "Đã hết thời gian giữ chỗ. Vui lòng chọn lại giờ."
   }
 }

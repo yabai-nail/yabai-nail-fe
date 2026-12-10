@@ -1,4 +1,4 @@
-import type { BranchServiceAddonGroup, CreateAppointmentInput } from "@/service";
+import type { BranchServiceAddonGroup } from "@/service";
 
 export interface PublicAddonSelectionSummary {
   readonly selectedServiceIds: ReadonlyArray<string>;
@@ -72,19 +72,4 @@ export function togglePublicAddonSelection(
   });
   if (withoutNoSelection.length >= group.maxSelections) return selectedOptionIds;
   return [...outsideGroup, ...withoutNoSelection, optionId];
-}
-
-export function buildPublicAppointmentInput(
-  baseServiceId: string,
-  addonServiceIds: ReadonlyArray<string>,
-  input: Readonly<{
-    branchId: string;
-    staffId?: string | null;
-    startsAt: string;
-    note?: string;
-    couponCode?: string;
-    customer?: Readonly<Record<string, unknown>>;
-  }>,
-): CreateAppointmentInput {
-  return { ...input, serviceIds: [baseServiceId, ...addonServiceIds] };
 }
