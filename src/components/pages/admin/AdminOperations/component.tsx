@@ -2,12 +2,13 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, Card, Chip } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { notifySuccess } from "@/lib/app-toast";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import {
+  ApiClientError,
   adminService,
   useAdminAppointmentPayments,
   useAdminAppointments,
@@ -21,6 +22,7 @@ import {
   formatMoney,
   parseMoney,
   refundableBalance,
+  refundDraftKey,
   summarizeCheckIn,
   summarizeCustomer,
   summarizeMembership,
@@ -28,6 +30,7 @@ import {
   type CheckInResolutionView,
   type CustomerHit,
   type MembershipResolutionView,
+  type RefundDraftKey,
   type ResolvedCustomer,
 } from "./data";
 
@@ -129,6 +132,8 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const [refundTarget, setRefundTarget] = useState<{ paymentId: string; refundId: string } | null>(null);
   const [page, setPage] = useState(1);
   const { busy, message, error, run } = useAction();
+  // Kept across failed attempts of one draft and dropped once a refund succeeds.
+  const refundKey = useRef<RefundDraftKey | null>(null);
   const refund = useAdminPaymentRefund(branchId, refundTarget?.paymentId ?? null, refundTarget?.refundId ?? null);
   const amount = parseMoney(amountText);
   const customerNames = new Map((customers.data?.items ?? []).map((customer) => [
@@ -321,20 +326,33 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
       <div>
         <Button variant="primary" className="rounded-lg" isDisabled={disabled} onPress={() => void run(async () => {
           const normalizedPaymentId = paymentId.trim();
-          const payment = await adminService.payment(branchId, normalizedPaymentId);
-          const created = await adminService.refundPayment(
-            branchId,
-            normalizedPaymentId,
-            { amount, reasonCode: reason.trim() },
-            payment.version,
-          );
-          setRefundTarget({ paymentId: normalizedPaymentId, refundId: created.id });
-          setPaymentId("");
-          setAmountText("");
-          setReason("");
-          notifySuccess(t("refund.recorded"));
-          await payments.mutate().catch(() => undefined);
-          return null;
+          const reasonCode = reason.trim();
+          const draft = refundDraftKey(refundKey.current, normalizedPaymentId, amount, reasonCode);
+          refundKey.current = draft;
+          try {
+            // Each refund bumps the capture's version, so If-Match is read fresh for every attempt.
+            const payment = await adminService.payment(branchId, normalizedPaymentId);
+            const created = await adminService.refundPayment(
+              branchId,
+              normalizedPaymentId,
+              { amount, reasonCode },
+              payment.version,
+              draft.key,
+            );
+            refundKey.current = null;
+            setRefundTarget({ paymentId: normalizedPaymentId, refundId: created.id });
+            setPaymentId("");
+            setAmountText("");
+            setReason("");
+            notifySuccess(t("refund.recorded"));
+            await payments.mutate().catch(() => undefined);
+            return null;
+          } catch (thrown) {
+            if (!(thrown instanceof ApiClientError) || (thrown.status !== 409 && thrown.status !== 412)) throw thrown;
+            // The payment moved on under this screen (another refund, another device): show the current balance.
+            await payments.mutate().catch(() => undefined);
+            throw new Error(t("refund.conflict"));
+          }
         })}>{busy ? t("refund.busy") : t("refund.heading")}</Button>
       </div>
     </Card>

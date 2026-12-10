@@ -975,6 +975,7 @@
         "reason": "Refund reason",
         "requested": "Refund requested {amount} · {status}",
         "recorded": "The refund was recorded",
+        "conflict": "The payment just changed. It has been reloaded; check the refundable balance and try again.",
         "busy": "Processing…",
         "submit": "Refund",
         "caption": "Paid appointments that can be refunded",

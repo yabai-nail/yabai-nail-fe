@@ -975,6 +975,7 @@
         "reason": "Lý do hoàn",
         "requested": "Yêu cầu hoàn {amount} · {status}",
         "recorded": "Đã ghi nhận hoàn tiền",
+        "conflict": "Giao dịch vừa thay đổi. Đã tải lại; hãy xem số còn có thể hoàn rồi thử lại.",
         "busy": "Đang xử lý…",
         "submit": "Hoàn tiền",
         "caption": "Lịch hẹn đã thanh toán, có thể hoàn tiền",

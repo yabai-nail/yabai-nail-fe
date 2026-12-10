@@ -29,6 +29,19 @@ export function refundableBalance(capture: AdminAppointmentPayment, transactions
   return Math.max(0, capture.amount - refunded);
 }
 
+/** A refund draft (payment, amount, reason) and the Idempotency-Key it is sent with. */
+export type RefundDraftKey = { readonly draft: string; readonly key: string };
+
+/**
+ * The key for this refund draft. Retrying the same draft reuses its key, so after a lost
+ * response the API replays the refund it already recorded instead of booking a second one.
+ * Changing the payment, amount or reason starts a new draft with a new key.
+ */
+export function refundDraftKey(previous: RefundDraftKey | null, paymentId: string, amount: number, reason: string): RefundDraftKey {
+  const draft = JSON.stringify([paymentId, amount, reason]);
+  return previous?.draft === draft ? previous : { draft, key: crypto.randomUUID() };
+}
+
 export function summarizeCustomer(customer: AdminCustomer): CustomerHit {
   const record = customer as unknown as Record<string, unknown>;
   const name = typeof record.displayName === "string" ? record.displayName : "—";

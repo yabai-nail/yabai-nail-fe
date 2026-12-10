@@ -1,0 +1,129 @@
+import type { ReactElement, ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => ({
+  states: [] as unknown[],
+  nextState: 0,
+  refs: [] as Array<{ current: unknown }>,
+  nextRef: 0,
+  writes: [] as Array<{ slot: number; value: unknown }>,
+  payment: vi.fn(),
+  refund: vi.fn(),
+  reload: vi.fn(),
+}));
+
+vi.mock("react", async (load) => ({
+  ...await load<typeof import("react")>(),
+  useState: (initial: unknown) => {
+    const slot = harness.nextState++;
+    const value = slot in harness.states ? harness.states[slot] : initial;
+    return [value, (next: unknown) => harness.writes.push({ slot, value: next })];
+  },
+  // Refs outlive a render, as React's do: the same slot hands back the same object.
+  useRef: (initial: unknown) => (harness.refs[harness.nextRef++] ??= { current: initial }),
+  useMemo: (compute: () => unknown) => compute(),
+}));
+vi.mock("next-intl", () => ({
+  useTranslations: () => Object.assign((key: string) => key, { has: () => false }),
+  useFormatter: () => ({ dateTime: () => "time", number: String }),
+}));
+vi.mock("@heroui/react", () => ({ Button: "button", Card: "card", Chip: Object.assign("chip", { Label: "label" }) }));
+vi.mock("@/components/blocks/admin/AdminPageLayout", () => ({ AdminPageLayout: "main" }));
+vi.mock("@/components/blocks/admin/AdminPagination", () => ({ AdminPagination: "nav" }));
+vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
+vi.mock("@/service", () => ({
+  ApiClientError: class extends Error {
+    readonly status?: number;
+    constructor(input: { message: string; status?: number }) { super(input.message); this.status = input.status; }
+  },
+  adminService: { payment: harness.payment, refundPayment: harness.refund },
+  useAdminBranch: () => ({ branchId: "branch" }),
+  useAdminPermission: (permission: string) => permission === "refund.create.branch",
+  useAdminBranchDetail: () => ({ data: { timezone: "Asia/Tokyo" } }),
+  useAdminAppointments: () => ({ data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } }),
+  useAdminCustomers: () => ({ data: { items: [] } }),
+  useAdminAppointmentPayments: () => ({ data: { items: [{ id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 }] }, mutate: harness.reload }),
+  useAdminPaymentRefund: () => ({}),
+}));
+
+import { ApiClientError } from "@/service";
+import { AdminOperationsComponent } from "./component";
+
+type Element = ReactElement<{ children?: ReactNode; onPress?: () => void }>;
+
+function find(node: ReactNode, predicate: (element: Element) => boolean): Element | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) { const found = find(child, predicate); if (found) return found; }
+  } else if (node && typeof node === "object" && "props" in node) {
+    const element = node as Element;
+    return predicate(element) ? element : find(element.props.children, predicate);
+  }
+}
+
+/** Renders the refund card with the draft in its form fields; slots follow RefundForm's useState order. */
+function form(amount = "3000", reason = "Khách đổi ý"): ReactNode {
+  harness.nextState = 0;
+  harness.nextRef = 0;
+  harness.states = ["appointment", "capture", amount, reason, null, 1, false, null, null];
+  const card = find(AdminOperationsComponent(), (element) => typeof element.type === "function" && element.type.name === "RefundForm")!;
+  return (card.type as (props: unknown) => ReactNode)(card.props);
+}
+
+async function submit(tree = form()) {
+  find(tree, (element) => element.props.children === "refund.heading" && Boolean(element.props.onPress))!.props.onPress!();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+const sentKeys = () => harness.refund.mock.calls.map((call) => call[4]);
+
+beforeEach(() => {
+  harness.refs = [];
+  harness.writes = [];
+  vi.resetAllMocks();
+  harness.payment.mockResolvedValue({ version: 7 });
+  harness.reload.mockResolvedValue(undefined);
+});
+
+describe("refund idempotency", () => {
+  it("sends the capture's current version and one key for every retry of the same draft", async () => {
+    harness.refund.mockRejectedValueOnce(new Error("timeout")).mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({ id: "refund" });
+    await submit();
+    await submit();
+    await submit();
+    expect(harness.refund).toHaveBeenCalledTimes(3);
+    expect(harness.refund.mock.calls[0]).toEqual(["branch", "capture", { amount: 3000, reasonCode: "Khách đổi ý" }, 7, expect.any(String)]);
+    expect(new Set(sentKeys()).size).toBe(1);
+  });
+
+  it("starts a new key after a refund succeeds", async () => {
+    harness.refund.mockResolvedValue({ id: "refund" });
+    await submit();
+    await submit();
+    const [first, second] = sentKeys();
+    expect(second).not.toBe(first);
+  });
+
+  it("starts a new key when the draft changes", async () => {
+    harness.refund.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({ id: "refund" });
+    await submit(form("3000"));
+    await submit(form("2000"));
+    const [first, second] = sentKeys();
+    expect(second).not.toBe(first);
+  });
+});
+
+describe("refund refused because the payment changed", () => {
+  it.each([409, 412])("reloads the transactions and explains a %s", async (status) => {
+    harness.refund.mockRejectedValueOnce(new ApiClientError({ message: "Du lieu da thay doi.", status }));
+    await submit();
+    expect(harness.reload).toHaveBeenCalled();
+    expect(harness.writes).toContainEqual({ slot: 8, value: "refund.conflict" });
+  });
+
+  it("shows any other failure as before, without a reload", async () => {
+    harness.refund.mockRejectedValueOnce(new Error("timeout"));
+    await submit();
+    expect(harness.reload).not.toHaveBeenCalled();
+    expect(harness.writes).toContainEqual({ slot: 8, value: "timeout" });
+  });
+});

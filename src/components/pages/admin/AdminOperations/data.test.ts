@@ -5,6 +5,7 @@ import {
   formatMoney,
   parseMoney,
   refundableBalance,
+  refundDraftKey,
   summarizeCheckIn,
   summarizeCustomer,
   summarizeMembership,
@@ -115,5 +116,21 @@ describe("formatSalonClock", () => {
 
   it("returns a dash for an unparseable instant", () => {
     expect(formatSalonClock("not-a-date")).toBe("—");
+  });
+});
+
+describe("refundDraftKey", () => {
+  it("reuses the key while the payment, amount and reason stay the same", () => {
+    const first = refundDraftKey(null, "capture", 3000, "Khách đổi ý");
+    expect(refundDraftKey(first, "capture", 3000, "Khách đổi ý")).toBe(first);
+  });
+
+  it.each([
+    ["payment", "other-capture", 3000, "Khách đổi ý"],
+    ["amount", "capture", 2000, "Khách đổi ý"],
+    ["reason", "capture", 3000, "Sai dịch vụ"],
+  ] as const)("starts a new key when the %s changes", (_, paymentId, amount, reason) => {
+    const first = refundDraftKey(null, "capture", 3000, "Khách đổi ý");
+    expect(refundDraftKey(first, paymentId, amount, reason).key).not.toBe(first.key);
   });
 });
