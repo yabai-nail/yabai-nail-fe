@@ -16,6 +16,7 @@ import {
   buildRevenueTrend,
   buildStaffCards,
   buildTodayRevenueRows,
+  workingStaffIds,
   currentMonthPeriod,
   formatClock,
   monthRange,
@@ -228,12 +229,28 @@ describe("buildStaffCards", () => {
         revenue: 0,
         commissionAmount: 0,
       },
-    ], t);
+    ], t, new Set(["97ea397d", "b2"]));
 
     expect(cards[0]).toMatchObject({ id: "97ea397d", name: "Mai Linh", initials: "ML", status: "working" });
     expect(cards[0].revenue).toContain("2.680.000");
     expect(cards[0].payout).toContain("1.608.000");
     expect(cards[1].status).toBe("off");
+  });
+
+  it("says working only for an active technician on today's roster (CLIENT-43)", () => {
+    const active = { staff: { id: "s1", displayName: "Mai Linh" }, workingStatus: "ACTIVE" };
+    expect(buildStaffCards([active], t, new Set())[0].status).toBe("off");
+    expect(buildStaffCards([active], t, new Set(["s1"]))[0].status).toBe("working");
+    expect(buildStaffCards([active], t)[0].status).toBe("unknown");
+  });
+
+  it("reads today's WORK shifts as the roster, not leave or another day", () => {
+    expect([...workingStaffIds([
+      { staffId: "work", localDate: "2026-12-11", type: "WORK" },
+      { staffId: "leave", localDate: "2026-12-11", type: "LEAVE" },
+      { staffId: "tomorrow", localDate: "2026-12-12", type: "WORK" },
+      { staffId: "untyped", localDate: "2026-12-11" },
+    ], "2026-12-11")]).toEqual(["work", "untyped"]);
   });
 
   it("survives a row without a staff object", () => {
