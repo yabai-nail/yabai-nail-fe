@@ -22,11 +22,22 @@ interface CreateApiClientOptions {
    * Injected rather than imported so the client stays free of the auth module.
    */
   readonly refreshAdminAccessToken?: () => Promise<string | null>;
+  /** The customer twin: called once when a customer request that carried a bearer comes back 401. */
+  readonly refreshCustomerAccessToken?: () => Promise<string | null>;
 }
 
 // AuthProvider registers the real refresher at mount. Module-level because the
 // shared `apiClient` below is built once, before any React tree exists.
 let adminTokenRefresher: (() => Promise<string | null>) | null = null;
+// CustomerAuthProvider registers the customer refresher the same way.
+let customerTokenRefresher: (() => Promise<string | null>) | null = null;
+
+/**
+ * The refresh route is anonymous: the refresh token is the credential. The API
+ * answers 401 to any request whose bearer has expired, this route included, so
+ * the expired access token it is replacing must never ride along.
+ */
+const isSessionRefreshUrl = (url: string) => url.endsWith("/auth/sessions/refresh");
 
 // The toast layer registers this so admin write failures surface as a notification, not just
 // an inline message a user can miss. Injected (not imported) to keep this client UI-agnostic.
@@ -48,10 +59,17 @@ export function setAdminTokenRefresher(
   adminTokenRefresher = refresher;
 }
 
+export function setCustomerTokenRefresher(
+  refresher: (() => Promise<string | null>) | null,
+): void {
+  customerTokenRefresher = refresher;
+}
+
 export function createApiClient({
   baseURL = API_BASE_URL,
   getAccessToken: resolveAccessToken = getAccessTokenForUrl,
   refreshAdminAccessToken = () => adminTokenRefresher?.() ?? Promise.resolve(null),
+  refreshCustomerAccessToken = () => customerTokenRefresher?.() ?? Promise.resolve(null),
 }: CreateApiClientOptions = {}): AxiosInstance {
   const client = axios.create({
     baseURL,
@@ -62,7 +80,7 @@ export function createApiClient({
   client.interceptors.request.use((config) => {
     const url = config.url ?? "";
     const targetsBackend = isRelativeBackendUrl(url);
-    const token = targetsBackend
+    const token = targetsBackend && !isSessionRefreshUrl(url)
       ? resolveAccessToken(url, (config as RetryableConfig).authScope)
       : null;
     if (token && targetsBackend) {
@@ -82,13 +100,21 @@ export function createApiClient({
       const isAdminRequest =
         isRelativeBackendUrl(config?.url ?? "") &&
         (config?.authScope === "admin" || (config?.url ?? "").includes("/admin/"));
+      // A signed-in customer's token expires after an hour too (CLIENT-53). Only a
+      // request that carried a bearer has a session to renew; auth routes (OTP,
+      // refresh, sign-out) answer 401 for their own reasons and are left alone.
+      const isCustomerRequest =
+        !isAdminRequest &&
+        isRelativeBackendUrl(config?.url ?? "") &&
+        !(config?.url ?? "").includes("/auth/") &&
+        Boolean(config?.headers?.get?.("Authorization"));
       const status =
         error && typeof error === "object" && "response" in error
           ? (error as { response?: { status?: number } }).response?.status
           : undefined;
-      if (status === 401 && config && !config.__retried && isAdminRequest) {
+      if (status === 401 && config && !config.__retried && (isAdminRequest || isCustomerRequest)) {
         config.__retried = true;
-        const token = await refreshAdminAccessToken();
+        const token = await (isAdminRequest ? refreshAdminAccessToken() : refreshCustomerAccessToken());
         if (token) {
           config.headers?.set?.("Authorization", `Bearer ${token}`);
           return client.request(config);
