@@ -25,7 +25,7 @@ import {
   type AdminSalesReport,
   type AdminSalesReportDecision,
 } from "@/service";
-import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, currentMonth, decidableIds, isMonth, isReportEditable, monthBounds, paginate, reportErrorKey, summarize } from "./data";
+import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, currentMonth, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, monthBounds, paginate, reportErrorKey, summarize } from "./data";
 import { RejectModal } from "./RejectModal";
 import { ReportModal } from "./ReportModal";
 
@@ -152,6 +152,11 @@ export function AdminSalesReportsComponent() {
       refresh();
     } catch (thrown) {
       setActionError(explain(thrown));
+      if (isStaleReportRefusal(thrown)) {
+        // Decided or changed elsewhere since the list loaded: show it as it is now.
+        setDeleting(null);
+        refresh();
+      }
     } finally {
       setBusy(null);
     }

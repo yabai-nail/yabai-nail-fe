@@ -34,7 +34,8 @@ vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
 vi.mock("@/service", () => ({
   ApiClientError: class extends Error {
     readonly status?: number;
-    constructor(input: { message: string; status?: number }) { super(input.message); this.status = input.status; }
+    readonly code?: string;
+    constructor(input: { message: string; status?: number; code?: string }) { super(input.message); this.status = input.status; this.code = input.code; }
   },
   adminService: { payment: harness.payment, refundPayment: harness.refund },
   useAdminBranch: () => ({ branchId: "branch" }),
@@ -118,6 +119,13 @@ describe("refund refused because the payment changed", () => {
     await submit();
     expect(harness.reload).toHaveBeenCalled();
     expect(harness.writes).toContainEqual({ slot: 8, value: "refund.conflict" });
+  });
+
+  it("reloads the balance and names a refused amount in the reader's language (REFUND_AMOUNT_INVALID)", async () => {
+    harness.refund.mockRejectedValueOnce(new ApiClientError({ message: "So tien hoan khong hop le.", status: 422, code: "REFUND_AMOUNT_INVALID" }));
+    await submit();
+    expect(harness.reload).toHaveBeenCalled();
+    expect(harness.writes).toContainEqual({ slot: 8, value: "REFUND_AMOUNT_INVALID" });
   });
 
   it("shows any other failure as before, without a reload", async () => {

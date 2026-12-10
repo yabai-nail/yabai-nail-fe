@@ -12,7 +12,7 @@ import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { ApiClientError, adminService, useAdminBranch, useAdminBranchList, useAdminSalesReports, type AdminSalesReport } from "@/service";
 import { formatPeriod, shiftMonth } from "../AdminPayroll/data";
-import { REPORT_FETCH_LIMIT, currentMonth, isMonth, isReportEditable, monthBounds, reportErrorKey, summarize } from "../AdminSalesReports/data";
+import { REPORT_FETCH_LIMIT, currentMonth, isMonth, isReportEditable, isStaleReportRefusal, monthBounds, reportErrorKey, summarize } from "../AdminSalesReports/data";
 import { ReportModal } from "../AdminSalesReports/ReportModal";
 import { groupByDay } from "./data";
 
@@ -54,6 +54,8 @@ export function AdminStaffReportComponent() {
     } catch (thrown) {
       const key = reportErrorKey(thrown);
       setActionError(key ? tl(`errors.${key}`) : explainApi(thrown, t("deleteFailed")));
+      // Decided or changed elsewhere since the list loaded: show it as it is now.
+      if (isStaleReportRefusal(thrown)) void mutate();
     } finally {
       setBusy(false);
     }

@@ -65,6 +65,15 @@ export const MANUAL_PLATFORMS = SALES_PLATFORMS.filter((code) => code !== "APP")
 
 export type ReportErrorKey = "locked" | "conflict" | "forbidden" | "dateOutOfRange" | "platformAutomatic" | "notPending";
 
+/**
+ * A refusal that means the list on screen is out of date: the report was decided, edited or
+ * deleted elsewhere. The screen reloads the list so the row shows what it is now.
+ */
+export function isStaleReportRefusal(error: unknown): boolean {
+  const key = reportErrorKey(error);
+  return key === "notPending" || key === "conflict";
+}
+
 /** The API refusals the screen explains in its own words; anything else shows the API's message. */
 export function reportErrorKey(error: unknown): ReportErrorKey | null {
   if (!(error instanceof ApiClientError)) return null;

@@ -350,6 +350,11 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
             await payments.mutate().catch(() => undefined);
             return null;
           } catch (thrown) {
+            if (thrown instanceof ApiClientError && thrown.code === "REFUND_AMOUNT_INVALID") {
+              // Usually another refund landed first and shrank the balance: show the current one.
+              await payments.mutate().catch(() => undefined);
+              throw thrown;
+            }
             if (!(thrown instanceof ApiClientError) || (thrown.status !== 409 && thrown.status !== 412)) throw thrown;
             // The payment moved on under this screen (another refund, another device): show the current balance.
             await payments.mutate().catch(() => undefined);

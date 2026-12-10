@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { MANUAL_PLATFORMS, decidableIds, isMonth, isReportEditable, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
@@ -96,5 +96,11 @@ describe("reportErrorKey", () => {
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_NOT_PENDING" }))).toBe("notPending");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "VALIDATION_FAILED" }))).toBeNull();
     expect(reportErrorKey(new Error("x"))).toBeNull();
+  });
+
+  it("treats a not-pending or version refusal as a stale list to reload", () => {
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "SALES_REPORT_NOT_PENDING" }))).toBe(true);
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "VERSION_CONFLICT" }))).toBe(true);
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "SALES_REPORT_LOCKED" }))).toBe(false);
   });
 });

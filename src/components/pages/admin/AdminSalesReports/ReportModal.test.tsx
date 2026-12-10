@@ -72,6 +72,22 @@ describe("who the report is for (CLIENT-19)", () => {
   });
 });
 
+describe("an old hand-entered APP report", () => {
+  const openApp = (edit: boolean) => {
+    harness.next = 0;
+    harness.states = ["staff", "2026-09-26", "10:00", "APP", "8000", "", "CASH", "", false, null];
+    return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3, status: "PENDING", platform: "APP" } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
+  };
+  it("opens with APP shown as its platform, read-only, next to the hand-entry ones", () => {
+    const chip = find(openApp(true), (node) => node.props.children === "platform.APP") as ReactElement<{ disabled?: boolean; "aria-pressed"?: boolean }> | undefined;
+    expect(chip?.props.disabled).toBe(true);
+    expect(chip?.props["aria-pressed"]).toBe(true);
+  });
+  it("never offers APP on a new report", () => {
+    expect(text(openApp(false), "platform.APP")).toBeUndefined();
+  });
+});
+
 describe("editing a decided report", () => {
   it.each([["APPROVED", true], ["REJECTED", true], ["PENDING", false]] as const)("says saving a %s report sends it back for approval: %s", (status, shown) => {
     expect(Boolean(text(render(true, "8000", "", status), "backToPending"))).toBe(shown);

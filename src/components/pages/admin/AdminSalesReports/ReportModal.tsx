@@ -150,6 +150,13 @@ export function ReportModal({
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-xs font-semibold text-admin-ink">{t("platform")}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {/* An old hand-entered APP report still shows where it came from; APP itself can no
+                      longer be chosen, so the chip is read-only and saving needs another platform. */}
+                  {isEdit && report.platform === "APP" ? (
+                    <button type="button" disabled className={`${choice(platform === "APP")} cursor-not-allowed opacity-70`} aria-pressed={platform === "APP"}>
+                      {tl("platform.APP")}
+                    </button>
+                  ) : null}
                   {MANUAL_PLATFORMS.map((code) => (
                     <button key={code} type="button" className={choice(platform === code)} aria-pressed={platform === code} onClick={() => setPlatform(code)}>
                       {tl(`platform.${code}`)}
