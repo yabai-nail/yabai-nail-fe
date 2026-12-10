@@ -16,7 +16,7 @@ vi.mock("@/service", () => ({
     harness.performanceQuery = query;
     return {
       data: { branchTimeZone: "Asia/Tokyo", rows: [
-        { staff: { id: "on", displayName: "Mai Linh" }, workingStatus: "ACTIVE" },
+        { staff: { id: "on", displayName: "Staff On" }, workingStatus: "ACTIVE" },
         { staff: { id: "rest", displayName: "Bao Ngoc" }, workingStatus: "ACTIVE" },
       ] },
       error: null,

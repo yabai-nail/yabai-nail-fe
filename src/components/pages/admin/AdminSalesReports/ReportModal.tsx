@@ -153,7 +153,8 @@ export function ReportModal({
                   {/* An old hand-entered APP report still shows where it came from; APP itself can no
                       longer be chosen, so the chip is read-only and saving needs another platform. */}
                   {isEdit && report.platform === "APP" ? (
-                    <button type="button" disabled className={`${choice(platform === "APP")} cursor-not-allowed opacity-70`} aria-pressed={platform === "APP"}>
+                    <button // ui-check: allow read-only chip naming the stored platform; it is disabled on purpose
+                      type="button" disabled className={`${choice(platform === "APP")} cursor-not-allowed opacity-70`} aria-pressed={platform === "APP"}>
                       {tl("platform.APP")}
                     </button>
                   ) : null}
