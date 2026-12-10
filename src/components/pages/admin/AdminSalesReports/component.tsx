@@ -25,7 +25,7 @@ import {
   type AdminSalesReport,
   type AdminSalesReportDecision,
 } from "@/service";
-import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, approvedSummary, currentMonth, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, reportErrorKey } from "./data";
+import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, approvedSummary, currentMonth, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, reportErrorKey, selfApprovalSkips } from "./data";
 import { RejectModal } from "./RejectModal";
 import { ReportModal } from "./ReportModal";
 
@@ -170,6 +170,9 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
     try {
       const result = await adminService.decideSalesReports({ ...input, ...(input.reportIds ? {} : { branchId }) });
       notifySuccess(result.skipped.length ? t("batchPartial", { decided: result.decided, skipped: result.skipped.length }) : t("batchDone", { decided: result.decided }));
+      // A manager's own reports stay pending for someone else to decide (Q4): say so where it stays.
+      const own = selfApprovalSkips(result.skipped);
+      if (own) setActionError(t("selfApprovalSkipped", { count: own }));
       refresh();
     } catch (thrown) {
       setActionError(explain(thrown));

@@ -1890,6 +1890,7 @@
       "confirmDeleteBody": "{date}（{amount}）のレポートを削除しますか？元に戻せません。",
       "batchDone": "{decided} 件を処理しました",
       "batchPartial": "{decided} 件を処理、{skipped} 件はスキップ（処理済み・ロック中・権限外）",
+      "selfApprovalSkipped": "{count} 件はご自身の報告のため承認待ちのままです。店長は自分の報告を承認・却下できません。オーナーまたは他の店長に依頼してください。",
       "summary": {
         "count": "{count} 件",
         "approvedBasis": "金額は承認済み {count} 件の合計",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { MANUAL_PLATFORMS, approvedSummary, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, approvedSummary, decidableIds, selfApprovalSkips, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
@@ -48,6 +48,13 @@ describe("summarize", () => {
       count: 2, grossTotal: 22000, feeTotal: 1760, staffTotal: 10340, salonTotal: 9900,
     });
     expect(summarize([])).toEqual({ count: 0, grossTotal: 0, feeTotal: 0, staffTotal: 0, salonTotal: 0 });
+  });
+});
+
+describe("selfApprovalSkips (C8)", () => {
+  it("counts the reports a batch left pending because they are the manager's own", () => {
+    expect(selfApprovalSkips([{ id: "a", reason: "SELF_APPROVAL_FORBIDDEN" }, { id: "b", reason: "LOCKED" }, { id: "c", reason: "SELF_APPROVAL_FORBIDDEN" }])).toBe(2);
+    expect(selfApprovalSkips([])).toBe(0);
   });
 });
 

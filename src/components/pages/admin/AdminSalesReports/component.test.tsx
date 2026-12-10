@@ -93,6 +93,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe("batch decisions (C8)", () => {
+  it("says which reports stayed pending because they are the manager's own", async () => {
+    harness.decideMany.mockResolvedValue({ decided: 3, skipped: [{ id: "mine", reason: "SELF_APPROVAL_FORBIDDEN" }] });
+    action(render(), "actions.approveDay")!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(harness.decideMany).toHaveBeenCalledWith(expect.objectContaining({ decision: "APPROVE", branchId: "hiro" }));
+    expect(harness.writes).toContainEqual({ slot: SLOT.actionError, value: "selfApprovalSkipped" });
+  });
+
+  it("adds no such line when nothing of the manager's own was skipped", async () => {
+    harness.decideMany.mockResolvedValue({ decided: 3, skipped: [{ id: "old", reason: "LOCKED" }] });
+    action(render(), "actions.approveDay")!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(harness.writes).not.toContainEqual({ slot: SLOT.actionError, value: "selfApprovalSkipped" });
+  });
+});
+
 describe("deleting a report that is no longer pending", () => {
   it("explains the refusal, closes the dialog and reloads the list so the row shows its status", async () => {
     harness.remove.mockRejectedValue(new ApiClientError({ message: "Chi xoa duoc bao cao cho duyet.", code: "SALES_REPORT_NOT_PENDING" }));

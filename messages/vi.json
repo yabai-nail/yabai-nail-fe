@@ -1899,6 +1899,7 @@
       "confirmDeleteBody": "Xoá báo cáo ngày {date} ({amount})? Không thể hoàn tác.",
       "batchDone": "Đã xử lý {decided} báo cáo",
       "batchPartial": "Đã xử lý {decided} báo cáo, bỏ qua {skipped} (đã duyệt, đã khoá hoặc ngoài phạm vi)",
+      "selfApprovalSkipped": "{count} báo cáo là của chính bạn nên vẫn chờ duyệt: quản lý không tự duyệt hay từ chối báo cáo của mình. Nhờ chủ tiệm hoặc quản lý khác.",
       "summary": {
         "count": "{count} báo cáo",
         "approvedBasis": "Số tiền tính trên {count} báo cáo đã duyệt",

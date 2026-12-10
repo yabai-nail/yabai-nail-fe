@@ -1891,6 +1891,7 @@
       "confirmDeleteBody": "Delete the report for {date} ({amount})? This cannot be undone.",
       "batchDone": "{decided} reports processed",
       "batchPartial": "{decided} reports processed, {skipped} skipped (already decided, locked or out of scope)",
+      "selfApprovalSkipped": "{count, plural, one {# report is} other {# reports are}} your own and still pending: a manager cannot approve or reject their own reports. Ask the owner or another manager.",
       "summary": {
         "count": "{count} reports",
         "approvedBasis": "Amounts cover the {count} approved reports",

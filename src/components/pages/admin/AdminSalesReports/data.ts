@@ -56,6 +56,11 @@ export function approvedSummary(items: ReadonlyArray<AdminSalesReport>, totals?:
   return { count: approved.count, grossTotal: approved.grossAmount, feeTotal: approved.platformFee, staffTotal: approved.staffAmount, salonTotal: approved.salonAmount };
 }
 
+/** How many reports a batch decision left alone because they are the manager's own (C8). */
+export function selfApprovalSkips(skipped: ReadonlyArray<{ readonly reason: string }>): number {
+  return skipped.filter((entry) => entry.reason === "SELF_APPROVAL_FORBIDDEN").length;
+}
+
 /** How many reports the filters match, whatever their status. */
 export function listedCount(items: ReadonlyArray<AdminSalesReport>, totals?: AdminSalesReportTotals): number {
   return totals ? totals.APPROVED.count + totals.PENDING.count + totals.REJECTED.count : summarize(items).count;
