@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarDaysIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { CalendarDaysIcon, PencilSquareIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { Button, Chip, Modal } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { todayAtSalon } from "@/lib/salon-date";
@@ -11,6 +11,7 @@ import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
 import {
   adminService,
+  ApiClientError,
   useAdminPermission,
   useAdminLeaveRequests,
   useAdminStaffShifts,
@@ -26,6 +27,8 @@ import {
   weekRange,
 } from "./shift-dates";
 import { ShiftDayCalendar } from "./ShiftDayCalendar";
+import { LeaveResolutionDialog } from "./LeaveResolutionDialog";
+import { LEAVE_NEEDS_RESOLUTION_CODE, refusedBookings, SHIFT_HAS_APPOINTMENTS_CODE } from "./shift-refusals";
 
 /**
  * Splits a stored `YYYY-MM-DD` into the two things a roster is read by: the weekday and the
@@ -61,7 +64,9 @@ export function StaffShiftsPanel({
     t.has(`shifts.approval.${code}`) ? t(`shifts.approval.${code}`) : code;
   const requestStatusLabel = (code: string) =>
     t.has(`shifts.requestStatus.${code}`) ? t(`shifts.requestStatus.${code}`) : code;
-  const shifts = useAdminStaffShifts(branchId);
+  // CLIENT-10 (C2): this technician's shifts from the branch's today on, oldest first, so the
+  // roster shows what is coming rather than the branch's first page of history.
+  const shifts = useAdminStaffShifts(branchId, { staffId });
   const leaveRequests = useAdminLeaveRequests(branchId);
   const staffShifts = useMemo(
     () => ((shifts.data?.items ?? []) as AdminStaffShift[]).filter((shift) => shift.staffId === staffId),
@@ -75,6 +80,8 @@ export function StaffShiftsPanel({
   const [openMode, setOpenMode] = useState<"shift" | "leave" | null>(null);
   const [decisionPending, setDecisionPending] = useState<string | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ shift: AdminStaffShift; mode: "edit" | "delete" } | null>(null);
+  const [resolving, setResolving] = useState<{ requestId: string; affected: number } | null>(null);
   const staffLeaveRequests = (leaveRequests.data?.items ?? []).filter((request) => request.staffId === staffId);
   // Only requests still awaiting a decision are worth counting in the heading: a badge that
   // also counts settled ones stops meaning "there is something to do here".
@@ -84,17 +91,15 @@ export function StaffShiftsPanel({
     setDecisionPending(requestId);
     setDecisionError(null);
     try {
-      await adminService.decideLeaveRequest(
-        branchId,
-        requestId,
-        decision === "APPROVE"
-          ? { decision, resolution: { action: "CANCEL" } }
-          : { decision },
-      );
+      // C4 / CLIENT-9: approve asks plainly first. Leave that overlaps bookings is refused with
+      // them named (expected, so no error toast), and the manager then reassigns or cancels them.
+      await adminService.decideLeaveRequest(branchId, requestId, { decision }, undefined, [LEAVE_NEEDS_RESOLUTION_CODE]);
       notifySuccess(decision === "APPROVE" ? tc("leaveApproved") : tc("leaveRejected"));
       await Promise.all([leaveRequests.mutate(), shifts.mutate()]);
     } catch (thrown) {
-      setDecisionError(explain(thrown, t("shifts.decisionFailed")));
+      const affected = refusedBookings(thrown, LEAVE_NEEDS_RESOLUTION_CODE);
+      if (affected !== null) setResolving({ requestId, affected });
+      else setDecisionError(explain(thrown, t("shifts.decisionFailed")));
     } finally {
       setDecisionPending(null);
     }
@@ -152,6 +157,28 @@ export function StaffShiftsPanel({
                 >
                   <Chip.Label>{approvalLabel(shift.approvalStatus ?? "")}</Chip.Label>
                 </Chip>
+                {canWriteSchedule && shift.type !== "LEAVE" ? (
+                  <span className="flex shrink-0">
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("shifts.editShift", { date: shift.localDate.split("-").reverse().join("/") })}
+                      onPress={() => setEditing({ shift, mode: "edit" })}
+                    >
+                      <PencilSquareIcon className="size-3.5" />
+                    </Button>
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("shifts.deleteShift", { date: shift.localDate.split("-").reverse().join("/") })}
+                      onPress={() => setEditing({ shift, mode: "delete" })}
+                    >
+                      <TrashIcon className="size-3.5" />
+                    </Button>
+                  </span>
+                ) : null}
               </li>
             );
           })}
@@ -201,6 +228,27 @@ export function StaffShiftsPanel({
           takenDates={takenDates}
           onClose={() => setOpenMode(null)}
           onSaved={() => { void shifts.mutate(); void leaveRequests.mutate(); }}
+        />
+      ) : null}
+
+      {editing && canWriteSchedule ? (
+        <ShiftEditDialog
+          branchId={branchId}
+          shift={editing.shift}
+          mode={editing.mode}
+          onClose={() => setEditing(null)}
+          onSaved={() => void shifts.mutate()}
+        />
+      ) : null}
+
+      {resolving ? (
+        <LeaveResolutionDialog
+          branchId={branchId}
+          staffId={staffId}
+          requestId={resolving.requestId}
+          affected={resolving.affected}
+          onClose={() => setResolving(null)}
+          onDecided={() => { void leaveRequests.mutate(); void shifts.mutate(); }}
         />
       ) : null}
     </section>
@@ -418,6 +466,120 @@ function ShiftOrLeaveDialog({
                       : t("shifts.save")}
                 </Button>
               </div>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </Modal>
+  );
+}
+
+/**
+ * C1 / CLIENT-11: change a shift's hours or delete it, under the version the roster read. Refused
+ * with the bookings named while open bookings in it would lose their cover; those are reassigned
+ * first. A shift changed or removed elsewhere (412/404) closes the dialog and reloads the roster.
+ */
+function ShiftEditDialog({
+  branchId,
+  shift,
+  mode,
+  onClose,
+  onSaved,
+}: Readonly<{
+  branchId: string;
+  shift: AdminStaffShift;
+  mode: "edit" | "delete";
+  onClose: () => void;
+  onSaved: () => void;
+}>) {
+  const t = useTranslations("admin.staff");
+  const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
+  const [start, setStart] = useState(shift.startLocalTime.slice(0, 5));
+  const [end, setEnd] = useState(shift.endLocalTime.slice(0, 5));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const timesValid = isQuarterHour(start) && isQuarterHour(end) && end > start;
+  const canSubmit = !busy && (mode === "delete" || timesValid);
+
+  async function submit() {
+    if (!canSubmit) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (mode === "delete") {
+        await adminService.deleteStaffShift(branchId, shift.id, shift.version, [SHIFT_HAS_APPOINTMENTS_CODE]);
+      } else {
+        await adminService.updateStaffShift(
+          branchId,
+          shift.id,
+          { startLocalTime: start, endLocalTime: end },
+          shift.version,
+          [SHIFT_HAS_APPOINTMENTS_CODE],
+        );
+      }
+      notifySuccess(mode === "delete" ? tc("shiftDeleted") : tc("shiftUpdated"));
+      onSaved();
+      onClose();
+    } catch (thrown) {
+      const stranded = refusedBookings(thrown, SHIFT_HAS_APPOINTMENTS_CODE);
+      if (stranded !== null) {
+        setError(t("shifts.hasAppointments", { count: stranded }));
+      } else if (thrown instanceof ApiClientError && (thrown.status === 404 || thrown.status === 412)) {
+        onSaved();
+        onClose();
+      } else {
+        setError(explain(thrown, t("shifts.saveFailed")));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal isOpen onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+      <Modal.Backdrop>
+        <Modal.Container size="sm" placement="center" scroll="inside">
+          <Modal.Dialog>
+            <Modal.Header className="border-b border-admin-border px-5 py-4">
+              <Modal.Heading className="text-base font-bold text-admin-ink">
+                {mode === "delete" ? t("shifts.deleteTitle") : t("shifts.editTitle")}
+              </Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="grid gap-3 px-5 py-4 text-sm">
+              {mode === "delete" ? (
+                <p className="text-admin-ink">
+                  {t("shifts.deleteConfirm", {
+                    date: shift.localDate.split("-").reverse().join("/"),
+                    start: shift.startLocalTime.slice(0, 5),
+                    end: shift.endLocalTime.slice(0, 5),
+                  })}
+                </p>
+              ) : (
+                <section className="grid gap-2">
+                  <h4 className="text-sm font-bold text-admin-ink">
+                    {t("shifts.hours")} · {shift.localDate.split("-").reverse().join("/")}
+                  </h4>
+                  <div className="flex items-center gap-2">
+                    <AdminTimeField ariaLabel={t("shifts.start")} value={start} onChange={setStart} />
+                    <span aria-hidden="true" className="text-admin-muted">→</span>
+                    <AdminTimeField ariaLabel={t("shifts.end")} value={end} onChange={setEnd} />
+                  </div>
+                  {timesValid ? null : <p className="text-xs text-admin-danger">{t("shifts.timeValidation")}</p>}
+                </section>
+              )}
+              {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+            </Modal.Body>
+            <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
+              <Button variant="ghost" className="rounded-lg" isDisabled={busy} onPress={onClose}>{t("shifts.cancel")}</Button>
+              <Button
+                variant={mode === "delete" ? "danger" : "primary"}
+                className="rounded-lg"
+                isDisabled={!canSubmit}
+                onPress={() => void submit()}
+              >
+                {busy ? t("shifts.saving") : mode === "delete" ? t("shifts.delete") : t("shifts.save")}
+              </Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

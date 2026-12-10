@@ -521,6 +521,28 @@ export const adminService = {
       "POST /api/v1/admin/branches/{branchId}/shifts",
       { path: { branchId }, body: draft, idempotencyKey, quietErrorCodes },
     ),
+  /** C1: a shift's hours change under its version; SHIFT_HAS_APPOINTMENTS names the bookings it would strand. */
+  updateStaffShift: (
+    branchId: string,
+    shiftId: string,
+    input: Pick<AdminStaffShiftDraft, "startLocalTime" | "endLocalTime">,
+    version: number | undefined,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
+    executeApiOperation<AdminStaffShift>(
+      "PATCH /api/v1/admin/branches/{branchId}/shifts/{shiftId}",
+      { path: { branchId, shiftId }, body: input, version, quietErrorCodes },
+    ),
+  deleteStaffShift: (
+    branchId: string,
+    shiftId: string,
+    version: number | undefined,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
+    executeApiOperation<{ readonly id: string; readonly deleted: true }>(
+      "DELETE /api/v1/admin/branches/{branchId}/shifts/{shiftId}",
+      { path: { branchId, shiftId }, version, quietErrorCodes },
+    ),
   createLeaveRequest: (
     branchId: string,
     draft: AdminLeaveRequestDraft,
@@ -540,10 +562,11 @@ export const adminService = {
     requestId: string,
     input: AdminLeaveRequestDecisionInput,
     version?: string | number,
+    quietErrorCodes?: ReadonlyArray<string>,
   ) =>
     executeApiOperation<AdminLeaveRequest>(
       "POST /api/v1/admin/branches/{branchId}/leave-requests/{requestId}/decision",
-      { path: { branchId, requestId }, body: input, version },
+      { path: { branchId, requestId }, body: input, version, quietErrorCodes },
     ),
   staffPerformance: (
     branchId: string,

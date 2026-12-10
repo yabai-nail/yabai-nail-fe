@@ -8,7 +8,7 @@
       "appointmentCreated": "Appointment created", "appointmentUpdated": "Appointment updated", "staffAssigned": "Staff assigned", "actualServicesUpdated": "Actual services updated", "photoAttached": "Photo attached to appointment", "appointmentCancelled": "Appointment cancelled", "checkInDone": "Appointment checked in", "serviceStarted": "Service started", "serviceCompleted": "Service completed", "noShowDone": "Customer marked as no-show",
       "branchUpdated": "Branch updated", "branchCreated": "Branch added", "customerUpdated": "Customer updated", "customerCreated": "Customer added", "pointsUpdated": "Customer points updated", "couponIssued": "Coupon issued to customer", "noteCreated": "Note added", "noteUpdated": "Note updated",
       "promotionActivated": "Promotion activated", "promotionPaused": "Promotion paused", "campaignCreated": "Campaign created", "campaignStatus": "Status: {status}.", "campaignCancelled": "Campaign cancelled", "promotionIssued": "Promotion issued", "promotionIssuedBody": "Sent to {count} customers.", "promotionUpdated": "Promotion updated", "promotionCreated": "Promotion added",
-      "conversationArchived": "Conversation archived", "conversationUpdated": "Conversation status updated", "membershipFound": "Membership found for {name}.", "customersFound": "Found {count} customers.", "reportExportCreated": "Report export requested", "reviewResolved": "Review resolved", "reviewReopened": "Review reopened", "reviewReplySent": "Review reply sent", "surchargeUpdated": "Surcharge updated", "surchargeCreated": "Surcharge added", "settingsSaved": "Settings updated", "compensationSaved": "Salary and commission updated", "staffCreated": "Staff member added", "staffUpdated": "Staff member updated", "leaveApproved": "Leave request approved", "leaveRejected": "Leave request rejected", "shiftCreated": "Shift added", "shiftsCreated": "{created, plural, one {Added # shift} other {Added # shifts}}", "shiftsCreatedSkipped": "Added {created}, skipped {skipped} {skipped, plural, one {day} other {days}} that already had a shift", "leaveRequested": "Leave request submitted", "skillsSaved": "Staff skills updated"
+      "conversationArchived": "Conversation archived", "conversationUpdated": "Conversation status updated", "membershipFound": "Membership found for {name}.", "customersFound": "Found {count} customers.", "reportExportCreated": "Report export requested", "reviewResolved": "Review resolved", "reviewReopened": "Review reopened", "reviewReplySent": "Review reply sent", "surchargeUpdated": "Surcharge updated", "surchargeCreated": "Surcharge added", "settingsSaved": "Settings updated", "compensationSaved": "Salary and commission updated", "staffCreated": "Staff member added", "staffUpdated": "Staff member updated", "leaveApproved": "Leave request approved", "leaveRejected": "Leave request rejected", "shiftCreated": "Shift added", "shiftsCreated": "{created, plural, one {Added # shift} other {Added # shifts}}", "shiftsCreatedSkipped": "Added {created}, skipped {skipped} {skipped, plural, one {day} other {days}} that already had a shift", "leaveRequested": "Leave request submitted", "shiftUpdated": "Shift hours updated", "shiftDeleted": "Shift deleted", "skillsSaved": "Staff skills updated"
     },
     "apiErrors": {
       "failed": "The action could not be completed. Please try again.",
@@ -2477,6 +2477,25 @@
       },
       "shifts": {
         "decisionFailed": "Could not process the leave request.",
+        "editShift": "Edit the shift on {date}",
+        "deleteShift": "Delete the shift on {date}",
+        "editTitle": "Change shift hours",
+        "deleteTitle": "Delete shift",
+        "deleteConfirm": "Delete the shift on {date}, {start} → {end}? Bookings in it must be reassigned first.",
+        "delete": "Delete shift",
+        "hasAppointments": "{count, plural, one {# booking in this shift} other {# bookings in this shift}} would be left without a technician. Reassign them first.",
+        "resolution": {
+          "title": "Approve leave: overlapping bookings",
+          "affected": "This leave overlaps {count, plural, one {# booking} other {# bookings}} of the technician. Choose what happens to them before approving.",
+          "reassign": "Move them all to another technician",
+          "cancel": "Cancel {count, plural, one {# booking} other {# bookings}} and notify the customers",
+          "replacement": "Replacement technician",
+          "pickReplacement": "Choose a technician",
+          "noReplacement": "No other active technician at this branch.",
+          "started": "{count, plural, one {# booking is} other {# bookings are}} checked in or in service and cannot be cancelled. Reassign instead.",
+          "confirm": "Approve leave",
+          "back": "Back"
+        },
         "heading": "Shifts and leave",
         "loading": "Loading shifts…",
         "loadFailed": "Could not load the shifts.",
@@ -2494,7 +2513,7 @@
           "APPROVED": "Approved",
           "REJECTED": "Rejected"
         },
-        "approve": "Approve (cancels clashing appointments)",
+        "approve": "Approve",
         "reject": "Reject",
         "saveFailed": "Could not save.",
         "addShift": "Add shift",

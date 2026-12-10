@@ -702,6 +702,8 @@ export interface AdminStaffShift {
   readonly type?: "WORK" | "LEAVE";
   readonly approvalStatus?: string;
   readonly reason?: string;
+  /** Sent back as If-Match to change or delete the shift (C1). */
+  readonly version?: number;
   readonly [field: string]: unknown;
 }
 
@@ -746,6 +748,8 @@ export interface AdminLeaveRequestDraft {
 export interface AdminLeaveRequestDecisionInput {
   readonly decision: "APPROVE" | "REJECT";
   readonly note?: string;
+  /** C4: what happens to the bookings inside the leave; asked for only when there are some. */
+  readonly resolution?: { readonly action: "CANCEL" } | { readonly action: "REASSIGN"; readonly replacementStaffId: string };
   readonly [field: string]: unknown;
 }
 

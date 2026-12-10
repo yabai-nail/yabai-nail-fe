@@ -8,7 +8,7 @@
       "appointmentCreated": "Đã tạo lịch hẹn", "appointmentUpdated": "Đã cập nhật lịch hẹn", "staffAssigned": "Đã phân công nhân viên", "actualServicesUpdated": "Đã cập nhật dịch vụ thực tế", "photoAttached": "Đã đính kèm ảnh vào lịch hẹn", "appointmentCancelled": "Đã hủy lịch hẹn", "checkInDone": "Đã check-in lịch hẹn", "serviceStarted": "Đã bắt đầu dịch vụ", "serviceCompleted": "Đã hoàn tất dịch vụ", "noShowDone": "Đã đánh dấu khách không đến",
       "branchUpdated": "Đã cập nhật chi nhánh", "branchCreated": "Đã thêm chi nhánh", "customerUpdated": "Đã cập nhật khách hàng", "customerCreated": "Đã thêm khách hàng", "pointsUpdated": "Đã cập nhật điểm khách hàng", "couponIssued": "Đã phát coupon cho khách hàng", "noteCreated": "Đã thêm ghi chú", "noteUpdated": "Đã cập nhật ghi chú",
       "promotionActivated": "Đã kích hoạt khuyến mãi", "promotionPaused": "Đã tạm ngưng khuyến mãi", "campaignCreated": "Đã tạo chiến dịch", "campaignStatus": "Trạng thái: {status}.", "campaignCancelled": "Đã hủy chiến dịch", "promotionIssued": "Đã phát hành khuyến mãi", "promotionIssuedBody": "Đã gửi cho {count} khách hàng.", "promotionUpdated": "Đã cập nhật khuyến mãi", "promotionCreated": "Đã thêm khuyến mãi",
-      "conversationArchived": "Đã lưu trữ hội thoại", "conversationUpdated": "Đã cập nhật trạng thái hội thoại", "membershipFound": "Đã tra cứu thẻ của {name}.", "customersFound": "Tìm thấy {count} khách.", "reportExportCreated": "Đã tạo yêu cầu xuất báo cáo", "reviewResolved": "Đã xử lý đánh giá", "reviewReopened": "Đã mở lại đánh giá", "reviewReplySent": "Đã gửi phản hồi đánh giá", "surchargeUpdated": "Đã cập nhật phụ thu", "surchargeCreated": "Đã thêm phụ thu", "settingsSaved": "Đã cập nhật cài đặt", "compensationSaved": "Đã cập nhật lương và hoa hồng", "staffCreated": "Đã thêm nhân viên", "staffUpdated": "Đã cập nhật nhân viên", "leaveApproved": "Đã duyệt yêu cầu nghỉ", "leaveRejected": "Đã từ chối yêu cầu nghỉ", "shiftCreated": "Đã thêm ca làm việc", "shiftsCreated": "Đã thêm {created} ca làm", "shiftsCreatedSkipped": "Đã thêm {created} ca, bỏ qua {skipped} ngày đã có ca", "leaveRequested": "Đã gửi yêu cầu nghỉ", "skillsSaved": "Đã cập nhật kỹ năng nhân viên"
+      "conversationArchived": "Đã lưu trữ hội thoại", "conversationUpdated": "Đã cập nhật trạng thái hội thoại", "membershipFound": "Đã tra cứu thẻ của {name}.", "customersFound": "Tìm thấy {count} khách.", "reportExportCreated": "Đã tạo yêu cầu xuất báo cáo", "reviewResolved": "Đã xử lý đánh giá", "reviewReopened": "Đã mở lại đánh giá", "reviewReplySent": "Đã gửi phản hồi đánh giá", "surchargeUpdated": "Đã cập nhật phụ thu", "surchargeCreated": "Đã thêm phụ thu", "settingsSaved": "Đã cập nhật cài đặt", "compensationSaved": "Đã cập nhật lương và hoa hồng", "staffCreated": "Đã thêm nhân viên", "staffUpdated": "Đã cập nhật nhân viên", "leaveApproved": "Đã duyệt yêu cầu nghỉ", "leaveRejected": "Đã từ chối yêu cầu nghỉ", "shiftCreated": "Đã thêm ca làm việc", "shiftsCreated": "Đã thêm {created} ca làm", "shiftsCreatedSkipped": "Đã thêm {created} ca, bỏ qua {skipped} ngày đã có ca", "leaveRequested": "Đã gửi yêu cầu nghỉ", "shiftUpdated": "Đã cập nhật giờ ca làm", "shiftDeleted": "Đã xoá ca làm", "skillsSaved": "Đã cập nhật kỹ năng nhân viên"
     },
     "apiErrors": {
       "failed": "Không thực hiện được thao tác. Vui lòng thử lại.",
@@ -2485,6 +2485,25 @@
       },
       "shifts": {
         "decisionFailed": "Không xử lý được yêu cầu nghỉ.",
+        "editShift": "Sửa ca ngày {date}",
+        "deleteShift": "Xoá ca ngày {date}",
+        "editTitle": "Sửa giờ ca làm",
+        "deleteTitle": "Xoá ca làm",
+        "deleteConfirm": "Xoá ca ngày {date}, {start} → {end}? Lịch hẹn trong ca phải được chuyển sang thợ khác trước.",
+        "delete": "Xoá ca",
+        "hasAppointments": "Ca này còn {count} lịch hẹn sẽ không còn thợ làm. Hãy chuyển các lịch đó sang thợ khác trước.",
+        "resolution": {
+          "title": "Duyệt nghỉ: xử lý lịch hẹn bị trùng",
+          "affected": "Ngày nghỉ này trùng {count} lịch hẹn của nhân viên. Chọn cách xử lý trước khi duyệt.",
+          "reassign": "Chuyển tất cả sang một thợ khác",
+          "cancel": "Huỷ {count} lịch hẹn và báo cho khách",
+          "replacement": "Thợ thay thế",
+          "pickReplacement": "Chọn thợ",
+          "noReplacement": "Chi nhánh không còn thợ nào khác đang làm.",
+          "started": "{count} lịch hẹn đã check-in hoặc đang phục vụ nên không thể huỷ. Hãy chuyển sang thợ khác.",
+          "confirm": "Duyệt nghỉ",
+          "back": "Quay lại"
+        },
         "heading": "Ca làm và ngày nghỉ",
         "loading": "Đang tải ca…",
         "loadFailed": "Không tải được ca làm.",
@@ -2502,7 +2521,7 @@
           "APPROVED": "Đã duyệt",
           "REJECTED": "Đã từ chối"
         },
-        "approve": "Duyệt (hủy lịch trùng)",
+        "approve": "Duyệt",
         "reject": "Từ chối",
         "saveFailed": "Không lưu được.",
         "addShift": "Thêm ca làm",
