@@ -19,6 +19,7 @@ import type {
 import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
 import { AppointmentCustomerPicker } from "./AppointmentCustomerPicker";
 
@@ -85,6 +86,7 @@ export function AppointmentFormModal({
   onSubmit: (draft: AppointmentDraft) => Promise<void>;
 }>) {
   const t = useTranslations("admin.appointments");
+  const explain = useApiErrorText();
   // A branch with no customers, services or staff yet cannot produce a valid
   // appointment. Say so plainly instead of rendering a form whose submit can
   // only fail.
@@ -136,7 +138,7 @@ export function AppointmentFormModal({
     try {
       await onSubmit(submission);
     } catch (thrown) {
-      setFormMessage(thrown instanceof Error ? thrown.message : t("form.saveFailed"));
+      setFormMessage(explain(thrown, t("form.saveFailed")));
     } finally {
       setSubmitting(false);
     }

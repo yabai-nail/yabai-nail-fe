@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Button, Modal } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { API_BASE_URL, adminMediaService, adminService, useAdminBranch, useAuth, type AdminBranch } from "@/service";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { AdminAvatarField, mediaIdFromPublicUrl, useAvatarField } from "@/components/blocks/admin/AdminAvatarField";
 import { StaffBranchField } from "./StaffBranchField";
@@ -25,6 +26,7 @@ export function StaffEditModal({
 }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const { branchIds } = useAdminBranch();
   const { user } = useAuth();
   const [displayName, setDisplayName] = useState(member.name);
@@ -101,7 +103,7 @@ export function StaffEditModal({
       if (staffSaveErrorKey(thrown) === "openAppointments") {
         setError(t("edit.openAppointments"));
       } else {
-        setError(thrown instanceof Error ? thrown.message : t("edit.failed"));
+        setError(explain(thrown, t("edit.failed")));
       }
     } finally {
       setBusy(false);

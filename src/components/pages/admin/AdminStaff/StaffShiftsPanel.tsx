@@ -5,6 +5,7 @@ import { CalendarDaysIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { Button, Chip, Modal } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { todayAtSalon } from "@/lib/salon-date";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
@@ -21,6 +22,7 @@ import {
   MAX_SHIFT_DAYS,
   monthRange,
   nextMonthRange,
+  SHIFT_OVERLAP_CODE,
   weekRange,
 } from "./shift-dates";
 import { ShiftDayCalendar } from "./ShiftDayCalendar";
@@ -50,6 +52,7 @@ export function StaffShiftsPanel({
 }: Readonly<{ branchId: string; staffId: string }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const locale = useLocale();
   const canWriteSchedule = useAdminPermission("staff.schedule.write.branch");
   const canRequestLeave = useAdminPermission("staff.schedule.request.own");
@@ -91,7 +94,7 @@ export function StaffShiftsPanel({
       notifySuccess(decision === "APPROVE" ? tc("leaveApproved") : tc("leaveRejected"));
       await Promise.all([leaveRequests.mutate(), shifts.mutate()]);
     } catch (thrown) {
-      setDecisionError(thrown instanceof Error ? thrown.message : t("shifts.decisionFailed"));
+      setDecisionError(explain(thrown, t("shifts.decisionFailed")));
     } finally {
       setDecisionPending(null);
     }
@@ -221,6 +224,7 @@ function ShiftOrLeaveDialog({
 }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const today = todayAtSalon();
   const [date, setDate] = useState(today);
   const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set());
@@ -270,6 +274,8 @@ function ShiftOrLeaveDialog({
         // itself. Sending startsAt/endsAt left localDate and the two times
         // empty, so every save came back "Ngay, khoang ca hoac nhan vien
         // khong hop le."
+        // A day that already has a shift is skipped on purpose (SHIFT_OVERLAP) and counted in
+        // the summary, so it must not also raise an error toast per day (CLIENT-20).
         const result = await createShiftsInOrder(shiftDates, async (localDate) => {
           await adminService.createStaffShift(branchId, {
             staffId,
@@ -277,12 +283,12 @@ function ShiftOrLeaveDialog({
             startLocalTime: start,
             endLocalTime: end,
             type: "WORK",
-          });
+          }, undefined, [SHIFT_OVERLAP_CODE]);
           setProgress((done) => done + 1);
         });
         if (result.created.length) onSaved();
         if (result.error) {
-          const message = result.error instanceof Error ? result.error.message : t("shifts.saveFailed");
+          const message = explain(result.error, t("shifts.saveFailed"));
           setError(result.created.length ? t("shifts.batchStopped", { created: result.created.length, message }) : message);
           return;
         }
@@ -308,7 +314,7 @@ function ShiftOrLeaveDialog({
       }
       onClose();
     } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : t("shifts.saveFailed"));
+      setError(explain(thrown, t("shifts.saveFailed")));
     } finally {
       setBusy(false);
     }

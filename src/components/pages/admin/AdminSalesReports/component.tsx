@@ -10,6 +10,7 @@ import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import { MonthPicker } from "@/components/blocks/admin/MonthPicker";
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { SALES_PAYMENT_METHODS, SALES_PLATFORMS } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
@@ -20,6 +21,7 @@ import {
   useAdminPermission,
   useAdminSalesReports,
   useAdminStaff,
+  useAuth,
   type AdminSalesReport,
   type AdminSalesReportDecision,
 } from "@/service";
@@ -44,6 +46,7 @@ interface TailPages {
  */
 export function AdminSalesReportsComponent() {
   const t = useTranslations("admin.salesReports");
+  const explainApi = useApiErrorText();
   const canApprove = useAdminPermission("sales.report.approve.branch");
   const canWrite = useAdminPermission("sales.report.write.branch");
   const { branchId } = useAdminBranch();
@@ -72,6 +75,9 @@ export function AdminSalesReportsComponent() {
     () => (staff.data?.items ?? []).map((member) => ({ id: member.id, name: member.displayName })),
     [staff.data],
   );
+  // "Me" is offered only to a manager who has a technician profile of their own.
+  const { user } = useAuth();
+  const hasOwnProfile = Boolean(user && (staff.data?.items ?? []).some((member) => member.accountId === user.id));
   const staffName = (id: string) => staffOptions.find((option) => option.id === id)?.name ?? t("unknownStaff");
 
   const bounds = isMonth(period) ? monthBounds(period) : null;
@@ -106,7 +112,7 @@ export function AdminSalesReportsComponent() {
   const explain = (thrown: unknown): string => {
     const key = reportErrorKey(thrown);
     if (key) return t(`errors.${key}`);
-    return thrown instanceof Error && thrown.message ? thrown.message : t("actionFailed");
+    return explainApi(thrown, t("actionFailed"));
   };
 
   const loadMore = async () => {
@@ -339,7 +345,7 @@ export function AdminSalesReportsComponent() {
         </Card.Footer>
       </Card>
 
-      {creating ? <ReportModal report={null} staffOptions={staffOptions} timeZone={timeZone} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
+      {creating ? <ReportModal report={null} staffOptions={staffOptions} canReportForSelf={hasOwnProfile} timeZone={timeZone} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
       {editing ? <ReportModal report={editing} staffOptions={staffOptions} timeZone={timeZone} onClose={() => setEditing(null)} onSaved={refresh} /> : null}
       {rejecting ? (
         <RejectModal

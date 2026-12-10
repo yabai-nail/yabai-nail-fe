@@ -15,6 +15,8 @@ export interface ExecuteApiOperationOptions {
   readonly signal?: AbortSignal;
   readonly authScope?: AuthScope;
   readonly config?: Omit<AxiosRequestConfig, "method" | "url" | "params" | "data" | "headers" | "signal">;
+  /** Refusal codes the caller handles itself; the client raises no error toast for them. */
+  readonly quietErrorCodes?: ReadonlyArray<string>;
 }
 
 export async function executeApiOperation<T>(
@@ -31,7 +33,7 @@ export async function executeApiOperation<T>(
     headers["If-Match"] = String(options.version);
   }
 
-  const requestConfig: AxiosRequestConfig & { authScope?: AuthScope } = {
+  const requestConfig: AxiosRequestConfig & { authScope?: AuthScope; quietErrorCodes?: ReadonlyArray<string> } = {
     ...options.config,
     method: operation.method,
     url: buildOperationPath(operation, options.path),
@@ -40,6 +42,7 @@ export async function executeApiOperation<T>(
     ...(Object.keys(headers).length ? { headers } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.authScope ? { authScope: options.authScope } : {}),
+    ...(options.quietErrorCodes ? { quietErrorCodes: options.quietErrorCodes } : {}),
   };
   return apiRequest<T>(requestConfig);
 }

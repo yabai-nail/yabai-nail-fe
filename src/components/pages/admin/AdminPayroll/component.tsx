@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { MonthPicker } from "@/components/blocks/admin/MonthPicker";
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   adminService,
@@ -43,6 +44,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
 }) {
   const t = useTranslations("admin.payroll");
   const tr = useTranslations("admin.reports");
+  const explainApi = useApiErrorText();
   const canPay = useAdminPermission("payroll.pay.branch");
   const canUnlock = useAdminPermission("payroll.unlock.all");
   const canExport = useAdminPermission("report.export.all");
@@ -63,7 +65,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
     const key = payrollErrorKey(thrown);
     if (key === "pendingReports") return t("errors.pendingReports", { count: pendingReportCount(thrown) });
     if (key) return t(`errors.${key}`);
-    return thrown instanceof Error && thrown.message ? thrown.message : t("actionFailed");
+    return explainApi(thrown, t("actionFailed"));
   };
 
   const run = async (action: Confirm) => {

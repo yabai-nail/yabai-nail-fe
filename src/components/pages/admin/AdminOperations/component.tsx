@@ -5,6 +5,7 @@ import { Button, Card, Chip } from "@heroui/react";
 import { useMemo, useRef, useState } from "react";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import {
@@ -84,6 +85,7 @@ export function AdminOperationsComponent() {
 
 function useAction() {
   const t = useTranslations("admin.operations");
+  const explain = useApiErrorText();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +96,7 @@ function useAction() {
     try {
       setMessage(await task());
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t("actionFailed"));
+      setError(explain(err, t("actionFailed")));
     } finally {
       setBusy(false);
     }

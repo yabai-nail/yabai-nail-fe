@@ -488,3 +488,14 @@ describe("adminService customer surface", () => {
     );
   });
 });
+
+describe("bulk shift create", () => {
+  it("lets the caller keep an expected overlap out of the error toast (CLIENT-20)", async () => {
+    executeApiOperation.mockResolvedValueOnce({});
+    await adminService.createStaffShift("hiro", { staffId: "s1", localDate: "2026-12-11", startLocalTime: "09:00", endLocalTime: "17:00", type: "WORK" }, undefined, ["SHIFT_OVERLAP"]);
+    expect(executeApiOperation).toHaveBeenLastCalledWith(
+      "POST /api/v1/admin/branches/{branchId}/shifts",
+      expect.objectContaining({ path: { branchId: "hiro" }, quietErrorCodes: ["SHIFT_OVERLAP"] }),
+    );
+  });
+});

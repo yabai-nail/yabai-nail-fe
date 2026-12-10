@@ -2,8 +2,8 @@ import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminSalesReport } from "@/service";
 
-const harness = vi.hoisted(() => ({ states: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
-vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useState: () => [harness.states[harness.next++], vi.fn()] }));
+const harness = vi.hoisted(() => ({ states: [] as unknown[], initials: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
+vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useState: (initial: unknown) => { harness.initials.push(initial); return [harness.states[harness.next++], vi.fn()]; } }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@heroui/react", () => ({ Button: "button", Modal: Object.assign("dialog", { Backdrop: "backdrop", Container: "container", Dialog: "dialog", Header: "header", Heading: "h1", Body: "main", Footer: "footer" }) }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
@@ -48,6 +48,27 @@ describe.each([false, true])("shared report form edit=%s", (edit) => {
     const tree = render(edit, "8000", "");
     for (const code of ["NAILIE_NEW", "NAILIE_RETURNING", "MINIMO", "HOT_PEPPER"]) expect(text(tree, `platform.${code}`)).toBeDefined();
     expect(text(tree, "platform.APP")).toBeUndefined();
+  });
+});
+
+describe("who the report is for (CLIENT-19)", () => {
+  const open = (canReportForSelf: boolean) => {
+    harness.next = 0;
+    harness.initials = [];
+    harness.states = [canReportForSelf ? "me" : "", "2026-09-26", "10:00", "HOT_PEPPER", "8000", "", "CASH", "", false, null];
+    return ReportModal({ report: null, staffOptions: [{ id: "staff", name: "Staff" }], canReportForSelf, onClose: vi.fn(), onSaved: vi.fn() });
+  };
+  it("offers and starts on Me for a manager with a technician profile", () => {
+    const tree = open(true);
+    expect(harness.initials[0]).toBe("me");
+    expect(text(tree, "me")).toBeDefined();
+  });
+  it("has no Me for a manager without one, and waits for a technician to be picked", () => {
+    const tree = open(false);
+    expect(harness.initials[0]).toBe("");
+    expect(text(tree, "me")).toBeUndefined();
+    expect(text(tree, "pickStaff")).toBeDefined();
+    expect(harness.preview).toHaveBeenLastCalledWith(null);
   });
 });
 

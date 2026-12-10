@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { MonthPicker } from "@/components/blocks/admin/MonthPicker";
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { ApiClientError, adminService, useAdminBranch, useAdminBranchList, useAdminSalesReports, type AdminSalesReport } from "@/service";
 import { formatPeriod, shiftMonth } from "../AdminPayroll/data";
@@ -24,6 +25,7 @@ import { groupByDay } from "./data";
 export function AdminStaffReportComponent() {
   const t = useTranslations("admin.staffReport");
   const tl = useTranslations("admin.salesReports");
+  const explainApi = useApiErrorText();
   const { branchId } = useAdminBranch();
   const branches = useAdminBranchList();
   const timeZone = branches.data?.items.find((branch) => branch.id === branchId)?.timezone;
@@ -51,7 +53,7 @@ export function AdminStaffReportComponent() {
       void mutate();
     } catch (thrown) {
       const key = reportErrorKey(thrown);
-      setActionError(key ? tl(`errors.${key}`) : thrown instanceof Error && thrown.message ? thrown.message : t("deleteFailed"));
+      setActionError(key ? tl(`errors.${key}`) : explainApi(thrown, t("deleteFailed")));
     } finally {
       setBusy(false);
     }

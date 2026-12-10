@@ -30,6 +30,16 @@ describe("executeApiOperation", () => {
     });
   });
 
+  it("passes the caller's quiet refusal codes to the client (CLIENT-20)", async () => {
+    await executeApiOperation("POST /api/v1/admin/branches/{branchId}/shifts", {
+      path: { branchId: "b1" },
+      body: { localDate: "2026-12-11" },
+      quietErrorCodes: ["SHIFT_OVERLAP"],
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(expect.objectContaining({ quietErrorCodes: ["SHIFT_OVERLAP"] }));
+  });
+
   it("adds idempotency and version headers to writes", async () => {
     const operation: ApiOperationId =
       "PATCH /api/v1/admin/services/{serviceId}";

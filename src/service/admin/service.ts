@@ -511,10 +511,15 @@ export const adminService = {
       "GET /api/v1/admin/branches/{branchId}/shifts",
       { path: { branchId }, query },
     ),
-  createStaffShift: (branchId: string, draft: AdminStaffShiftDraft, idempotencyKey?: string) =>
+  createStaffShift: (
+    branchId: string,
+    draft: AdminStaffShiftDraft,
+    idempotencyKey?: string,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
     executeApiOperation<AdminStaffShift>(
       "POST /api/v1/admin/branches/{branchId}/shifts",
-      { path: { branchId }, body: draft, idempotencyKey },
+      { path: { branchId }, body: draft, idempotencyKey, quietErrorCodes },
     ),
   createLeaveRequest: (
     branchId: string,

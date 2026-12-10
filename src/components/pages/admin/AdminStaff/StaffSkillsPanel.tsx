@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   adminService,
@@ -19,6 +20,7 @@ export function StaffSkillsPanel({
 }: Readonly<{ staffId: string; staffVersion?: number }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const canWrite = useAdminPermission("staff.skill.write.branch");
   const services = useAdminServices();
   const skills = useStaffSkills(staffId);
@@ -68,7 +70,7 @@ export function StaffSkillsPanel({
       setSelected(null);
       void skills.mutate();
     } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : t("skills.saveFailed"));
+      setError(explain(thrown, t("skills.saveFailed")));
     } finally {
       setBusy(false);
     }

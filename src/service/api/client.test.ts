@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosAdapter } from "axios";
 import { describe, expect, it, vi } from "vitest";
 
-import { createApiClient } from "./client";
+import { createApiClient, setMutationErrorNotifier } from "./client";
 
 describe("createApiClient", () => {
   it("uses the backend URL and attaches the bearer token", async () => {
@@ -150,5 +150,29 @@ describe("createApiClient", () => {
       authScope: "admin",
       adapter,
     } as Parameters<typeof client.request>[0] & { authScope: "admin" });
+  });
+
+  it("raises no error toast for a refusal the caller handles itself (CLIENT-20)", async () => {
+    const notify = vi.fn();
+    setMutationErrorNotifier(notify);
+    const client = createApiClient({ getAccessToken: () => "admin-token" });
+    const adapter: AxiosAdapter = async (config) => {
+      throw new AxiosError("Conflict", "ERR_BAD_REQUEST", config, undefined, {
+        config,
+        data: { error: { code: "SHIFT_OVERLAP", message: "Ca lam bi trung." } },
+        headers: {},
+        status: 409,
+        statusText: "Conflict",
+      });
+    };
+    const request = { url: "/admin/branches/hiro/shifts", method: "post", adapter };
+    try {
+      await expect(client.request({ ...request, quietErrorCodes: ["SHIFT_OVERLAP"] } as Parameters<typeof client.request>[0])).rejects.toMatchObject({ code: "SHIFT_OVERLAP" });
+      expect(notify).not.toHaveBeenCalled();
+      await expect(client.request(request)).rejects.toMatchObject({ code: "SHIFT_OVERLAP" });
+      expect(notify).toHaveBeenCalledTimes(1);
+    } finally {
+      setMutationErrorNotifier(null);
+    }
   });
 });

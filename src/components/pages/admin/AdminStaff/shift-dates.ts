@@ -87,6 +87,9 @@ export function nextMonthRange(today: string): DateRange {
 
 export type ShiftBatchResult = { created: string[]; skipped: string[]; error: unknown };
 
+/** The refusal for a day that already has an overlapping shift: a batch skips that day. */
+export const SHIFT_OVERLAP_CODE = "SHIFT_OVERLAP";
+
 /**
  * Creates one shift per date, one request at a time so the backend's per-day lock and
  * overlap check see each save. A date that already holds an overlapping shift is skipped;
@@ -102,7 +105,7 @@ export async function createShiftsInOrder(
       await create(date);
       result.created.push(date);
     } catch (error) {
-      if (error instanceof ApiClientError && error.code === "SHIFT_OVERLAP") {
+      if (error instanceof ApiClientError && error.code === SHIFT_OVERLAP_CODE) {
         result.skipped.push(date);
         continue;
       }

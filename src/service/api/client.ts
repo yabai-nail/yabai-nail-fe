@@ -11,6 +11,8 @@ export const API_BASE_URL =
 type RetryableConfig = InternalAxiosRequestConfig & {
   __retried?: boolean;
   authScope?: AuthScope;
+  /** Refusal codes the caller handles itself, so they raise no global error toast. */
+  quietErrorCodes?: ReadonlyArray<string>;
 };
 
 interface CreateApiClientOptions {
@@ -126,7 +128,8 @@ export function createApiClient({
       // session-refresh flow above; auth endpoints (login/refresh) show their own form errors.
       const method = (config?.method ?? "get").toLowerCase();
       const isMutation = method === "post" || method === "put" || method === "patch" || method === "delete";
-      if (isAdminRequest && isMutation && status !== 401 && !(config?.url ?? "").includes("/auth/")) {
+      const expected = config?.quietErrorCodes?.includes(normalized.code) ?? false;
+      if (isAdminRequest && isMutation && status !== 401 && !expected && !(config?.url ?? "").includes("/auth/")) {
         mutationErrorNotifier?.(normalized);
       }
       return Promise.reject(normalized);

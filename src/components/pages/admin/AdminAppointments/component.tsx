@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelection";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { resolveVisibleSelection } from "@/lib/admin-selection";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   ApiClientError,
@@ -189,6 +190,7 @@ export function AdminAppointmentsComponent({
 }>) {
   const t = useTranslations("admin.appointments");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const router = useRouter();
   const { branchId } = useAdminBranch();
   const { data: branch } = useBranch(branchId);
@@ -371,9 +373,7 @@ export function AdminAppointmentsComponent({
       notifySuccess(tc(lifecycleSuccessKeys[action]));
       void mutateAppointments();
     } catch (thrown) {
-      setLifecycleError(
-        thrown instanceof Error ? thrown.message : t("error.lifecycle"),
-      );
+      setLifecycleError(explain(thrown, t("error.lifecycle")));
     } finally {
       setLifecyclePending(null);
     }
@@ -405,9 +405,7 @@ export function AdminAppointmentsComponent({
         void mutateAppointments();
         return;
       }
-      setAssignError(
-        thrown instanceof Error ? thrown.message : t("error.assign"),
-      );
+      setAssignError(explain(thrown, t("error.assign")));
     } finally {
       setAssignSubmitting(false);
     }
@@ -434,9 +432,7 @@ export function AdminAppointmentsComponent({
       setIsActualOpen(false);
       void mutateAppointments();
     } catch (thrown) {
-      setActualError(
-        thrown instanceof Error ? thrown.message : t("error.actualServices"),
-      );
+      setActualError(explain(thrown, t("error.actualServices")));
     } finally {
       setActualSubmitting(false);
     }
@@ -458,9 +454,7 @@ export function AdminAppointmentsComponent({
       void selectedPhotoDetail.mutate();
       void mutateAppointments();
     } catch (thrown) {
-      setPhotoError(
-        thrown instanceof Error ? thrown.message : t("error.photo"),
-      );
+      setPhotoError(explain(thrown, t("error.photo")));
     } finally {
       setPhotoSubmitting(false);
     }
@@ -483,7 +477,7 @@ export function AdminAppointmentsComponent({
       await mutateAppointments();
       setIsCancelOpen(false);
     } catch (thrown) {
-      setCancelError(thrown instanceof Error ? thrown.message : t("error.cancel"));
+      setCancelError(explain(thrown, t("error.cancel")));
     } finally {
       setCancelPending(false);
     }

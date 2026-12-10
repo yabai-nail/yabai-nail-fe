@@ -3,6 +3,7 @@
 import { I18nProvider } from "@heroui/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
+import { AdminErrorToasts } from "@/components/overlays/AdminErrorToasts";
 import { DEFAULT_TIME_ZONE } from "@/i18n/config";
 
 export interface AdminIntlProviderProps {
@@ -29,6 +30,7 @@ export function AdminIntlProvider({ locale, messages, children }: AdminIntlProvi
     <NextIntlClientProvider locale={locale} timeZone={DEFAULT_TIME_ZONE} messages={messages}>
       <I18nProvider locale={locale}>
         <div lang={locale} className="contents">
+          <AdminErrorToasts />
           {children}
         </div>
       </I18nProvider>
