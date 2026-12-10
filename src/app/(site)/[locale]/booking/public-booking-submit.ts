@@ -18,7 +18,7 @@ export interface PublicBookingDraft {
   readonly slot: AvailabilitySlot;
   /** The technician the customer picked, or null for "any technician". */
   readonly staffId: string | null;
-  /** The price the page showed: the service subtotal with any sale applied. */
+  /** The menu price the page showed: list or sale price plus add-ons. */
   readonly shownTotal: number;
   readonly phone: string;
   readonly note?: string;
@@ -85,6 +85,19 @@ const mayHaveLanded = (error: unknown) =>
 /** Confirm refusals after which the hold is gone and a retry must book afresh. */
 const HOLD_GONE = new Set(["CONFIRMATION_EXPIRED", "INVALID_APPOINTMENT_TRANSITION", "APPOINTMENT_NOT_FOUND"]);
 
+/** The parts of a draft that decide its price: services, slot and technician. */
+export type PublicBookingPriceDraft = Pick<PublicBookingDraft, "branchId" | "serviceIds" | "slot" | "staffId">;
+
+const priceKey = (draft: PublicBookingPriceDraft) =>
+  JSON.stringify([draft.branchId, draft.serviceIds, draft.slot.startAt, draft.staffId]);
+
+/** The service subtotal a 409 QUOTE_EXPIRED reports in `error.details.total` (contract C7). */
+const reportedTotal = (error: unknown): number | null => {
+  if (!(error instanceof ApiClientError) || error.code !== "QUOTE_EXPIRED") return null;
+  const total = (error.details as { total?: unknown } | undefined)?.total;
+  return typeof total === "number" && Number.isSafeInteger(total) && total >= 0 ? total : null;
+};
+
 /**
  * Books one draft: quote, create, then confirm as the signed-in customer, as
  * the mobile app does, so the 15-minute hold becomes a booking. Pressing
@@ -94,6 +107,14 @@ const HOLD_GONE = new Set(["CONFIRMATION_EXPIRED", "INVALID_APPOINTMENT_TRANSITI
  * - a create that landed but was not confirmed is only confirmed again;
  * - confirm uses the key `confirm:{id}`, and ALREADY_CONFIRMED is success.
  * A changed draft, a refusal or a success starts the next press afresh.
+ *
+ * Price (owner rule Q9: never charge more than the price shown). The page
+ * shows the menu price, but the server prices every line itself, so the two
+ * can legitimately differ. A quote at or below the shown price books at the
+ * quote. A higher one, or a server 409 QUOTE_EXPIRED, books nothing and
+ * reveals the new price (`repricedTotal`, and the error's `details.total`):
+ * while services, slot and technician stay the same, that is the shown price
+ * of the next press, so the customer books at the price now on screen.
  */
 export function createPublicBookingSubmitter(
   gateway: PublicBookingGateway = apiGateway,
@@ -106,11 +127,20 @@ export function createPublicBookingSubmitter(
     key: string | null;
     created: Appointment | null;
   } | null = null;
+  let repriced: { readonly draft: string; readonly total: number } | null = null;
 
-  return async function submit(draft: PublicBookingDraft): Promise<Appointment> {
+  /** The new price a refused press revealed for this draft, or null to show the menu price. */
+  function repricedTotal(draft: PublicBookingPriceDraft): number | null {
+    return repriced?.draft === priceKey(draft) ? repriced.total : null;
+  }
+
+  async function submit(draft: PublicBookingDraft): Promise<Appointment> {
     if (!CUSTOMER_PHONE_PATTERN.test(normalisePublicContactPhone(draft.phone))) {
       throw new ApiClientError({ code: "INVALID_BOOKING_INPUT", message: "Phone number is not valid.", status: 422, retryable: false });
     }
+    const shownTotal = repricedTotal(draft) ?? draft.shownTotal;
+    // A changed draft drops the price revealed for the old one.
+    if (repriced?.draft !== priceKey(draft)) repriced = null;
     const identity = JSON.stringify(buildPublicAppointmentInput(draft, null));
     if (attempt?.draft !== identity) attempt = { draft: identity, quote: null, key: null, created: null };
     const current = attempt;
@@ -120,16 +150,24 @@ export function createPublicBookingSubmitter(
         current.quote = await gateway.quote({ branchId: draft.branchId, serviceIds: [...draft.serviceIds] });
         current.key = newKey();
       }
-      if (current.quote.subtotal !== draft.shownTotal) {
-        // The customer must never pay more (or other) than the price they were shown.
+      if (current.quote.subtotal > shownTotal) {
         attempt = null;
-        throw refused("QUOTE_EXPIRED", "The price changed.");
+        repriced = { draft: priceKey(draft), total: current.quote.subtotal };
+        throw new ApiClientError({
+          code: "QUOTE_EXPIRED",
+          message: "The price changed.",
+          status: 409,
+          retryable: false,
+          details: { total: current.quote.subtotal },
+        });
       }
       try {
         const result = await gateway.create(buildPublicAppointmentInput(draft, current.quote), current.key!);
         current.created = result.appointment;
       } catch (error) {
         if (!mayHaveLanded(error)) attempt = null;
+        const total = reportedTotal(error);
+        if (total !== null) repriced = { draft: priceKey(draft), total };
         throw error;
       }
     }
@@ -147,8 +185,11 @@ export function createPublicBookingSubmitter(
       }
     }
     attempt = null;
+    repriced = null;
     return { ...created, ...confirmed };
-  };
+  }
+
+  return { submit, repricedTotal };
 }
 
 /** A picked slot, remembered with the availability query it was picked from. */

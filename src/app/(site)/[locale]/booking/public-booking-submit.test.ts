@@ -116,9 +116,9 @@ const apiError = (code: string, status: number) =>
 
 function fakeGateway(overrides: Partial<PublicBookingGateway> = {}) {
   return {
-    quote: vi.fn(async () => quote()),
-    create: vi.fn(async () => createResult()),
-    confirm: vi.fn(async () => appointmentRow({ status: "CONFIRMED" })),
+    quote: vi.fn<PublicBookingGateway["quote"]>(async () => quote()),
+    create: vi.fn<PublicBookingGateway["create"]>(async () => createResult()),
+    confirm: vi.fn<PublicBookingGateway["confirm"]>(async () => appointmentRow({ status: "CONFIRMED" })),
     ...overrides,
   };
 }
@@ -184,7 +184,7 @@ describe("buildPublicAppointmentInput: the create body matches the API DTO (CLIE
 describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT-7)", () => {
   it("quotes, creates with the quote token and confirms as the signed-in customer", async () => {
     const gateway = fakeGateway();
-    const booked = await createPublicBookingSubmitter(gateway, keys())(draft());
+    const booked = await createPublicBookingSubmitter(gateway, keys()).submit(draft());
 
     expect(gateway.quote).toHaveBeenCalledWith({ branchId: BRANCH, serviceIds: [BASE, ADDON] });
     expect(gateway.create).toHaveBeenCalledWith(
@@ -201,7 +201,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
         throw apiError("ALREADY_CONFIRMED", 409);
       }),
     });
-    const booked = await createPublicBookingSubmitter(gateway, keys())(draft());
+    const booked = await createPublicBookingSubmitter(gateway, keys()).submit(draft());
     expect(booked).toMatchObject({ id: APPOINTMENT, status: "CONFIRMED" });
   });
 
@@ -211,7 +211,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(new ApiClientError({ message: "offline" }))
       .mockResolvedValueOnce(appointmentRow({ status: "CONFIRMED" }));
     const gateway = fakeGateway({ confirm });
-    const submit = createPublicBookingSubmitter(gateway, keys());
+    const { submit } = createPublicBookingSubmitter(gateway, keys());
 
     await expect(submit(draft())).rejects.toMatchObject({ code: "NETWORK_ERROR" });
     await expect(submit(draft())).resolves.toMatchObject({ status: "CONFIRMED" });
@@ -225,7 +225,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(new ApiClientError({ message: "timeout" }))
       .mockResolvedValueOnce(createResult());
     const gateway = fakeGateway({ create });
-    const submit = createPublicBookingSubmitter(gateway, keys(), () => Date.parse("2026-12-10T10:00:00.000Z"));
+    const { submit } = createPublicBookingSubmitter(gateway, keys(), () => Date.parse("2026-12-10T10:00:00.000Z"));
 
     await expect(submit(draft())).rejects.toBeInstanceOf(ApiClientError);
     await submit(draft());
@@ -239,7 +239,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(apiError("SLOT_NO_LONGER_AVAILABLE", 409))
       .mockResolvedValue(createResult());
     const gateway = fakeGateway({ create });
-    const submit = createPublicBookingSubmitter(gateway, keys());
+    const { submit } = createPublicBookingSubmitter(gateway, keys());
 
     await expect(submit(draft())).rejects.toMatchObject({ code: "SLOT_NO_LONGER_AVAILABLE" });
     await submit(draft({ slot: { ...slot, startAt: "2026-12-11T06:00:00.000Z" } }));
@@ -255,7 +255,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(new ApiClientError({ message: "timeout" }))
       .mockResolvedValueOnce(createResult());
     const gateway = fakeGateway({ create });
-    const submit = createPublicBookingSubmitter(gateway, keys(), () => now);
+    const { submit } = createPublicBookingSubmitter(gateway, keys(), () => now);
 
     await expect(submit(draft())).rejects.toBeInstanceOf(ApiClientError);
     now = Date.parse("2026-12-10T10:11:00.000Z");
@@ -264,11 +264,12 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
     expect(create.mock.calls[1][1]).toBe("key-2");
   });
 
-  it("books nothing when the quote differs from the price shown (Q9)", async () => {
+  it("books nothing when the quote is above the price shown (Q9)", async () => {
     const gateway = fakeGateway({ quote: vi.fn(async () => quote({ subtotal: 9480, total: 9480 })) });
-    await expect(createPublicBookingSubmitter(gateway, keys())(draft())).rejects.toMatchObject({
+    await expect(createPublicBookingSubmitter(gateway, keys()).submit(draft())).rejects.toMatchObject({
       code: "QUOTE_EXPIRED",
       status: 409,
+      details: { total: 9480 },
     });
     expect(gateway.create).not.toHaveBeenCalled();
   });
@@ -279,7 +280,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(apiError("QUOTE_EXPIRED", 409))
       .mockResolvedValueOnce(createResult());
     const gateway = fakeGateway({ create });
-    const submit = createPublicBookingSubmitter(gateway, keys());
+    const { submit } = createPublicBookingSubmitter(gateway, keys());
 
     await expect(submit(draft())).rejects.toMatchObject({ code: "QUOTE_EXPIRED" });
     await submit(draft());
@@ -292,7 +293,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
       .mockRejectedValueOnce(apiError("CONFIRMATION_EXPIRED", 409))
       .mockResolvedValueOnce(appointmentRow({ status: "CONFIRMED" }));
     const gateway = fakeGateway({ confirm });
-    const submit = createPublicBookingSubmitter(gateway, keys());
+    const { submit } = createPublicBookingSubmitter(gateway, keys());
 
     await expect(submit(draft())).rejects.toMatchObject({ code: "CONFIRMATION_EXPIRED" });
     await submit(draft());
@@ -301,7 +302,7 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
 
   it("refuses a phone the API would refuse before calling it", async () => {
     const gateway = fakeGateway();
-    await expect(createPublicBookingSubmitter(gateway, keys())(draft({ phone: "12345678" }))).rejects.toMatchObject({
+    await expect(createPublicBookingSubmitter(gateway, keys()).submit(draft({ phone: "12345678" }))).rejects.toMatchObject({
       code: "INVALID_BOOKING_INPUT",
     });
     expect(gateway.quote).not.toHaveBeenCalled();
@@ -309,6 +310,72 @@ describe("createPublicBookingSubmitter: quote, create, confirm (CLIENT-6, CLIENT
 
   it("shows the salon's YN- code, not the UUID", () => {
     expect(appointmentCode(APPOINTMENT)).toBe("YN-5E6F7A8B");
+  });
+});
+
+describe("price shown vs quote: never more than shown, never a dead end (Q9, F1)", () => {
+  /** The menu showed 5,000. */
+  const menu = (overrides: Partial<PublicBookingDraft> = {}) => draft({ shownTotal: 5000, ...overrides });
+  const quoted = (...subtotals: number[]) => {
+    const fn = vi.fn<PublicBookingGateway["quote"]>();
+    for (const subtotal of subtotals) fn.mockResolvedValueOnce(quote({ subtotal, total: subtotal }));
+    return fn;
+  };
+
+  it("menu 5000, quote 5500: the first press books nothing and shows 5500; the second books at 5500", async () => {
+    const create = vi.fn<PublicBookingGateway["create"]>(async () => createResult());
+    const booking = createPublicBookingSubmitter(fakeGateway({ quote: quoted(5500, 5500), create }), keys());
+
+    await expect(booking.submit(menu())).rejects.toMatchObject({ code: "QUOTE_EXPIRED", details: { total: 5500 } });
+    expect(create).not.toHaveBeenCalled();
+    expect(booking.repricedTotal(menu())).toBe(5500);
+
+    // The page still passes the menu's 5000: the price now on screen is 5500.
+    await booking.submit(menu());
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0]).toMatchObject({ expectedTotal: 5500 });
+    expect(booking.repricedTotal(menu())).toBeNull();
+  });
+
+  it("menu 5000, quote 4500: the first press books at 4500", async () => {
+    const create = vi.fn<PublicBookingGateway["create"]>(async () => createResult());
+    await createPublicBookingSubmitter(fakeGateway({ quote: quoted(4500), create }), keys()).submit(menu());
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0]).toMatchObject({ expectedTotal: 4500 });
+  });
+
+  it("a server 409 QUOTE_EXPIRED with details.total 6000: the next press uses 6000", async () => {
+    const create = vi
+      .fn<PublicBookingGateway["create"]>()
+      .mockRejectedValueOnce(
+        new ApiClientError({ code: "QUOTE_EXPIRED", status: 409, message: "Bao gia da het han.", details: { total: 6000 } }),
+      )
+      .mockResolvedValueOnce(createResult());
+    const gateway = fakeGateway({ quote: quoted(5000, 6000), create });
+    const booking = createPublicBookingSubmitter(gateway, keys());
+
+    await expect(booking.submit(menu())).rejects.toMatchObject({ code: "QUOTE_EXPIRED" });
+    expect(booking.repricedTotal(menu())).toBe(6000);
+    await booking.submit(menu());
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[1][0]).toMatchObject({ expectedTotal: 6000 });
+  });
+
+  it("a changed draft after a refusal drops the new price", async () => {
+    const gateway = fakeGateway({ quote: quoted(5500, 5500) });
+    const booking = createPublicBookingSubmitter(gateway, keys());
+    const otherSlot = menu({ slot: { ...slot, startAt: "2026-12-11T06:00:00.000Z" } });
+
+    await expect(booking.submit(menu())).rejects.toMatchObject({ code: "QUOTE_EXPIRED", details: { total: 5500 } });
+    expect(booking.repricedTotal(menu())).toBe(5500);
+    expect(booking.repricedTotal(otherSlot)).toBeNull();
+    expect(booking.repricedTotal(menu({ staffId: KEN }))).toBeNull();
+    expect(booking.repricedTotal(menu({ serviceIds: [BASE] }))).toBeNull();
+
+    // Another slot is judged against its own shown price, 5000, so 5500 is refused again.
+    await expect(booking.submit(otherSlot)).rejects.toMatchObject({ code: "QUOTE_EXPIRED" });
+    expect(gateway.create).not.toHaveBeenCalled();
+    expect(booking.repricedTotal(menu())).toBeNull();
   });
 });
 
@@ -359,7 +426,7 @@ describe("the booking on the wire, through bookingService (CLIENT-5, CLIENT-6, C
     };
     apiClient.defaults.adapter = adapter;
 
-    const booked = await createPublicBookingSubmitter()(draft({ staffId: null }));
+    const booked = await createPublicBookingSubmitter().submit(draft({ staffId: null }));
 
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       "post /pricing/quotes",
@@ -398,7 +465,7 @@ describe("the booking on the wire, through bookingService (CLIENT-5, CLIENT-6, C
       return envelope(config, 201, createResult());
     };
 
-    await expect(createPublicBookingSubmitter()(draft())).resolves.toMatchObject({
+    await expect(createPublicBookingSubmitter().submit(draft())).resolves.toMatchObject({
       id: APPOINTMENT,
       status: "CONFIRMED",
     });

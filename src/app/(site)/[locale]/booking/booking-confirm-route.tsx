@@ -76,8 +76,9 @@ const BookingConfirmRoute = () => {
     null | { code: string; startsAt: string; timeZone: string | null }
   >(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // One submitter per page: it remembers a half-finished booking so a retry replays it.
-  const [submitBooking] = useState(() => createPublicBookingSubmitter());
+  // One submitter per page: it remembers a half-finished booking so a retry
+  // replays it, and the new price a refused press revealed (Q9).
+  const [booking] = useState(() => createPublicBookingSubmitter());
 
   const addonGroups = useMemo(
     () => addonConfiguration?.groups ?? [],
@@ -138,6 +139,11 @@ const BookingConfirmRoute = () => {
   const shownTotal = service
     ? (onSale ? onSale.price : service.price) + addonSelection.addedPrice
     : 0;
+  // After a refused press, the server's price for this very draft replaces the menu's.
+  const repricedTotal =
+    branchId && chosenSlot
+      ? booking.repricedTotal({ branchId, serviceIds: bookingServiceIds, slot: chosenSlot, staffId })
+      : null;
 
   // Missing route params → send the customer back to step 1 with a note.
   if (!branchId || !serviceId) {
@@ -198,7 +204,7 @@ const BookingConfirmRoute = () => {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const booked = await submitBooking({
+      const booked = await booking.submit({
         branchId,
         serviceIds: bookingServiceIds,
         slot: chosenSlot,
@@ -214,7 +220,8 @@ const BookingConfirmRoute = () => {
       });
     } catch (error) {
       setSubmitError(bookingErrorText(error, t));
-      // A changed price is shown again before the next try; a refused slot is re-read.
+      // The new price is now on screen (repricedTotal) and the menu is re-read for
+      // other drafts; a refused slot is re-read.
       if (error instanceof ApiClientError && error.code === "QUOTE_EXPIRED") {
         void refreshService();
         void refreshAddons();
@@ -252,14 +259,18 @@ const BookingConfirmRoute = () => {
             {service ? (
               <div className="ml-auto shrink-0 text-right">
                 <p className="whitespace-nowrap">
-                  <PriceTag
-                    price={service.price + addonSelection.addedPrice}
-                    sale={
-                      onSale
-                        ? { price: onSale.price + addonSelection.addedPrice, endsAt: onSale.endsAt }
-                        : null
-                    }
-                  />
+                  {repricedTotal !== null ? (
+                    <PriceTag price={repricedTotal} />
+                  ) : (
+                    <PriceTag
+                      price={service.price + addonSelection.addedPrice}
+                      sale={
+                        onSale
+                          ? { price: onSale.price + addonSelection.addedPrice, endsAt: onSale.endsAt }
+                          : null
+                      }
+                    />
+                  )}
                 </p>
                 <p className="t-small whitespace-nowrap text-muted">
                   {t("stepTwo.duration", { minutes: service.durationMinutes + addonSelection.addedMinutes })}
