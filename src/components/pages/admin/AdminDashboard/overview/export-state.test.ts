@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportFailureKey, formatElapsed, isExportSlow } from "./export-state";
+import { exportFailureKey, exportLocaleOf, formatElapsed, isExportSlow } from "./export-state";
 
 describe("formatElapsed", () => {
   it("shows minutes and zero-padded seconds", () => {
@@ -23,6 +23,15 @@ describe("exportFailureKey", () => {
     expect(exportFailureKey("REPORT_FILTER_INVALID")).toBe("failedFilter");
     expect(exportFailureKey("DEPENDENCY_NOT_CONFIGURED")).toBe("failedStorage");
     expect(exportFailureKey("DEPENDENCY_UNAVAILABLE")).toBe("failedStorage");
+    // CLIENT-41: a month with nothing approved fails as REPORT_NO_DATA.
+    expect(exportFailureKey("REPORT_NO_DATA")).toBe("failedNoData");
+  });
+
+  it("asks for the file in the reader's language (C14)", () => {
+    expect(exportLocaleOf("ja")).toBe("ja");
+    expect(exportLocaleOf("en")).toBe("en");
+    expect(exportLocaleOf("vi")).toBe("vi");
+    expect(exportLocaleOf("fr")).toBe("vi");
   });
 
   it("falls back to the generic message for anything else", () => {

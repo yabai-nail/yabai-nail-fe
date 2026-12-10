@@ -58,6 +58,7 @@ export const LOCALIZED_API_ERROR_CODES = [
   "PAYMENT_NOT_REFUNDABLE",
   "PAYMENT_AMOUNT_MISMATCH",
   "REFUND_AMOUNT_INVALID",
+  "REPORT_RANGE_TOO_LARGE",
 ] as const;
 
 export type LocalizedApiErrorCode = (typeof LOCALIZED_API_ERROR_CODES)[number];

@@ -60,7 +60,8 @@
       "PAYROLL_AMOUNT_CHANGED": "Số tiền phải trả vừa thay đổi. Kiểm tra số mới rồi chi lại.",
       "PAYMENT_NOT_REFUNDABLE": "Giao dịch này không hoàn tiền được.",
       "PAYMENT_AMOUNT_MISMATCH": "Số tiền không khớp với tổng của lịch hẹn. Tải lại rồi thử lại.",
-      "REFUND_AMOUNT_INVALID": "Số tiền hoàn không hợp lệ: phải từ ¥1 đến số còn có thể hoàn."
+      "REFUND_AMOUNT_INVALID": "Số tiền hoàn không hợp lệ: phải từ ¥1 đến số còn có thể hoàn.",
+      "REPORT_RANGE_TOO_LARGE": "Khoảng báo cáo tối đa 12 tháng. Hãy chọn khoảng ngắn hơn."
     },
     "sales": {
       "rule": {
@@ -1100,6 +1101,7 @@
       "getLink": "Lấy link tải",
       "creating": "Đang tạo…",
       "createExport": "Tạo file xuất",
+      "range": { "from": "Từ ngày", "to": "Đến ngày" },
       "createFailed": "Không tạo được file xuất.",
       "linkFailed": "Chưa lấy được link tải.",
       "loadFailed": "Không tải được báo cáo.",
@@ -1792,7 +1794,8 @@
           "stopWaiting": "Huỷ chờ",
           "failedScope": "Bạn không có quyền xuất báo cáo của chi nhánh này.",
           "failedFilter": "Khoảng thời gian xuất không hợp lệ.",
-          "failedStorage": "Kho lưu trữ file đang lỗi, hãy thử lại sau ít phút."
+          "failedStorage": "Kho lưu trữ file đang lỗi, hãy thử lại sau ít phút.",
+          "failedNoData": "Không có dữ liệu để xuất trong khoảng này (ví dụ chưa có báo cáo nào được duyệt)."
         },
         "timesSold": "{count} lần",
         "completedCount": "{count} lịch hoàn tất",

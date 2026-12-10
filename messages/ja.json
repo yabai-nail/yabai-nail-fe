@@ -60,7 +60,8 @@
       "PAYROLL_AMOUNT_CHANGED": "支払額が変わりました。新しい金額を確認してから、もう一度支払ってください。",
       "PAYMENT_NOT_REFUNDABLE": "この取引は返金できません。",
       "PAYMENT_AMOUNT_MISMATCH": "金額が予約の合計と一致しません。再読み込みしてから、もう一度お試しください。",
-      "REFUND_AMOUNT_INVALID": "返金額が正しくありません。1円から返金可能な残額までの金額を入力してください。"
+      "REFUND_AMOUNT_INVALID": "返金額が正しくありません。1円から返金可能な残額までの金額を入力してください。",
+      "REPORT_RANGE_TOO_LARGE": "レポート期間は最大12か月です。期間を短くしてください。"
     },
     "sales": {
       "rule": {
@@ -1100,6 +1101,7 @@
       "getLink": "ダウンロードリンクを取得",
       "creating": "作成しています…",
       "createExport": "エクスポートを作成",
+      "range": { "from": "開始日", "to": "終了日" },
       "createFailed": "エクスポートを作成できません。",
       "linkFailed": "ダウンロードリンクを取得できません。",
       "loadFailed": "レポートを読み込めません。",
@@ -1788,7 +1790,8 @@
           "stopWaiting": "待機をやめる",
           "failedScope": "この店舗のレポートを出力する権限がありません。",
           "failedFilter": "出力期間が正しくありません。",
-          "failedStorage": "ファイル保存先で問題が発生しています。数分後にもう一度お試しください。"
+          "failedStorage": "ファイル保存先で問題が発生しています。数分後にもう一度お試しください。",
+          "failedNoData": "この期間に出力するデータがありません（承認済みのレポートがない場合など）。"
         },
         "timesSold": "{count}回",
         "completedCount": "完了 {count} 件",

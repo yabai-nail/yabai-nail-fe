@@ -31,7 +31,7 @@ import {
 } from "@/service";
 import { ChartCard, CustomerMix, OutcomesChart, PaymentMethodsChart, RankedBars, RevenueCompareChart } from "./OverviewCharts";
 import { formatPeriodLabel, isCurrentOrFutureWindow, shiftOverviewAnchor } from "./overview-period";
-import { exportFailureKey, formatElapsed, isExportSlow } from "./export-state";
+import { exportFailureKey, exportLocaleOf, formatElapsed, isExportSlow } from "./export-state";
 import { REPORT_FETCH_LIMIT, currentMonth, listedCount, monthBounds } from "../../AdminSalesReports/data";
 
 const PERIODS: ReadonlyArray<AdminOverviewPeriod> = ["WEEK", "MONTH", "YEAR"];
@@ -289,7 +289,7 @@ function OverviewExport({ branchId, period, date }: Readonly<{ branchId: string;
     setBusy(true);
     setFailed(null);
     try {
-      const created = await adminService.createReportExport({ reportType: "BRANCH_OVERVIEW", format: "XLSX", locale: locale === "ja" ? "ja" : "vi", filters: { branchId, period, date } });
+      const created = await adminService.createReportExport({ reportType: "BRANCH_OVERVIEW", format: "XLSX", locale: exportLocaleOf(locale), filters: { branchId, period, date } });
       if (!mounted.current) return;
       notifySuccess(t("export.queued"));
       setElapsed(0);

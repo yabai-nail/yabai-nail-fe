@@ -2,7 +2,7 @@
 
 import { ArrowDownTrayIcon, ChevronLeftIcon, ChevronRightIcon, LockOpenIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Modal } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
@@ -20,6 +20,7 @@ import {
   type AdminReportExport,
 } from "@/service";
 import { exportStatusLabel } from "../AdminReports/data";
+import { exportFailureKey, exportLocaleOf } from "../AdminDashboard/overview/export-state";
 import { currentMonth, formatPeriod, isMonth, payrollErrorKey, pendingReportCount, shiftMonth } from "./data";
 
 type Confirm = { readonly kind: "pay" | "unlock"; readonly row: AdminPayrollRow };
@@ -44,6 +45,8 @@ function PayrollSheet({ branchId, period, setPeriod }: {
 }) {
   const t = useTranslations("admin.payroll");
   const tr = useTranslations("admin.reports");
+  const tx = useTranslations("admin.dashboard.overview.export");
+  const locale = useLocale();
   const explainApi = useApiErrorText();
   const canPay = useAdminPermission("payroll.pay.branch");
   const canUnlock = useAdminPermission("payroll.unlock.all");
@@ -96,7 +99,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
     setActionError(null);
     setDownloadUrl(null);
     try {
-      const info = await adminService.createReportExport({ reportType, format: "XLSX", filters: { branchId, period } });
+      const info = await adminService.createReportExport({ reportType, format: "XLSX", locale: exportLocaleOf(locale), filters: { branchId, period } });
       if (!mounted.current) return;
       notifySuccess(t("exportQueued"));
       setExportInfo(info);
@@ -145,6 +148,10 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                 {t("exportLine", { status: exportStatusLabel((exportStatus.data?.status as string | undefined) ?? exportInfo.status, tr) })}
                 <button type="button" className="underline" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button>
               </span>
+            ) : null}
+            {/* A failed build names its cause, as the overview's export does (CLIENT-41). */}
+            {exportInfo && exportStatus.data?.status === "FAILED" ? (
+              <span role="alert" className="text-xs text-admin-danger">{tx(exportFailureKey(exportStatus.data.errorCode))}</span>
             ) : null}
             {downloadUrl ? (
               <a href={downloadUrl} target="_blank" rel="noreferrer" className="min-h-9 rounded-lg border border-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent">{t("download")}</a>

@@ -8,7 +8,19 @@ import {
   resolveReportIdentifiers,
   revenueFixture,
   tableColumns,
+  defaultReportRange,
+  shiftDateKey,
 } from "./data";
+
+describe("report range (CLIENT-44)", () => {
+  it("moves a day key across month and year ends", () => {
+    expect(shiftDateKey("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftDateKey("2026-03-01", -1)).toBe("2026-02-28");
+  });
+  it("opens on the last 30 days up to today", () => {
+    expect(defaultReportRange("2026-12-11")).toEqual({ from: "2026-11-12", to: "2026-12-11" });
+  });
+});
 
 /**
  * A translator that answers the key it was given. The assertions below are about the

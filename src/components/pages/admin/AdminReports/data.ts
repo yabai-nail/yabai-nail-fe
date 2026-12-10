@@ -12,6 +12,18 @@ export const exportKindOf = {
   staff: "STAFF_PERFORMANCE",
 } as const;
 
+/** A YYYY-MM-DD key moved by whole days. */
+export function shiftDateKey(key: string, days: number): string {
+  const date = new Date(`${key}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** The range the page opens on: the last 30 days up to today, as the API's own default. */
+export function defaultReportRange(today: string): { from: string; to: string } {
+  return { from: shiftDateKey(today, -29), to: today };
+}
+
 export function exportStatusLabel(status: string | undefined, t: Translator): string {
   const code = String(status ?? "QUEUED").toUpperCase();
   return t.has(`exportStatus.${code}`) ? t(`exportStatus.${code}`) : t("exportStatus.unknown");

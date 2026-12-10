@@ -981,7 +981,7 @@ export interface AdminReportExport {
 export interface AdminReportExportInput {
   readonly reportType: "REVENUE_SUMMARY" | "BRANCHES" | "CUSTOMERS" | "STAFF_PERFORMANCE" | "PAYROLL_MONTHLY" | "SALES_REPORTS_MONTHLY" | "BRANCH_OVERVIEW";
   readonly format?: "CSV" | "XLSX";
-  readonly locale?: "vi" | "ja";
+  readonly locale?: "vi" | "ja" | "en";
   readonly filters?: Readonly<Record<string, unknown>>;
   readonly [field: string]: unknown;
 }

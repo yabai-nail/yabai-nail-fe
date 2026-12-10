@@ -60,7 +60,8 @@
       "PAYROLL_AMOUNT_CHANGED": "The amount to pay has changed. Check the new figure, then pay again.",
       "PAYMENT_NOT_REFUNDABLE": "This payment cannot be refunded.",
       "PAYMENT_AMOUNT_MISMATCH": "The amount does not match the appointment total. Reload and try again.",
-      "REFUND_AMOUNT_INVALID": "The refund amount is not valid. It must be between ¥1 and the amount still refundable."
+      "REFUND_AMOUNT_INVALID": "The refund amount is not valid. It must be between ¥1 and the amount still refundable.",
+      "REPORT_RANGE_TOO_LARGE": "A report can cover at most 12 months. Choose a shorter range."
     },
     "sales": {
       "rule": {
@@ -1100,6 +1101,7 @@
       "getLink": "Get download link",
       "creating": "Building…",
       "createExport": "Create export",
+      "range": { "from": "From", "to": "To" },
       "createFailed": "Could not create the export.",
       "linkFailed": "Could not get the download link.",
       "loadFailed": "Could not load the report.",
@@ -1789,7 +1791,8 @@
           "stopWaiting": "Stop waiting",
           "failedScope": "You don't have access to export this branch's report.",
           "failedFilter": "The export period is not valid.",
-          "failedStorage": "File storage is having trouble; try again in a few minutes."
+          "failedStorage": "File storage is having trouble; try again in a few minutes.",
+          "failedNoData": "There is nothing to export for this period (for example, no approved reports yet)."
         },
         "timesSold": "{count} times",
         "completedCount": "{count} completed",
