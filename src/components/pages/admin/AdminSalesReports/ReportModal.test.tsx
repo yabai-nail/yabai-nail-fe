@@ -18,11 +18,12 @@ function find(node: ReactNode, predicate: (node: Element) => boolean): Element |
     return predicate(element) ? element : find(element.props.children, predicate);
   }
 }
-function render(edit: boolean, course: string, addon: string) {
+function render(edit: boolean, course: string, addon: string, status: AdminSalesReport["status"] = "PENDING") {
   harness.next = 0;
   harness.states = ["staff", "2026-09-26", "10:00", "HOT_PEPPER", course, addon, "CASH", "", false, null];
-  return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3 } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
+  return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3, status } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
 }
+const text = (tree: ReactNode, value: string) => find(tree, (node) => node.props.children === value);
 beforeEach(() => { vi.clearAllMocks(); harness.preview.mockReturnValue({ data: { grossAmount: 10000, platformFee: 500, staffAmount: 5000, salonAmount: 4500, staffRatePercent: 55 } }); harness.create.mockResolvedValue({}); harness.update.mockResolvedValue({}); });
 
 describe.each([false, true])("shared report form edit=%s", (edit) => {
@@ -42,5 +43,19 @@ describe.each([false, true])("shared report form edit=%s", (edit) => {
     button.props.onPress!(); await Promise.resolve();
     const payload = edit ? harness.update.mock.calls[0][1] : harness.create.mock.calls[0][0];
     expect(payload).toMatchObject({ coursePrice: expectedCourse, accessoryAmount: expectedAddon });
+  });
+  it("offers the hand-entry platforms but never APP, which only a recorded payment files", () => {
+    const tree = render(edit, "8000", "");
+    for (const code of ["NAILIE_NEW", "NAILIE_RETURNING", "MINIMO", "HOT_PEPPER"]) expect(text(tree, `platform.${code}`)).toBeDefined();
+    expect(text(tree, "platform.APP")).toBeUndefined();
+  });
+});
+
+describe("editing a decided report", () => {
+  it.each([["APPROVED", true], ["REJECTED", true], ["PENDING", false]] as const)("says saving a %s report sends it back for approval: %s", (status, shown) => {
+    expect(Boolean(text(render(true, "8000", "", status), "backToPending"))).toBe(shown);
+  });
+  it("says nothing on a new report", () => {
+    expect(text(render(false, "8000", ""), "backToPending")).toBeUndefined();
   });
 });

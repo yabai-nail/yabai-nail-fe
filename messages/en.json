@@ -1868,7 +1868,9 @@
         "locked": "This month has been paid out and is locked. The owner must unlock it on the Payroll screen first.",
         "conflict": "Someone else just changed this report. Reload and try again.",
         "forbidden": "You are not allowed to act on this report.",
-        "dateOutOfRange": "Technicians may only report the last 3 days; older days need a manager."
+        "dateOutOfRange": "Technicians may only report the last 3 days; older days need a manager.",
+        "platformAutomatic": "APP reports are filed automatically when a payment is recorded and cannot be entered by hand. Pick another platform.",
+        "notPending": "Only pending reports can be deleted. Reload to see the current status."
       },
       "reject": {
         "title": "Reject {count} report(s)",
@@ -1881,6 +1883,7 @@
       "modal": {
         "addTitle": "New customer report",
         "editTitle": "Edit customer report",
+        "backToPending": "This report was already approved or rejected. Saving sends it back to pending, and it needs approval again.",
         "staff": "Technician",
         "me": "Myself",
         "date": "Date",

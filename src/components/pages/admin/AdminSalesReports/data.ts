@@ -1,4 +1,5 @@
 import { ApiClientError, type AdminSalesReport } from "@/service";
+import { SALES_PLATFORMS } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
 
 export const REPORT_PAGE_SIZE = 20;
@@ -56,7 +57,13 @@ export function isReportEditable(item: AdminSalesReport): boolean {
   return !item.locked && !item.paymentId && !item.refundOfReportId;
 }
 
-export type ReportErrorKey = "locked" | "conflict" | "forbidden" | "dateOutOfRange";
+/**
+ * The platforms a report can be entered by hand for. APP reports are filed by the system when
+ * a payment is recorded (the API refuses a manual one), so only the list and filter show APP.
+ */
+export const MANUAL_PLATFORMS = SALES_PLATFORMS.filter((code) => code !== "APP");
+
+export type ReportErrorKey = "locked" | "conflict" | "forbidden" | "dateOutOfRange" | "platformAutomatic" | "notPending";
 
 /** The API refusals the screen explains in its own words; anything else shows the API's message. */
 export function reportErrorKey(error: unknown): ReportErrorKey | null {
@@ -71,6 +78,10 @@ export function reportErrorKey(error: unknown): ReportErrorKey | null {
       return "forbidden";
     case "REPORT_DATE_OUT_OF_RANGE":
       return "dateOutOfRange";
+    case "SALES_REPORT_PLATFORM_AUTOMATIC":
+      return "platformAutomatic";
+    case "SALES_REPORT_NOT_PENDING":
+      return "notPending";
     default:
       return null;
   }

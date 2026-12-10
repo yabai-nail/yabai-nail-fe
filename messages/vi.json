@@ -1876,7 +1876,9 @@
         "locked": "Tháng này đã thanh toán lương nên bị khoá. Chủ tiệm cần mở khoá ở màn Lương trước.",
         "conflict": "Báo cáo vừa được người khác thay đổi. Tải lại rồi thử lại.",
         "forbidden": "Bạn không có quyền với báo cáo này.",
-        "dateOutOfRange": "Nhân viên chỉ được báo cáo trong 3 ngày gần nhất; ngày cũ hơn nhờ quản lý nhập."
+        "dateOutOfRange": "Nhân viên chỉ được báo cáo trong 3 ngày gần nhất; ngày cũ hơn nhờ quản lý nhập.",
+        "platformAutomatic": "Báo cáo APP do hệ thống tự tạo khi thu tiền, không nhập tay được. Hãy chọn nền tảng khác.",
+        "notPending": "Chỉ xoá được báo cáo đang chờ duyệt. Tải lại để xem trạng thái mới."
       },
       "reject": {
         "title": "Từ chối {count} báo cáo",
@@ -1889,6 +1891,7 @@
       "modal": {
         "addTitle": "Nhập báo cáo khách",
         "editTitle": "Sửa báo cáo khách",
+        "backToPending": "Báo cáo này đã được duyệt hoặc từ chối. Lưu thay đổi sẽ đưa báo cáo về chờ duyệt và cần duyệt lại.",
         "staff": "Nhân viên",
         "me": "Chính tôi",
         "date": "Ngày",

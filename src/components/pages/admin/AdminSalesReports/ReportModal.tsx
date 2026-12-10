@@ -6,10 +6,10 @@ import { useState } from "react";
 
 import { formatMoney } from "@/lib/admin-format";
 import { notifySuccess } from "@/lib/app-toast";
-import { SALES_PAYMENT_METHODS, SALES_PLATFORMS, type SalesPlatform } from "@/lib/sales-report-engine";
+import { SALES_PAYMENT_METHODS, type SalesPlatform } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
 import { adminService, useAdminSalesReportPreview, type AdminSalesReport, type AdminSalesReportInput } from "@/service";
-import { parseReportAmount, reportErrorKey } from "./data";
+import { MANUAL_PLATFORMS, parseReportAmount, reportErrorKey } from "./data";
 
 const inputClass = "min-h-11 rounded-lg border border-admin-border bg-admin-surface px-3 text-base text-admin-ink";
 
@@ -114,6 +114,10 @@ export function ReportModal({
               <Modal.Heading className="text-base font-bold text-admin-ink">{isEdit ? t("editTitle") : t("addTitle")}</Modal.Heading>
             </Modal.Header>
             <Modal.Body className="grid gap-4 px-5 py-4 text-sm">
+              {/* The API saves an edit to an approved or rejected report and sends it back to pending. */}
+              {isEdit && report.status !== "PENDING" ? (
+                <p className="rounded-lg bg-admin-soft px-3 py-2 text-xs text-admin-muted">{t("backToPending")}</p>
+              ) : null}
               {canPickStaff && !isEdit ? (
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-admin-ink">{t("staff")}</span>
@@ -138,7 +142,7 @@ export function ReportModal({
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-xs font-semibold text-admin-ink">{t("platform")}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {SALES_PLATFORMS.map((code) => (
+                  {MANUAL_PLATFORMS.map((code) => (
                     <button key={code} type="button" className={choice(platform === code)} aria-pressed={platform === code} onClick={() => setPlatform(code)}>
                       {tl(`platform.${code}`)}
                     </button>

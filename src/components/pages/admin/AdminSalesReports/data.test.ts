@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { decidableIds, isMonth, isReportEditable, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, decidableIds, isMonth, isReportEditable, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
@@ -80,12 +80,20 @@ describe("isReportEditable", () => {
   });
 });
 
+describe("MANUAL_PLATFORMS", () => {
+  it("offers every platform but APP, which only the system files when a payment is recorded", () => {
+    expect(MANUAL_PLATFORMS).toEqual(["NAILIE_NEW", "NAILIE_RETURNING", "MINIMO", "HOT_PEPPER"]);
+  });
+});
+
 describe("reportErrorKey", () => {
   it("names the refusals the screen explains itself", () => {
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_LOCKED" }))).toBe("locked");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "VERSION_CONFLICT" }))).toBe("conflict");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "FORBIDDEN" }))).toBe("forbidden");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "REPORT_DATE_OUT_OF_RANGE" }))).toBe("dateOutOfRange");
+    expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_PLATFORM_AUTOMATIC" }))).toBe("platformAutomatic");
+    expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_NOT_PENDING" }))).toBe("notPending");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "VALIDATION_FAILED" }))).toBeNull();
     expect(reportErrorKey(new Error("x"))).toBeNull();
   });
