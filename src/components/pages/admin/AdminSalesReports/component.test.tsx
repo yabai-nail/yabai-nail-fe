@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
   page: { items: [] as unknown[], pageInfo: { hasNextPage: false, endCursor: null } } as Record<string, unknown>,
   staff: [] as unknown[],
   user: { id: "manager-account" } as { id: string } | null,
+  query: undefined as Record<string, unknown> | undefined,
   remove: vi.fn(),
   decideMany: vi.fn(),
   reload: vi.fn(),
@@ -44,7 +45,10 @@ vi.mock("@/service", () => ({
   useAdminBranchList: () => ({ data: { items: [{ id: "hiro", timezone: "Asia/Tokyo" }] } }),
   useAdminPermission: () => true,
   useAdminStaff: () => ({ data: { items: harness.staff } }),
-  useAdminSalesReports: () => ({ data: harness.page, isLoading: false, error: null, mutate: harness.reload }),
+  useAdminSalesReports: (query: Record<string, unknown> | undefined) => {
+    harness.query = query;
+    return { data: harness.page, isLoading: false, error: null, mutate: harness.reload };
+  },
   useAdminSalesReportPreview: () => ({}),
   useAuth: () => ({ user: harness.user }),
 }));
@@ -106,5 +110,17 @@ describe("deleting a report that is no longer pending", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(harness.writes).not.toContainEqual({ slot: SLOT.deleting, value: null });
     expect(harness.reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("opened from the overview's pending tile (CLIENT-42)", () => {
+  it("starts filtered to pending, and ignores a status it does not know", () => {
+    harness.nextState = 0;
+    harness.states = [];
+    AdminSalesReportsComponent({ initialStatus: "PENDING" });
+    expect(harness.query).toMatchObject({ status: "PENDING" });
+    harness.nextState = 0;
+    AdminSalesReportsComponent({ initialStatus: "BOGUS" });
+    expect(harness.query?.status).toBeUndefined();
   });
 });

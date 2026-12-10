@@ -1,4 +1,4 @@
-import { ApiClientError, type AdminSalesReport } from "@/service";
+import { ApiClientError, type AdminSalesReport, type AdminSalesReportTotals } from "@/service";
 import { SALES_PLATFORMS } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
 
@@ -43,6 +43,22 @@ export function summarize(items: ReadonlyArray<AdminSalesReport>): ReportSummary
     }),
     { count: 0, grossTotal: 0, feeTotal: 0, staffTotal: 0, salonTotal: 0 },
   );
+}
+
+/**
+ * The money a header shows: approved reports only, the ones that reach payroll (CLIENT-38).
+ * Taken from the list's totals, which cover the whole filtered range (CLIENT-15); an older API
+ * without them falls back to the loaded rows.
+ */
+export function approvedSummary(items: ReadonlyArray<AdminSalesReport>, totals?: AdminSalesReportTotals): ReportSummary {
+  const approved = totals?.APPROVED;
+  if (!approved) return summarize(items.filter((item) => item.status === "APPROVED"));
+  return { count: approved.count, grossTotal: approved.grossAmount, feeTotal: approved.platformFee, staffTotal: approved.staffAmount, salonTotal: approved.salonAmount };
+}
+
+/** How many reports the filters match, whatever their status. */
+export function listedCount(items: ReadonlyArray<AdminSalesReport>, totals?: AdminSalesReportTotals): number {
+  return totals ? totals.APPROVED.count + totals.PENDING.count + totals.REJECTED.count : summarize(items).count;
 }
 
 export { paginate } from "@/lib/admin-pagination";

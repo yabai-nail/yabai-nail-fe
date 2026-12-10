@@ -1665,6 +1665,18 @@ export interface AdminSalesReportInput {
 
 export type AdminSalesReportPatch = Partial<Omit<AdminSalesReportInput, "staffId">>;
 
+/** One status's share of a listed range; `count` leaves out automatic refund rows. */
+export interface AdminSalesReportStatusTotals {
+  readonly count: number;
+  readonly grossAmount: number;
+  readonly platformFee: number;
+  readonly staffAmount: number;
+  readonly salonAmount: number;
+}
+
+/** Per-status figures for every report the list query matches, not only the loaded page. */
+export type AdminSalesReportTotals = Readonly<Record<AdminSalesReportStatus, AdminSalesReportStatusTotals>>;
+
 export interface AdminSalesReportPreview {
   readonly staffId: string;
   readonly reportDate: string;

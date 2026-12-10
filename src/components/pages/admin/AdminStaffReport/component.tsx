@@ -12,7 +12,7 @@ import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { ApiClientError, adminService, useAdminBranch, useAdminBranchList, useAdminSalesReports, type AdminSalesReport } from "@/service";
 import { formatPeriod, shiftMonth } from "../AdminPayroll/data";
-import { REPORT_FETCH_LIMIT, currentMonth, isMonth, isReportEditable, isStaleReportRefusal, monthBounds, reportErrorKey, summarize } from "../AdminSalesReports/data";
+import { REPORT_FETCH_LIMIT, approvedSummary, currentMonth, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, reportErrorKey } from "../AdminSalesReports/data";
 import { ReportModal } from "../AdminSalesReports/ReportModal";
 import { groupByDay } from "./data";
 
@@ -41,7 +41,9 @@ export function AdminStaffReportComponent() {
 
   const items = useMemo(() => data?.items ?? [], [data]);
   const groups = useMemo(() => groupByDay(items), [items]);
-  const summary = summarize(items);
+  // What reaches pay is the approved reports' share (CLIENT-38), for the whole month (CLIENT-15).
+  const summary = approvedSummary(items, data?.totals);
+  const reportCount = listedCount(items, data?.totals);
   const noProfile = error instanceof ApiClientError && error.code === "STAFF_PROFILE_REQUIRED";
 
   const remove = async (row: AdminSalesReport) => {
@@ -75,7 +77,7 @@ export function AdminStaffReportComponent() {
           <Button isIconOnly variant="ghost" aria-label={t("previousMonth")} onPress={() => setPeriod(shiftMonth(period, -1))}><ChevronLeftIcon className="size-5" /></Button>
           <div className="text-center">
             <MonthPicker value={period} onChange={setPeriod} ariaLabel={t("month")} className="min-h-11 text-base" />
-            <p className="mt-1 text-xs text-admin-muted">{t("summary", { count: summary.count, mine: formatMoney(summary.staffTotal) })}</p>
+            <p className="mt-1 text-xs text-admin-muted">{t("summary", { count: reportCount, mine: formatMoney(summary.staffTotal) })}</p>
           </div>
           <Button isIconOnly variant="ghost" aria-label={t("nextMonth")} onPress={() => setPeriod(shiftMonth(period, 1))}><ChevronRightIcon className="size-5" /></Button>
         </div>

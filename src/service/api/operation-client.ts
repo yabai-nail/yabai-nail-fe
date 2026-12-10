@@ -75,6 +75,9 @@ export async function executePaginatedApiOperation<T>(
   }
 
   const items: T[] = [];
+  // Collection-wide figures the API sends with every page (such as the sales-report
+  // `totals`) describe the whole result, so they are kept as the last page sent them.
+  let extras: Record<string, unknown> = {};
   const seenCursors = new Set<string>();
   let cursor = typeof options.query?.cursor === "string" ? options.query.cursor : undefined;
   let lastPageInfo: CursorPage<T>["pageInfo"];
@@ -96,6 +99,7 @@ export async function executePaginatedApiOperation<T>(
       : response as CursorPage<T>;
     items.push(...page.items);
     lastPageInfo = page.pageInfo;
+    extras = Object.fromEntries(Object.entries(page).filter(([key]) => key !== "items" && key !== "pageInfo"));
 
     if (!page.pageInfo?.hasNextPage) break;
     const nextCursor = page.pageInfo.endCursor;
@@ -107,6 +111,7 @@ export async function executePaginatedApiOperation<T>(
   }
 
   return {
+    ...extras,
     items,
     pageInfo: lastPageInfo
       ? { ...lastPageInfo, endCursor: null, hasNextPage: false, limit: items.length }

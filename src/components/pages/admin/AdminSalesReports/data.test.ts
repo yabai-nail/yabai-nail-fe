@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { MANUAL_PLATFORMS, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, approvedSummary, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
@@ -48,6 +48,22 @@ describe("summarize", () => {
       count: 2, grossTotal: 22000, feeTotal: 1760, staffTotal: 10340, salonTotal: 9900,
     });
     expect(summarize([])).toEqual({ count: 0, grossTotal: 0, feeTotal: 0, staffTotal: 0, salonTotal: 0 });
+  });
+});
+
+describe("header figures (CLIENT-15, CLIENT-38)", () => {
+  const figures = (count: number, gross: number) => ({ count, grossAmount: gross, platformFee: 0, staffAmount: gross / 2, salonAmount: gross / 2 });
+  const totals = { APPROVED: figures(120, 960000), PENDING: figures(3, 24000), REJECTED: figures(2, 16000) };
+  const loaded = [report({ status: "APPROVED" }), report({ id: "p", status: "PENDING" }), report({ id: "x", status: "REJECTED" })];
+
+  it("shows the approved money of the whole range from the list totals, not the loaded rows", () => {
+    expect(approvedSummary(loaded, totals)).toEqual({ count: 120, grossTotal: 960000, feeTotal: 0, staffTotal: 480000, salonTotal: 480000 });
+    expect(listedCount(loaded, totals)).toBe(125);
+  });
+
+  it("leaves pending and rejected reports out of the money when the API sends no totals", () => {
+    expect(approvedSummary(loaded)).toEqual(summarize([loaded[0]]));
+    expect(listedCount(loaded)).toBe(3);
   });
 });
 

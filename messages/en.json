@@ -1890,6 +1890,7 @@
       "batchPartial": "{decided} reports processed, {skipped} skipped (already decided, locked or out of scope)",
       "summary": {
         "count": "{count} reports",
+        "approvedBasis": "Amounts cover the {count} approved reports",
         "gross": "Gross",
         "fee": "App fees",
         "staff": "Technician share",
@@ -2041,7 +2042,7 @@
       "month": "Month",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
-      "summary": "{count} reports · you earn {mine}",
+      "summary": "{count} reports · you earn {mine} (approved)",
       "dayTotal": "{count} customers · {mine}",
       "gross": "Gross",
       "fee": "App fee",

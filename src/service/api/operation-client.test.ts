@@ -107,6 +107,17 @@ describe("executeApiOperation", () => {
     });
   });
 
+  it("keeps the collection-wide figures the API sends with the pages (C11 totals)", async () => {
+    const totals = { APPROVED: { count: 101, grossAmount: 808000, platformFee: 0, staffAmount: 404000, salonAmount: 404000 } };
+    apiRequest
+      .mockResolvedValueOnce({ items: [{ id: "first" }], pageInfo: { endCursor: "next", hasNextPage: true, limit: 100 }, totals })
+      .mockResolvedValueOnce({ items: [{ id: "second" }], pageInfo: { endCursor: null, hasNextPage: false, limit: 100 }, totals });
+
+    const result = await executePaginatedApiOperation<{ id: string }>("GET /api/v1/admin/sales-reports");
+
+    expect(result).toMatchObject({ items: [{ id: "first" }, { id: "second" }], totals });
+  });
+
   it("rejects a repeated pagination cursor instead of returning partial data", async () => {
     apiRequest.mockResolvedValue({
       items: [],

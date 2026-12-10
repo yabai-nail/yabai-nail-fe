@@ -1889,6 +1889,7 @@
       "batchPartial": "{decided} 件を処理、{skipped} 件はスキップ（処理済み・ロック中・権限外）",
       "summary": {
         "count": "{count} 件",
+        "approvedBasis": "金額は承認済み {count} 件の合計",
         "gross": "売上合計",
         "fee": "アプリ手数料",
         "staff": "スタッフ歩合",
@@ -2040,7 +2041,7 @@
       "month": "月",
       "previousMonth": "前月",
       "nextMonth": "翌月",
-      "summary": "{count} 件 · 取り分 {mine}",
+      "summary": "{count} 件 · 取り分 {mine}（承認済み）",
       "dayTotal": "{count} 名 · {mine}",
       "gross": "売上",
       "fee": "手数料",

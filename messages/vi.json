@@ -1898,6 +1898,7 @@
       "batchPartial": "Đã xử lý {decided} báo cáo, bỏ qua {skipped} (đã duyệt, đã khoá hoặc ngoài phạm vi)",
       "summary": {
         "count": "{count} báo cáo",
+        "approvedBasis": "Số tiền tính trên {count} báo cáo đã duyệt",
         "gross": "Tổng thu",
         "fee": "Phí app",
         "staff": "Hoa hồng NV",
@@ -2049,7 +2050,7 @@
       "month": "Tháng",
       "previousMonth": "Tháng trước",
       "nextMonth": "Tháng sau",
-      "summary": "{count} báo cáo · bạn nhận {mine}",
+      "summary": "{count} báo cáo · bạn nhận {mine} (đã duyệt)",
       "dayTotal": "{count} khách · {mine}",
       "gross": "Tổng thu",
       "fee": "Phí app",
