@@ -16,6 +16,7 @@ import type {
   BookingQuote,
   BookingQuoteInput,
   CreateAppointmentInput,
+  CreateAppointmentResult,
 } from "./types";
 
 export const bookingService = {
@@ -27,7 +28,7 @@ export const bookingService = {
       idempotencyKey,
     }),
   createAppointment: (input: CreateAppointmentInput, idempotencyKey?: string) =>
-    executeApiOperation<Appointment>("POST /api/v1/appointments", {
+    executeApiOperation<CreateAppointmentResult>("POST /api/v1/appointments", {
       body: input,
       idempotencyKey,
     }),

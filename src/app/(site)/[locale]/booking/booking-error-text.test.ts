@@ -5,7 +5,13 @@ import { getSiteMessages } from "@/i18n/site/messages";
 import { SITE_LOCALES } from "@/i18n/site/routing";
 import { ApiClientError } from "@/service";
 
-import { BOOKING_ERROR_CODES, BOOKING_ERROR_KEYS, bookingErrorKey, bookingErrorText } from "./booking-error-text";
+import {
+  BOOKING_ERROR_CODES,
+  BOOKING_ERROR_KEYS,
+  availabilityErrorText,
+  bookingErrorKey,
+  bookingErrorText,
+} from "./booking-error-text";
 
 const apiError = (code: string) => new ApiClientError({ code, message: "Khung gio vua duoc nguoi khac chon." });
 
@@ -40,5 +46,31 @@ describe("bookingErrorText (E-2)", () => {
     expect(bookingErrorKey(new Error("Boom"))).toBe("generic");
     expect(bookingErrorKey("nope")).toBe("generic");
     expect(bookingErrorText(new Error("Boom"), ja)).toBe("ご予約を完了できませんでした。もう一度お試しください。");
+  });
+
+  it("explains a refused DTO, a changed price and an expired hold (CLIENT-5, CLIENT-7, Q9)", () => {
+    expect(bookingErrorKey(apiError("REQUEST_FAILED"))).toBe("invalid");
+    expect(bookingErrorKey(apiError("QUOTE_EXPIRED"))).toBe("priceChanged");
+    expect(bookingErrorKey(apiError("CONFIRMATION_EXPIRED"))).toBe("holdExpired");
+  });
+
+  it("says why free times could not be read instead of 'no free times' (CLIENT-54)", () => {
+    const ja = createSiteTranslator("ja", "site.booking");
+    const vi = createSiteTranslator("vi", "site.booking");
+    expect(availabilityErrorText(apiError("OUTSIDE_BOOKING_WINDOW"), ja)).toBe(
+      "この日時はご予約いただける期間外です。別の日時をお選びください。",
+    );
+    expect(availabilityErrorText(apiError("STAFF_UNAVAILABLE"), vi)).toBe(
+      "Kỹ thuật viên không nhận được lịch này. Vui lòng chọn kỹ thuật viên hoặc giờ khác.",
+    );
+    expect(availabilityErrorText(new ApiClientError({ message: "offline" }), ja)).toBe(
+      "接続できませんでした。通信環境をご確認のうえ、もう一度お試しください。",
+    );
+    expect(availabilityErrorText(apiError("INTERNAL_ERROR"), ja)).toBe(
+      "空き時間を読み込めませんでした。もう一度お試しください。",
+    );
+    expect(availabilityErrorText(apiError("INTERNAL_ERROR"), vi)).toBe(
+      "Không tải được khung giờ. Vui lòng thử lại.",
+    );
   });
 });

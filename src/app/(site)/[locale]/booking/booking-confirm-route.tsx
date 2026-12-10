@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  bookingService,
+  ApiClientError,
   useAvailability,
   useBranch,
   useBranchEligibleStaff,
@@ -18,23 +18,30 @@ import {
   DataText,
   EmptyState,
   PageHead,
+  PriceTag,
   SITE_RICH_TAGS,
   SiteButton,
   SiteSection,
   SiteWrap,
 } from "@/components/site";
-import { pickLocalized } from "@/components/site/data";
-import { formatDateTime, formatPrice, formatTime } from "@/components/site/format";
+import { pickLocalized, toSiteService } from "@/components/site/data";
+import { formatDateTime, formatTime } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
 
-import { bookingCalendarDate } from "./booking-date";
-import { bookingErrorText } from "./booking-error-text";
+import { addBookingDays, BOOKING_WINDOW_DAYS, bookingCalendarDate } from "./booking-date";
+import { availabilityErrorText, bookingErrorText } from "./booking-error-text";
 import { PublicServiceAddonPicker } from "./PublicServiceAddonPicker";
 import {
-  buildPublicAppointmentInput,
   summarisePublicAddonSelection,
   togglePublicAddonSelection,
 } from "./public-booking-addons";
+import {
+  appointmentCode,
+  chosenStartAt,
+  createPublicBookingSubmitter,
+  slotChoice,
+  type SlotChoice,
+} from "./public-booking-submit";
 
 const BookingConfirmRoute = () => {
   const t = useTranslations("site.booking");
@@ -44,25 +51,33 @@ const BookingConfirmRoute = () => {
   const serviceId = params.get("serviceId");
 
   const { data: branch } = useBranch(branchId);
-  const { data: service } = useBranchService(branchId, serviceId);
+  const { data: service, mutate: refreshService } = useBranchService(branchId, serviceId);
   const {
     data: addonConfiguration,
     isLoading: loadingAddons,
     error: addonsError,
+    mutate: refreshAddons,
   } = useBranchServiceAddons(branchId, serviceId);
 
   const [date, setDate] = useState("");
   const [minimumDate, setMinimumDate] = useState("");
+  const [maximumDate, setMaximumDate] = useState("");
   const customerChangedDate = useRef(false);
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedOptionIds, setSelectedOptionIds] = useState<ReadonlyArray<string>>([]);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  // The picked slot, tied to the availability query it was picked from: a new
+  // technician, date or add-on set drops it (CLIENT-52).
+  const [slotPick, setSlotPick] = useState<SlotChoice | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<null | { id: string; startsAt: string }>(null);
+  const [confirmation, setConfirmation] = useState<
+    null | { code: string; startsAt: string; timeZone: string | null }
+  >(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // One submitter per page: it remembers a half-finished booking so a retry replays it.
+  const [submitBooking] = useState(() => createPublicBookingSubmitter());
 
   const addonGroups = useMemo(
     () => addonConfiguration?.groups ?? [],
@@ -90,6 +105,7 @@ const BookingConfirmRoute = () => {
     const timer = window.setTimeout(() => {
       const today = bookingCalendarDate(new Date(), branch?.timezone);
       setMinimumDate(today);
+      setMaximumDate(addBookingDays(today, BOOKING_WINDOW_DAYS));
       setDate((current) =>
         !customerChangedDate.current || !current || current < today ? today : current,
       );
@@ -103,8 +119,25 @@ const BookingConfirmRoute = () => {
     if (staffId) query.staffId = staffId;
     return query;
   }, [branchId, serviceId, date, staffId, serviceIdsQuery, addonSelectionComplete]);
-  const { data: availability, isLoading: loadingSlots } = useAvailability(availabilityQuery);
+  const {
+    data: availability,
+    isLoading: loadingSlots,
+    error: slotsError,
+    mutate: refreshSlots,
+  } = useAvailability(availabilityQuery);
   const slots = availability?.slots ?? [];
+  // Slot times are shown in the zone the API built them in (QUESTION-CLIENT-13).
+  const slotTimeZone = availability?.branchTimeZone ?? branch?.timezone ?? null;
+  const selectedSlot = chosenStartAt(slotPick, availabilityQuery);
+  // Read from the latest availability, so a booking uses the slot's current staff options.
+  const chosenSlot = slots.find((slot) => slot.startAt === selectedSlot && slot.available) ?? null;
+
+  // The menu's sale object, so this step shows the price the menu showed (CLIENT-8).
+  const sale = service ? (toSiteService(service, locale)?.sale ?? null) : null;
+  const onSale = service && sale && sale.price < service.price ? sale : null;
+  const shownTotal = service
+    ? (onSale ? onSale.price : service.price) + addonSelection.addedPrice
+    : 0;
 
   // Missing route params → send the customer back to step 1 with a note.
   if (!branchId || !serviceId) {
@@ -122,7 +155,7 @@ const BookingConfirmRoute = () => {
   }
 
   if (confirmation) {
-    const when = formatDateTime(confirmation.startsAt, locale);
+    const when = formatDateTime(confirmation.startsAt, locale, confirmation.timeZone);
     return (
       <main id="main" className="flex-1">
         <PageHead
@@ -141,7 +174,7 @@ const BookingConfirmRoute = () => {
           <div className="measure">
             <p className="site-rule-bottom t-body py-6 font-medium">{when}</p>
             <p className="site-rule-bottom t-small break-words py-6 text-muted">
-              {t("confirmation.bookingNumber", { id: confirmation.id })}
+              {t("confirmation.bookingNumber", { id: confirmation.code })}
             </p>
             <ButtonLink href="/" variant="secondary" block className="mt-8">
               {t("confirmation.home")}
@@ -153,32 +186,42 @@ const BookingConfirmRoute = () => {
   }
 
   const canSubmit =
-    Boolean(selectedSlot) &&
+    Boolean(chosenSlot) &&
+    Boolean(service) &&
     addonSelectionComplete &&
     name.trim().length >= 2 &&
     phone.trim().length >= 8 &&
     !submitting;
 
   const submit = async () => {
-    if (!canSubmit || !selectedSlot) return;
+    if (!canSubmit || !chosenSlot) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const appointment = await bookingService.createAppointment(
-        buildPublicAppointmentInput(serviceId, addonSelection.selectedServiceIds, {
-          branchId,
-          staffId: staffId ?? null,
-          startsAt: selectedSlot,
-          note: note.trim() || undefined,
-          customer: {
-            displayName: name.trim(),
-            phone: phone.trim(),
-          },
-        }),
-      );
-      setConfirmation({ id: appointment.id, startsAt: appointment.startsAt });
+      const booked = await submitBooking({
+        branchId,
+        serviceIds: bookingServiceIds,
+        slot: chosenSlot,
+        staffId,
+        shownTotal,
+        phone,
+        note,
+      });
+      setConfirmation({
+        code: appointmentCode(booked.id),
+        startsAt: booked.startsAt,
+        timeZone: booked.branchTimeZone ?? slotTimeZone,
+      });
     } catch (error) {
       setSubmitError(bookingErrorText(error, t));
+      // A changed price is shown again before the next try; a refused slot is re-read.
+      if (error instanceof ApiClientError && error.code === "QUOTE_EXPIRED") {
+        void refreshService();
+        void refreshAddons();
+      }
+      if (error instanceof ApiClientError && (error.status === 409 || error.status === 422)) {
+        void refreshSlots();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -208,8 +251,15 @@ const BookingConfirmRoute = () => {
             </h2>
             {service ? (
               <div className="ml-auto shrink-0 text-right">
-                <p className="t-price whitespace-nowrap">
-                  {formatPrice(service.price + addonSelection.addedPrice, locale)}
+                <p className="whitespace-nowrap">
+                  <PriceTag
+                    price={service.price + addonSelection.addedPrice}
+                    sale={
+                      onSale
+                        ? { price: onSale.price + addonSelection.addedPrice, endsAt: onSale.endsAt }
+                        : null
+                    }
+                  />
                 </p>
                 <p className="t-small whitespace-nowrap text-muted">
                   {t("stepTwo.duration", { minutes: service.durationMinutes + addonSelection.addedMinutes })}
@@ -234,7 +284,7 @@ const BookingConfirmRoute = () => {
                 togglePublicAddonSelection(addonGroups, groupCode, optionId, current),
               );
               setStaffId(null);
-              setSelectedSlot(null);
+              setSlotPick(null);
             }}
           />
         )}
@@ -246,7 +296,10 @@ const BookingConfirmRoute = () => {
             <button
               type="button"
               aria-pressed={staffId === null}
-              onClick={() => setStaffId(null)}
+              onClick={() => {
+                setStaffId(null);
+                setSlotPick(null);
+              }}
               className={`site-chip justify-center px-4 py-2 ${
                 staffId === null
                   ? "border-accent bg-accent text-accent-foreground"
@@ -260,7 +313,10 @@ const BookingConfirmRoute = () => {
                 type="button"
                 key={staff.id}
                 aria-pressed={staffId === staff.id}
-                onClick={() => setStaffId(staff.id)}
+                onClick={() => {
+                  setStaffId(staff.id);
+                  setSlotPick(null);
+                }}
                 className={`site-chip justify-center px-4 py-2 ${
                   staffId === staff.id
                     ? "border-accent bg-accent text-accent-foreground"
@@ -282,10 +338,11 @@ const BookingConfirmRoute = () => {
               type="date"
               value={date}
               min={minimumDate || undefined}
+              max={maximumDate || undefined}
               onChange={(event) => {
                 customerChangedDate.current = true;
                 setDate(event.target.value);
-                setSelectedSlot(null);
+                setSlotPick(null);
               }}
               className="t-body min-h-12 max-w-full min-w-0 rounded-[2px] border border-[var(--site-rule)] bg-background px-4 py-3 text-foreground"
             />
@@ -297,21 +354,33 @@ const BookingConfirmRoute = () => {
               </p>
             ) : loadingSlots ? (
               <p className="t-body text-foreground">{t("stepTwo.loadingSlots")}</p>
+            ) : slotsError ? (
+              <div role="alert">
+                <p className="t-body text-danger">{availabilityErrorText(slotsError, t)}</p>
+                <SiteButton
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void refreshSlots()}
+                  className="mt-4"
+                >
+                  {t("stepTwo.retry")}
+                </SiteButton>
+              </div>
             ) : slots.length === 0 ? (
               <p className="t-body text-foreground">{t("stepTwo.noSlots")}</p>
             ) : (
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                 {slots.map((slot) => {
-                  const label = formatTime(slot.startsAt);
-                  const disabled = slot.status !== "AVAILABLE";
-                  const selected = selectedSlot === slot.startsAt;
+                  const label = formatTime(slot.startAt, slotTimeZone);
+                  const disabled = !slot.available;
+                  const selected = selectedSlot === slot.startAt;
                   return (
-                    <li key={slot.startsAt}>
+                    <li key={slot.startAt}>
                       <button
                         type="button"
                         disabled={disabled}
                         aria-pressed={selected}
-                        onClick={() => setSelectedSlot(slot.startsAt)}
+                        onClick={() => setSlotPick(slotChoice(availabilityQuery, slot.startAt))}
                         className={`site-chip w-full justify-center px-3 py-2 tabular-nums ${
                           selected
                             ? "border-accent bg-accent text-accent-foreground"
