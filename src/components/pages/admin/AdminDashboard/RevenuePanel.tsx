@@ -12,6 +12,7 @@ import {
   buildRangeRevenueRows,
   buildTodayRevenueRows,
   formatOptionalMoney,
+  branchToday,
   revenueRange,
   revenueRangeLabelKeys,
   type RevenueRangePreset,
@@ -30,7 +31,8 @@ export function RevenuePanel() {
   const presets: ReadonlyArray<RevenueRangePreset> = canReadRangeReport ? allPresets : ["today"];
 
   const dashboard = useAdminDashboard(branchId);
-  const range = useMemo(() => revenueRange(preset, new Date()), [preset]);
+  const timeZone = dashboard.data?.branchTimeZone;
+  const range = useMemo(() => revenueRange(preset, branchToday(timeZone)), [preset, timeZone]);
   // Only the branch dashboard carries chi phí / hoa hồng / phần tiệm nhận, and
   // only for today. Wider ranges fall back to the revenue report, which exposes
   // a different (and smaller) metric set.

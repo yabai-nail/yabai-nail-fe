@@ -3,6 +3,7 @@
 import { Avatar, Button, Modal } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useApiErrorText } from "@/lib/api-error-text";
 import type { PaymentCustomerSnapshot } from "./data";
 
 export function PaymentReviewDialog({ customer, onClose, onSubmit }: Readonly<{
@@ -11,6 +12,7 @@ export function PaymentReviewDialog({ customer, onClose, onSubmit }: Readonly<{
   onSubmit: (input: { rating: number; comment: string }) => Promise<void>;
 }>) {
   const t = useTranslations("admin.payments.review");
+  const explain = useApiErrorText();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,7 @@ export function PaymentReviewDialog({ customer, onClose, onSubmit }: Readonly<{
     try {
       await onSubmit({ rating, comment: comment.trim() });
     } catch (thrown) {
-      setError(thrown instanceof Error && thrown.message ? thrown.message : t("submitFailed"));
+      setError(explain(thrown, t("submitFailed")));
     } finally {
       setBusy(false);
     }

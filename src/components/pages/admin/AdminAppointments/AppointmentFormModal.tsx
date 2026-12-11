@@ -5,6 +5,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import {
   hasAppointmentConflict,
   initialAppointmentCustomer,
+  lastBookableDate,
   eligibleStaffForServices,
   validateAppointmentDraft,
   type AppointmentDraftErrors,
@@ -19,6 +20,7 @@ import type {
 import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
 import { AppointmentCustomerPicker } from "./AppointmentCustomerPicker";
 
@@ -67,6 +69,7 @@ export function AppointmentFormModal({
   appointment,
   appointments,
   defaultDate,
+  timeZone,
   branchId,
   options,
   initialCustomerId,
@@ -77,6 +80,8 @@ export function AppointmentFormModal({
   appointment: Appointment | null;
   appointments: ReadonlyArray<Appointment>;
   defaultDate: string;
+  /** The branch's zone, for the salon-local day the API's booking window ends on (CLIENT-37). */
+  timeZone?: string;
   branchId: string | null;
   options: AppointmentFormOptions;
   initialCustomerId?: string;
@@ -85,6 +90,7 @@ export function AppointmentFormModal({
   onSubmit: (draft: AppointmentDraft) => Promise<void>;
 }>) {
   const t = useTranslations("admin.appointments");
+  const explain = useApiErrorText();
   // A branch with no customers, services or staff yet cannot produce a valid
   // appointment. Say so plainly instead of rendering a form whose submit can
   // only fail.
@@ -120,7 +126,7 @@ export function AppointmentFormModal({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submission: AppointmentDraft = { ...draft, endTime: effectiveEnd, addonIds: addon.ids };
-    const nextErrors = validateAppointmentDraft(submission, t);
+    const nextErrors = validateAppointmentDraft(submission, t, lastBookableDate(new Date(), timeZone));
     setErrors(nextErrors);
     setFormMessage("");
 
@@ -136,7 +142,7 @@ export function AppointmentFormModal({
     try {
       await onSubmit(submission);
     } catch (thrown) {
-      setFormMessage(thrown instanceof Error ? thrown.message : t("form.saveFailed"));
+      setFormMessage(explain(thrown, t("form.saveFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -186,6 +192,7 @@ export function AppointmentFormModal({
                   <div className="sm:col-span-2">
                     <Field id="appointment-customer" label={t("form.customer")} error={errors.customer} isControlLabelled={false}>
                       <AppointmentCustomerPicker
+                        branchId={branchId}
                         customers={options.customers}
                         value={draft.customer.id}
                         onChange={(id) => setDraft({ ...draft, customer: options.customers.find((item) => item.id === id) ?? draft.customer })}

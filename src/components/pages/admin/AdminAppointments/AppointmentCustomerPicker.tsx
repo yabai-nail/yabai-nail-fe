@@ -3,7 +3,18 @@
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useAdminCustomerLookup } from "@/service";
 import type { AppointmentCustomer } from "./data";
+
+/**
+ * CLIENT-35: the customer list masks phones for everyone but the owner, so a full number typed at
+ * the counter never matches locally. The customer lookup matches it against the stored number,
+ * and only a complete one (BR-46), so a full number also asks the lookup which customers it finds.
+ */
+export function serverPhoneQuery(query: string): string | null {
+  const digits = query.replace(/\D/g, "");
+  return /^[\d\s()+-]+$/.test(query.trim()) && digits.length >= 10 ? digits : null;
+}
 
 /**
  * Customer chooser for the appointment form, shown as a searchable table of name + phone
@@ -12,12 +23,14 @@ import type { AppointmentCustomer } from "./data";
  * a match). Selection is the same customer id the old select produced.
  */
 export function AppointmentCustomerPicker({
+  branchId = null,
   customers,
   value,
   onChange,
   isInvalid,
   describedBy,
 }: Readonly<{
+  branchId?: string | null;
   customers: ReadonlyArray<AppointmentCustomer>;
   value: string;
   onChange: (id: string) => void;
@@ -28,15 +41,18 @@ export function AppointmentCustomerPicker({
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const digits = query.replace(/\D/g, "");
+  const phoneQuery = serverPhoneQuery(query);
+  const found = useAdminCustomerLookup(phoneQuery ? branchId : null, phoneQuery ? { q: phoneQuery } : null);
 
   const filtered = useMemo(() => {
     if (!term) return customers;
+    const foundIds = new Set((found.data?.items ?? []).map((customer) => customer.id));
     return customers.filter((customer) => {
       const byName = customer.name.toLowerCase().includes(term);
       const byPhone = digits.length > 0 && customer.phone.replace(/\D/g, "").includes(digits);
-      return byName || byPhone;
+      return byName || byPhone || foundIds.has(customer.id);
     });
-  }, [customers, term, digits]);
+  }, [customers, term, digits, found.data]);
 
   return (
     <div

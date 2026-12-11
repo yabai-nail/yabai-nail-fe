@@ -16,6 +16,7 @@ vi.mock("@heroui/react", () => {
 });
 vi.mock("@/components/blocks/admin/AdminPageLayout", () => ({ AdminPageLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 vi.mock("@/components/blocks/admin/AdminPagination", () => ({ AdminPagination: () => null }));
+vi.mock("@/components/blocks/admin/AdminDateField", () => ({ AdminDateField: () => null }));
 vi.mock("@/service", () => ({
   adminService: {}, useAdminBranch: () => ({ branchId: "branch" }),
   useAdminPermission: (permission: string) => permission === "refund.create.branch",

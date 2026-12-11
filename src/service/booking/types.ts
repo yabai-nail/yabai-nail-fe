@@ -1,49 +1,84 @@
 // Customer-facing booking types: create/confirm an appointment, look at
 // availability, price it, and manage what you already booked from /me.
 
+export interface AvailabilityStaffOption {
+  readonly staffId: string;
+  readonly displayName: string;
+}
+
+/** One slot of GET /availability (API booking.service.ts `availability`). */
 export interface AvailabilitySlot {
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly staffId?: string;
-  readonly status: "AVAILABLE" | "UNAVAILABLE" | "BLOCKED";
-  readonly [field: string]: unknown;
+  readonly startAt: string;
+  readonly endAt: string;
+  /** Technicians free for the whole slot, best first; empty when `available` is false. */
+  readonly staffOptions: ReadonlyArray<AvailabilityStaffOption>;
+  readonly available: boolean;
+  readonly availabilityVersion?: string;
 }
 
 export interface AvailabilityResponse {
   readonly branchId: string;
+  /** IANA zone the API built the slots in; slot times are shown in it. */
+  readonly branchTimeZone: string;
+  readonly staffMode: "ANY" | "SPECIFIC";
   readonly serviceIds: ReadonlyArray<string>;
+  readonly durationMinutes: number;
   readonly slots: ReadonlyArray<AvailabilitySlot>;
-  readonly [field: string]: unknown;
+  readonly generatedAt: string;
 }
 
+/** Body of POST /pricing/quotes (API platform.controller.ts). */
 export interface BookingQuoteInput {
   readonly branchId: string;
   readonly serviceIds: ReadonlyArray<string>;
-  readonly optionIds?: ReadonlyArray<string>;
-  readonly couponCode?: string;
-  readonly staffId?: string;
-  readonly [field: string]: unknown;
+  readonly pointRedemptionIntent?: number;
+  readonly couponId?: string;
+}
+
+export interface BookingQuoteLine {
+  readonly id: string;
+  readonly name: string;
+  /** What this line is charged, sale applied. */
+  readonly amount: number;
+  readonly originalAmount: number;
+  readonly sale: Readonly<Record<string, unknown>> | null;
+  readonly durationMinutes: number;
 }
 
 export interface BookingQuote {
+  readonly currency: string;
+  readonly lineItems: ReadonlyArray<BookingQuoteLine>;
+  /** Service subtotal after sale prices, before points and coupon: what a create is priced at. */
   readonly subtotal: number;
-  readonly discount: number;
+  readonly pointDiscount: number;
+  readonly couponDiscount: number;
   readonly total: number;
-  readonly durationMinutes: number;
-  readonly lines: ReadonlyArray<Record<string, unknown>>;
-  readonly [field: string]: unknown;
+  /** Signed only for a signed-in customer; the create verifies it. */
+  readonly quoteToken?: string;
+  readonly expiresAt?: string;
 }
 
+/**
+ * Body of POST /appointments: the API's CreateAppointmentDto (booking.dto.ts)
+ * plus batch-2 contracts C5 (`staffMode`) and C7 (`expectedTotal`). The API
+ * refuses unknown fields with 400, so nothing else may ride along.
+ */
 export interface CreateAppointmentInput {
   readonly branchId: string;
+  /** Always a technician: the chosen one, or the slot's first staff option in ANY mode. */
+  readonly staffId: string;
+  /** Absent means SPECIFIC. */
+  readonly staffMode?: "ANY" | "SPECIFIC";
   readonly serviceIds: ReadonlyArray<string>;
-  readonly optionIds?: ReadonlyArray<string>;
-  readonly staffId?: string | null;
   readonly startsAt: string;
   readonly note?: string;
-  readonly couponCode?: string;
-  readonly customer?: Readonly<Record<string, unknown>>;
-  readonly [field: string]: unknown;
+  readonly referenceImageUrl?: string;
+  readonly contactPhone?: string;
+  readonly contactEmail?: string;
+  readonly quoteToken?: string;
+  /** The quote subtotal the customer was shown; a different server total is refused. */
+  readonly expectedTotal?: number;
+  readonly expectedPaymentMethod?: "CASH" | "PAYPAY" | "VISA";
 }
 
 export interface Appointment {
@@ -56,8 +91,18 @@ export interface Appointment {
   readonly endsAt: string;
   readonly status: string;
   readonly total?: number;
+  readonly branchTimeZone?: string;
   readonly version: number;
   readonly [field: string]: unknown;
+}
+
+/** POST /appointments response (API create-appointment.handler.ts): the row is nested. */
+export interface CreateAppointmentResult {
+  readonly appointment: Appointment;
+  readonly reservationStatus: string;
+  readonly notificationStatus: string;
+  readonly capabilities?: Readonly<Record<string, boolean>>;
+  readonly confirmationToken?: string;
 }
 
 export interface AppointmentBenefitIntent {

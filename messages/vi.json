@@ -8,7 +8,60 @@
       "appointmentCreated": "Đã tạo lịch hẹn", "appointmentUpdated": "Đã cập nhật lịch hẹn", "staffAssigned": "Đã phân công nhân viên", "actualServicesUpdated": "Đã cập nhật dịch vụ thực tế", "photoAttached": "Đã đính kèm ảnh vào lịch hẹn", "appointmentCancelled": "Đã hủy lịch hẹn", "checkInDone": "Đã check-in lịch hẹn", "serviceStarted": "Đã bắt đầu dịch vụ", "serviceCompleted": "Đã hoàn tất dịch vụ", "noShowDone": "Đã đánh dấu khách không đến",
       "branchUpdated": "Đã cập nhật chi nhánh", "branchCreated": "Đã thêm chi nhánh", "customerUpdated": "Đã cập nhật khách hàng", "customerCreated": "Đã thêm khách hàng", "pointsUpdated": "Đã cập nhật điểm khách hàng", "couponIssued": "Đã phát coupon cho khách hàng", "noteCreated": "Đã thêm ghi chú", "noteUpdated": "Đã cập nhật ghi chú",
       "promotionActivated": "Đã kích hoạt khuyến mãi", "promotionPaused": "Đã tạm ngưng khuyến mãi", "campaignCreated": "Đã tạo chiến dịch", "campaignStatus": "Trạng thái: {status}.", "campaignCancelled": "Đã hủy chiến dịch", "promotionIssued": "Đã phát hành khuyến mãi", "promotionIssuedBody": "Đã gửi cho {count} khách hàng.", "promotionUpdated": "Đã cập nhật khuyến mãi", "promotionCreated": "Đã thêm khuyến mãi",
-      "conversationArchived": "Đã lưu trữ hội thoại", "conversationUpdated": "Đã cập nhật trạng thái hội thoại", "membershipFound": "Đã tra cứu thẻ của {name}.", "customersFound": "Tìm thấy {count} khách.", "reportExportCreated": "Đã tạo yêu cầu xuất báo cáo", "reviewResolved": "Đã xử lý đánh giá", "reviewReopened": "Đã mở lại đánh giá", "reviewReplySent": "Đã gửi phản hồi đánh giá", "surchargeUpdated": "Đã cập nhật phụ thu", "surchargeCreated": "Đã thêm phụ thu", "settingsSaved": "Đã cập nhật cài đặt", "compensationSaved": "Đã cập nhật lương và hoa hồng", "staffCreated": "Đã thêm nhân viên", "staffUpdated": "Đã cập nhật nhân viên", "leaveApproved": "Đã duyệt yêu cầu nghỉ", "leaveRejected": "Đã từ chối yêu cầu nghỉ", "shiftCreated": "Đã thêm ca làm việc", "shiftsCreated": "Đã thêm {created} ca làm", "shiftsCreatedSkipped": "Đã thêm {created} ca, bỏ qua {skipped} ngày đã có ca", "leaveRequested": "Đã gửi yêu cầu nghỉ", "skillsSaved": "Đã cập nhật kỹ năng nhân viên"
+      "conversationArchived": "Đã lưu trữ hội thoại", "conversationUpdated": "Đã cập nhật trạng thái hội thoại", "membershipFound": "Đã tra cứu thẻ của {name}.", "customersFound": "Tìm thấy {count} khách.", "reportExportCreated": "Đã tạo yêu cầu xuất báo cáo", "reviewResolved": "Đã xử lý đánh giá", "reviewReopened": "Đã mở lại đánh giá", "reviewReplySent": "Đã gửi phản hồi đánh giá", "surchargeUpdated": "Đã cập nhật phụ thu", "surchargeCreated": "Đã thêm phụ thu", "settingsSaved": "Đã cập nhật cài đặt", "compensationSaved": "Đã cập nhật lương và hoa hồng", "staffCreated": "Đã thêm nhân viên", "staffUpdated": "Đã cập nhật nhân viên", "leaveApproved": "Đã duyệt yêu cầu nghỉ", "leaveRejected": "Đã từ chối yêu cầu nghỉ", "shiftCreated": "Đã thêm ca làm việc", "shiftsCreated": "Đã thêm {created} ca làm", "shiftsCreatedSkipped": "Đã thêm {created} ca, bỏ qua {skipped} ngày đã có ca", "leaveRequested": "Đã gửi yêu cầu nghỉ", "shiftUpdated": "Đã cập nhật giờ ca làm", "shiftDeleted": "Đã xoá ca làm", "skillsSaved": "Đã cập nhật kỹ năng nhân viên"
+    },
+    "apiErrors": {
+      "failed": "Không thực hiện được thao tác. Vui lòng thử lại.",
+      "unknown": "Không thực hiện được thao tác ({code}): {message}",
+      "NETWORK_ERROR": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "VALIDATION_FAILED": "Thông tin chưa hợp lệ. Kiểm tra lại rồi thử lại.",
+      "REQUEST_FAILED": "Máy chủ không nhận yêu cầu này. Tải lại trang rồi thử lại.",
+      "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
+      "RESOURCE_NOT_FOUND": "Không tìm thấy dữ liệu, có thể đã bị xoá. Tải lại trang.",
+      "VERSION_CONFLICT": "Dữ liệu vừa được thay đổi ở nơi khác. Tải lại rồi thử lại.",
+      "PRECONDITION_REQUIRED": "Dữ liệu vừa được thay đổi ở nơi khác. Tải lại rồi thử lại.",
+      "PRECONDITION_FAILED": "Dữ liệu vừa được thay đổi ở nơi khác. Tải lại rồi thử lại.",
+      "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Tải lại trang rồi thử lại.",
+      "RATE_LIMITED": "Thao tác quá nhiều lần. Đợi một chút rồi thử lại.",
+      "APPOINTMENT_NOT_FOUND": "Không tìm thấy lịch hẹn, có thể đã bị xoá. Tải lại trang.",
+      "INVALID_APPOINTMENT_TRANSITION": "Trạng thái lịch hẹn không cho phép thao tác này. Tải lại để xem trạng thái mới.",
+      "NO_SHOW_NOT_ALLOWED": "Chỉ đánh dấu khách không đến được từ 20 phút sau giờ hẹn.",
+      "SLOT_NO_LONGER_AVAILABLE": "Khung giờ này vừa có lịch khác. Chọn giờ khác.",
+      "STAFF_UNAVAILABLE": "Nhân viên không nhận được khung giờ này (không có ca, đang nghỉ, đang bận hoặc thiếu kỹ năng). Chọn người hoặc giờ khác.",
+      "BOOKING_WINDOW_EXCEEDED": "Giờ hẹn phải nằm trong 60 ngày tới.",
+      "OUTSIDE_BOOKING_WINDOW": "Giờ này nằm ngoài khoảng được đặt (đã qua, quá gần hoặc quá 60 ngày). Chọn giờ khác.",
+      "RESCHEDULE_NOT_ALLOWED": "Lịch hẹn này không đổi giờ được nữa.",
+      "OPEN_APPOINTMENT_LIMIT_REACHED": "Khách đã có tối đa 3 lịch hẹn đang mở.",
+      "CUSTOMER_APPOINTMENT_OVERLAP": "Khách đã có lịch hẹn khác trùng khung giờ này.",
+      "SHIFT_OVERLAP": "Nhân viên đã có ca trùng giờ trong ngày này.",
+      "SHIFT_HAS_APPOINTMENTS": "Ca này còn lịch hẹn đang mở. Chuyển các lịch đó cho người khác trước.",
+      "LEAVE_REQUEST_OVERLAP": "Đã có yêu cầu nghỉ trùng thời gian này.",
+      "LEAVE_REQUEST_ALREADY_DECIDED": "Yêu cầu nghỉ này đã được xử lý. Tải lại để xem kết quả.",
+      "LEAVE_APPROVAL_REQUIRES_RESOLUTION": "Ngày nghỉ này còn lịch hẹn. Chọn huỷ hoặc chuyển các lịch đó cho người khác.",
+      "LEAVE_HAS_STARTED_APPOINTMENTS": "Có khách đã đến hoặc đang làm trong ngày nghỉ này nên không huỷ được. Hãy chuyển các lịch đó cho người khác.",
+      "SKILL_IN_USE": "Kỹ năng này đang cần cho lịch hẹn sắp tới. Chuyển các lịch đó cho người khác trước.",
+      "RESOURCE_HAS_OPEN_APPOINTMENTS": "Nhân viên còn lịch hẹn chưa hoàn tất. Hoàn tất, huỷ hoặc chuyển các lịch đó trước.",
+      "STAFF_HAS_HISTORY": "Nhân viên đã có lịch sử làm việc nên không xoá được. Hãy ngừng hoạt động thay vì xoá.",
+      "STAFF_NOT_FOUND": "Không tìm thấy nhân viên, có thể đã bị xoá. Tải lại trang.",
+      "STAFF_REQUIRED": "Chọn nhân viên cho báo cáo này.",
+      "STAFF_PROFILE_REQUIRED": "Tài khoản này chưa liên kết hồ sơ nhân viên.",
+      "STAFF_ALREADY_HAS_ACCOUNT": "Nhân viên này đã có tài khoản đăng nhập.",
+      "EFFECTIVE_DATE_CONFLICT": "Ngày hiệu lực phải sau ngày của mức hiện tại.",
+      "SALES_REPORT_GENERATED": "Báo cáo tạo tự động từ thanh toán hoặc hoàn tiền không sửa hay xoá tay được.",
+      "SALES_REPORT_LOCKED": "Tháng này đã thanh toán lương nên bị khoá.",
+      "SALES_REPORT_NOT_PENDING": "Báo cáo không còn ở trạng thái chờ duyệt. Tải lại để xem trạng thái mới.",
+      "SALES_REPORT_PLATFORM_AUTOMATIC": "Báo cáo APP do hệ thống tự tạo khi thu tiền, không nhập tay được.",
+      "REPORT_DATE_OUT_OF_RANGE": "Ngày báo cáo nằm ngoài khoảng cho phép.",
+      "SELF_APPROVAL_FORBIDDEN": "Quản lý không được tự duyệt hay từ chối báo cáo của chính mình. Nhờ chủ tiệm hoặc quản lý khác.",
+      "SALE_BRANCH_SCOPE_UNSUPPORTED": "Sale áp dụng cho mọi chi nhánh, không chọn riêng chi nhánh được.",
+      "PAYROLL_ALREADY_PAID": "Lương tháng này đã được chi.",
+      "PAYROLL_NOT_PAID": "Lương tháng này chưa được chi.",
+      "PAYROLL_HAS_PENDING_REPORTS": "Nhân viên còn báo cáo chờ duyệt. Duyệt hoặc từ chối các báo cáo đó trước khi chi lương.",
+      "PAYROLL_AMOUNT_CHANGED": "Số tiền phải trả vừa thay đổi. Kiểm tra số mới rồi chi lại.",
+      "PAYMENT_NOT_REFUNDABLE": "Giao dịch này không hoàn tiền được.",
+      "PAYMENT_AMOUNT_MISMATCH": "Số tiền không khớp với tổng của lịch hẹn. Tải lại rồi thử lại.",
+      "REFUND_AMOUNT_INVALID": "Số tiền hoàn không hợp lệ: phải từ ¥1 đến số còn có thể hoàn.",
+      "REPORT_RANGE_TOO_LARGE": "Khoảng báo cáo tối đa 12 tháng. Hãy chọn khoảng ngắn hơn."
     },
     "sales": {
       "rule": {
@@ -950,7 +1003,8 @@
       "CANCELLED": "Đã huỷ",
       "CANCELLED_BY_CUSTOMER": "Khách đã huỷ",
       "CANCELLED_BY_SALON": "Salon đã huỷ",
-      "NO_SHOW": "Không đến"
+      "NO_SHOW": "Không đến",
+      "EXPIRED": "Hết hạn giữ chỗ"
     },
     "tier": {
       "MEMBER": "Thành viên",
@@ -965,6 +1019,7 @@
       "refund": {
         "heading": "Hoàn tiền",
         "paidAppointment": "Lịch hẹn đã thanh toán",
+        "from": "Lịch đã xong từ ngày",
         "pickAppointment": "Chọn lịch hẹn",
         "transaction": "Giao dịch",
         "loadingTransactions": "Đang tải giao dịch…",
@@ -975,6 +1030,7 @@
         "reason": "Lý do hoàn",
         "requested": "Yêu cầu hoàn {amount} · {status}",
         "recorded": "Đã ghi nhận hoàn tiền",
+        "conflict": "Giao dịch vừa thay đổi. Đã tải lại; hãy xem số còn có thể hoàn rồi thử lại.",
         "busy": "Đang xử lý…",
         "submit": "Hoàn tiền",
         "caption": "Lịch hẹn đã thanh toán, có thể hoàn tiền",
@@ -1046,6 +1102,7 @@
       "getLink": "Lấy link tải",
       "creating": "Đang tạo…",
       "createExport": "Tạo file xuất",
+      "range": { "from": "Từ ngày", "to": "Đến ngày" },
       "createFailed": "Không tạo được file xuất.",
       "linkFailed": "Chưa lấy được link tải.",
       "loadFailed": "Không tải được báo cáo.",
@@ -1217,6 +1274,10 @@
         "saving": "Đang lưu…",
         "save": "Lưu",
         "add": "Thêm",
+        "staffProfile": "Hồ sơ thợ",
+        "newStaffProfile": "Tạo hồ sơ thợ mới",
+        "staffProfileNewHint": "Một hồ sơ thợ mới sẽ được tạo cho tài khoản này. Nếu thợ đã có hồ sơ, hãy chọn hồ sơ đó để không bị trùng.",
+        "staffProfileLinkHint": "Tài khoản sẽ gắn vào hồ sơ này, giữ nguyên lịch sử. Tài khoản phải giữ chi nhánh của hồ sơ.",
         "saveFailed": "Không lưu được tài khoản."
       },
       "reset": {
@@ -1738,7 +1799,8 @@
           "stopWaiting": "Huỷ chờ",
           "failedScope": "Bạn không có quyền xuất báo cáo của chi nhánh này.",
           "failedFilter": "Khoảng thời gian xuất không hợp lệ.",
-          "failedStorage": "Kho lưu trữ file đang lỗi, hãy thử lại sau ít phút."
+          "failedStorage": "Kho lưu trữ file đang lỗi, hãy thử lại sau ít phút.",
+          "failedNoData": "Không có dữ liệu để xuất trong khoảng này (ví dụ chưa có báo cáo nào được duyệt)."
         },
         "timesSold": "{count} lần",
         "completedCount": "{count} lịch hoàn tất",
@@ -1842,8 +1904,10 @@
       "confirmDeleteBody": "Xoá báo cáo ngày {date} ({amount})? Không thể hoàn tác.",
       "batchDone": "Đã xử lý {decided} báo cáo",
       "batchPartial": "Đã xử lý {decided} báo cáo, bỏ qua {skipped} (đã duyệt, đã khoá hoặc ngoài phạm vi)",
+      "selfApprovalSkipped": "{count} báo cáo là của chính bạn nên vẫn chờ duyệt: quản lý không tự duyệt hay từ chối báo cáo của mình. Nhờ chủ tiệm hoặc quản lý khác.",
       "summary": {
         "count": "{count} báo cáo",
+        "approvedBasis": "Số tiền tính trên {count} báo cáo đã duyệt",
         "gross": "Tổng thu",
         "fee": "Phí app",
         "staff": "Hoa hồng NV",
@@ -1876,7 +1940,9 @@
         "locked": "Tháng này đã thanh toán lương nên bị khoá. Chủ tiệm cần mở khoá ở màn Lương trước.",
         "conflict": "Báo cáo vừa được người khác thay đổi. Tải lại rồi thử lại.",
         "forbidden": "Bạn không có quyền với báo cáo này.",
-        "dateOutOfRange": "Nhân viên chỉ được báo cáo trong 3 ngày gần nhất; ngày cũ hơn nhờ quản lý nhập."
+        "dateOutOfRange": "Nhân viên chỉ được báo cáo trong 3 ngày gần nhất; ngày cũ hơn nhờ quản lý nhập.",
+        "platformAutomatic": "Báo cáo APP do hệ thống tự tạo khi thu tiền, không nhập tay được. Hãy chọn nền tảng khác.",
+        "notPending": "Chỉ xoá được báo cáo đang chờ duyệt. Tải lại để xem trạng thái mới."
       },
       "reject": {
         "title": "Từ chối {count} báo cáo",
@@ -1889,8 +1955,10 @@
       "modal": {
         "addTitle": "Nhập báo cáo khách",
         "editTitle": "Sửa báo cáo khách",
+        "backToPending": "Báo cáo này đã được duyệt hoặc từ chối. Lưu thay đổi sẽ đưa báo cáo về chờ duyệt và cần duyệt lại.",
         "staff": "Nhân viên",
         "me": "Chính tôi",
+        "pickStaff": "Chọn nhân viên",
         "date": "Ngày",
         "time": "Giờ làm",
         "platform": "Nền tảng",
@@ -1942,6 +2010,8 @@
         "UNLOCKED": "Đã mở khoá"
       },
       "paidOn": "Trả ngày {date}",
+      "pendingBadge": "{count} chờ duyệt",
+      "payBlocked": "Duyệt hoặc từ chối hết báo cáo chờ duyệt trước khi trả lương.",
       "inactive": "Đã nghỉ",
       "totals": "Tổng chi nhánh",
       "empty": "Chi nhánh chưa có nhân viên.",
@@ -1973,7 +2043,9 @@
         "alreadyPaid": "Kỳ lương này đã được đánh dấu thanh toán.",
         "notPaid": "Kỳ lương này chưa thanh toán nên không có gì để mở khoá.",
         "forbidden": "Bạn không có quyền với thao tác này.",
-        "conflict": "Dữ liệu vừa thay đổi. Tải lại rồi thử lại."
+        "conflict": "Dữ liệu vừa thay đổi. Tải lại rồi thử lại.",
+        "pendingReports": "{count, plural, =0 {Tháng này còn báo cáo chờ duyệt.} other {Tháng này còn # báo cáo chờ duyệt.}} Duyệt hoặc từ chối hết rồi mới trả lương.",
+        "amountChanged": "Số tiền phải trả vừa đổi thành {amount} nên chưa chi. Bảng lương đã được tải lại, hãy kiểm tra rồi trả lại."
       },
       "exportSheet": "Xuất bảng lương (Excel)",
       "exportDetails": "Xuất chi tiết báo cáo (Excel)",
@@ -1988,7 +2060,7 @@
       "month": "Tháng",
       "previousMonth": "Tháng trước",
       "nextMonth": "Tháng sau",
-      "summary": "{count} báo cáo · bạn nhận {mine}",
+      "summary": "{count} báo cáo · bạn nhận {mine} (đã duyệt)",
       "dayTotal": "{count} khách · {mine}",
       "gross": "Tổng thu",
       "fee": "Phí app",
@@ -2398,6 +2470,7 @@
         "selectAll": "Chọn tất cả",
         "clearAll": "Bỏ chọn tất cả",
         "saveFailed": "Không lưu được kỹ năng.",
+        "inUse": "{count} lịch hẹn sắp tới vẫn cần kỹ năng vừa bỏ. Hãy chuyển các lịch đó sang thợ khác trước.",
         "heading": "Kỹ năng",
         "loading": "Đang tải…",
         "loadFailed": "Không tải được danh mục dịch vụ.",
@@ -2418,6 +2491,26 @@
       },
       "shifts": {
         "decisionFailed": "Không xử lý được yêu cầu nghỉ.",
+        "editShift": "Sửa ca ngày {date}",
+        "deleteShift": "Xoá ca ngày {date}",
+        "editTitle": "Sửa giờ ca làm",
+        "deleteTitle": "Xoá ca làm",
+        "deleteConfirm": "Xoá ca ngày {date}, {start} → {end}? Lịch hẹn trong ca phải được chuyển sang thợ khác trước.",
+        "delete": "Xoá ca",
+        "hasAppointments": "Ca này còn {count} lịch hẹn sẽ không còn thợ làm. Hãy chuyển các lịch đó sang thợ khác trước.",
+        "openBooking": "Mở lịch hẹn {ref}",
+        "resolution": {
+          "title": "Duyệt nghỉ: xử lý lịch hẹn bị trùng",
+          "affected": "Ngày nghỉ này trùng {count} lịch hẹn của nhân viên. Chọn cách xử lý trước khi duyệt.",
+          "reassign": "Chuyển tất cả sang một thợ khác",
+          "cancel": "Huỷ {count} lịch hẹn và báo cho khách",
+          "replacement": "Thợ thay thế",
+          "pickReplacement": "Chọn thợ",
+          "noReplacement": "Chi nhánh không còn thợ nào khác đang làm.",
+          "started": "{count} lịch hẹn đã check-in hoặc đang phục vụ nên không thể huỷ. Hãy chuyển sang thợ khác.",
+          "confirm": "Duyệt nghỉ",
+          "back": "Quay lại"
+        },
         "heading": "Ca làm và ngày nghỉ",
         "loading": "Đang tải ca…",
         "loadFailed": "Không tải được ca làm.",
@@ -2435,7 +2528,7 @@
           "APPROVED": "Đã duyệt",
           "REJECTED": "Đã từ chối"
         },
-        "approve": "Duyệt (hủy lịch trùng)",
+        "approve": "Duyệt",
         "reject": "Từ chối",
         "saveFailed": "Không lưu được.",
         "addShift": "Thêm ca làm",
@@ -2698,7 +2791,9 @@
         "customer": "Vui lòng chọn khách hàng.",
         "service": "Vui lòng chọn dịch vụ.",
         "staff": "Vui lòng chọn nhân viên.",
-        "endAfterStart": "Giờ kết thúc phải sau giờ bắt đầu."
+        "endAfterStart": "Giờ kết thúc phải sau giờ bắt đầu.",
+        "startTimeGrid": "Giờ bắt đầu phải theo mốc 15 phút (ví dụ 10:00, 10:15).",
+        "dateBeyondWindow": "Chỉ đặt được lịch trong vòng {days} ngày tới."
       },
       "actualServices": {
         "title": "Cập nhật dịch vụ thực tế",
@@ -2760,6 +2855,7 @@
         "notLoaded": "Lịch hẹn chưa tải xong. Vui lòng thử lại.",
         "lifecycle": "Không thực hiện được thao tác.",
         "assign": "Không đổi được nhân viên.",
+        "assignClosed": "Lịch hẹn đã xong, đã hủy, vắng mặt hoặc hết hạn nên không đổi nhân viên được. Đã tải lại lịch hẹn.",
         "actualServices": "Không lưu được dịch vụ thực tế.",
         "photo": "Không đính kèm được ảnh.",
         "cancel": "Không hủy được lịch hẹn."

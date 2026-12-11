@@ -2,8 +2,8 @@ import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminSalesReport } from "@/service";
 
-const harness = vi.hoisted(() => ({ states: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
-vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useState: () => [harness.states[harness.next++], vi.fn()] }));
+const harness = vi.hoisted(() => ({ states: [] as unknown[], initials: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
+vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useState: (initial: unknown) => { harness.initials.push(initial); return [harness.states[harness.next++], vi.fn()]; } }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@heroui/react", () => ({ Button: "button", Modal: Object.assign("dialog", { Backdrop: "backdrop", Container: "container", Dialog: "dialog", Header: "header", Heading: "h1", Body: "main", Footer: "footer" }) }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
@@ -18,11 +18,12 @@ function find(node: ReactNode, predicate: (node: Element) => boolean): Element |
     return predicate(element) ? element : find(element.props.children, predicate);
   }
 }
-function render(edit: boolean, course: string, addon: string) {
+function render(edit: boolean, course: string, addon: string, status: AdminSalesReport["status"] = "PENDING") {
   harness.next = 0;
   harness.states = ["staff", "2026-09-26", "10:00", "HOT_PEPPER", course, addon, "CASH", "", false, null];
-  return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3 } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
+  return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3, status } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
 }
+const text = (tree: ReactNode, value: string) => find(tree, (node) => node.props.children === value);
 beforeEach(() => { vi.clearAllMocks(); harness.preview.mockReturnValue({ data: { grossAmount: 10000, platformFee: 500, staffAmount: 5000, salonAmount: 4500, staffRatePercent: 55 } }); harness.create.mockResolvedValue({}); harness.update.mockResolvedValue({}); });
 
 describe.each([false, true])("shared report form edit=%s", (edit) => {
@@ -42,5 +43,56 @@ describe.each([false, true])("shared report form edit=%s", (edit) => {
     button.props.onPress!(); await Promise.resolve();
     const payload = edit ? harness.update.mock.calls[0][1] : harness.create.mock.calls[0][0];
     expect(payload).toMatchObject({ coursePrice: expectedCourse, accessoryAmount: expectedAddon });
+  });
+  it("offers the hand-entry platforms but never APP, which only a recorded payment files", () => {
+    const tree = render(edit, "8000", "");
+    for (const code of ["NAILIE_NEW", "NAILIE_RETURNING", "MINIMO", "HOT_PEPPER"]) expect(text(tree, `platform.${code}`)).toBeDefined();
+    expect(text(tree, "platform.APP")).toBeUndefined();
+  });
+});
+
+describe("who the report is for (CLIENT-19)", () => {
+  const open = (canReportForSelf: boolean) => {
+    harness.next = 0;
+    harness.initials = [];
+    harness.states = [canReportForSelf ? "me" : "", "2026-09-26", "10:00", "HOT_PEPPER", "8000", "", "CASH", "", false, null];
+    return ReportModal({ report: null, staffOptions: [{ id: "staff", name: "Staff" }], canReportForSelf, onClose: vi.fn(), onSaved: vi.fn() });
+  };
+  it("offers and starts on Me for a manager with a technician profile", () => {
+    const tree = open(true);
+    expect(harness.initials[0]).toBe("me");
+    expect(text(tree, "me")).toBeDefined();
+  });
+  it("has no Me for a manager without one, and waits for a technician to be picked", () => {
+    const tree = open(false);
+    expect(harness.initials[0]).toBe("");
+    expect(text(tree, "me")).toBeUndefined();
+    expect(text(tree, "pickStaff")).toBeDefined();
+    expect(harness.preview).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe("an old hand-entered APP report", () => {
+  const openApp = (edit: boolean) => {
+    harness.next = 0;
+    harness.states = ["staff", "2026-09-26", "10:00", "APP", "8000", "", "CASH", "", false, null];
+    return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3, status: "PENDING", platform: "APP" } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
+  };
+  it("opens with APP shown as its platform, read-only, next to the hand-entry ones", () => {
+    const chip = find(openApp(true), (node) => node.props.children === "platform.APP") as ReactElement<{ disabled?: boolean; "aria-pressed"?: boolean }> | undefined;
+    expect(chip?.props.disabled).toBe(true);
+    expect(chip?.props["aria-pressed"]).toBe(true);
+  });
+  it("never offers APP on a new report", () => {
+    expect(text(openApp(false), "platform.APP")).toBeUndefined();
+  });
+});
+
+describe("editing a decided report", () => {
+  it.each([["APPROVED", true], ["REJECTED", true], ["PENDING", false]] as const)("says saving a %s report sends it back for approval: %s", (status, shown) => {
+    expect(Boolean(text(render(true, "8000", "", status), "backToPending"))).toBe(shown);
+  });
+  it("says nothing on a new report", () => {
+    expect(text(render(false, "8000", ""), "backToPending")).toBeUndefined();
   });
 });

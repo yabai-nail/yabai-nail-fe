@@ -2,7 +2,7 @@ import { ApiClientError } from "@/service";
 
 export { currentMonth, isMonth } from "../AdminSalesReports/data";
 
-export type PayrollErrorKey = "alreadyPaid" | "notPaid" | "forbidden" | "conflict";
+export type PayrollErrorKey = "alreadyPaid" | "notPaid" | "forbidden" | "conflict" | "pendingReports" | "amountChanged";
 
 /** The API refusals the screen explains in its own words; anything else shows the API's message. */
 export function payrollErrorKey(error: unknown): PayrollErrorKey | null {
@@ -16,9 +16,35 @@ export function payrollErrorKey(error: unknown): PayrollErrorKey | null {
       return "forbidden";
     case "VERSION_CONFLICT":
       return "conflict";
+    case "PAYROLL_HAS_PENDING_REPORTS":
+      return "pendingReports";
+    case "PAYROLL_AMOUNT_CHANGED":
+      return "amountChanged";
     default:
       return null;
   }
+}
+
+/** How many reports a PAYROLL_HAS_PENDING_REPORTS refusal says are still pending (`error.details.pendingCount`); 0 when it doesn't say. */
+export function pendingReportCount(error: unknown): number {
+  if (!(error instanceof ApiClientError)) return 0;
+  const details = error.details as { readonly pendingCount?: unknown } | null | undefined;
+  return typeof details?.pendingCount === "number" ? details.pendingCount : 0;
+}
+
+/** The payable a PAYROLL_AMOUNT_CHANGED refusal says is current (`error.details.payable`); null when it doesn't say. */
+export function changedPayable(error: unknown): number | null {
+  if (!(error instanceof ApiClientError)) return null;
+  const details = error.details as { readonly payable?: unknown } | null | undefined;
+  return typeof details?.payable === "number" ? details.payable : null;
+}
+
+/**
+ * The day a payout was made, as the salon counts days (CLIENT-45). `paidAt` is a UTC instant, so
+ * its first ten characters named the day before for a payout between 00:00 and 09:00 in Japan.
+ */
+export function paidOnDate(row: { readonly paidOn?: string | null; readonly paidAt: string | null }): string | null {
+  return row.paidOn ?? row.paidAt?.slice(0, 10) ?? null;
 }
 
 /** The month label shown to people: "09/2026" from "2026-09". */

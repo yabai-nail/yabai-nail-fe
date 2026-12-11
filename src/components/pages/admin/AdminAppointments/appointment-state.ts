@@ -1,4 +1,5 @@
 import type { Translator } from "@/i18n/config";
+import { isoDateInTimeZone } from "@/lib/salon-date";
 import type {
   Appointment,
   AppointmentCustomer,
@@ -75,14 +76,20 @@ export function getAppointmentSummary(appointments: ReadonlyArray<Appointment>) 
       awaiting_payment: 0,
       completed: 0,
       no_show: 0,
+      expired: 0,
     },
   );
 }
 
-export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator) {
+/**
+ * `lastBookableDate` is the salon-local day BOOKING_HORIZON_DAYS from now: the API refuses a salon
+ * booking or reschedule further out (CLIENT-37, 422 OUTSIDE_BOOKING_WINDOW).
+ */
+export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator, lastBookableDate?: string) {
   const errors: AppointmentDraftErrors = {};
 
   if (!draft.date) errors.date = t("validation.date");
+  else if (lastBookableDate && draft.date > lastBookableDate) errors.date = t("validation.dateBeyondWindow", { days: BOOKING_HORIZON_DAYS });
   if (!draft.startTime) errors.startTime = t("validation.startTime");
   if (!draft.endTime) errors.endTime = t("validation.endTime");
   if (!draft.customer.id) errors.customer = t("validation.customer");
@@ -97,9 +104,38 @@ export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator)
     errors.endTime = t("validation.endAfterStart");
   }
 
+  // The API takes starts on the 15-minute grid only (422 otherwise); an old off-grid
+  // appointment being moved has to land on it too.
+  if (draft.startTime && !errors.startTime && timeToMinutes(draft.startTime) % BOOKING_GRID_MINUTES !== 0) {
+    errors.startTime = t("validation.startTimeGrid");
+  }
+
   return errors;
 }
 
+/** Starts must sit on this grid, as the API requires. */
+export const BOOKING_GRID_MINUTES = 15;
+
+/** How far ahead the salon may book or move a visit, as the API allows. */
+export const BOOKING_HORIZON_DAYS = 60;
+
+/** The salon-local day BOOKING_HORIZON_DAYS after `now`: the last day the form accepts. */
+export function lastBookableDate(now: Date, timeZone?: string): string {
+  return isoDateInTimeZone(new Date(now.getTime() + BOOKING_HORIZON_DAYS * 86_400_000), timeZone);
+}
+
+/** Kept free after a technician's appointment before the next can start (the API's turnaround). */
+export const STAFF_TURNAROUND_MINUTES = 30;
+
+/** Statuses whose time the API has given back: they no longer hold the technician. */
+const RELEASED_STATUSES: ReadonlySet<Appointment["status"]> = new Set(["cancelled", "no_show", "expired"]);
+
+/**
+ * The console's own early warning for a double booking, held to the API's rule (CLIENT-31):
+ * each appointment keeps its technician for its duration plus the 30-minute turnaround, and a
+ * cancelled, no-show or expired one keeps nobody. It only sees the loaded range; the API's
+ * answer (SLOT_NO_LONGER_AVAILABLE) still decides.
+ */
 export function hasAppointmentConflict(
   appointments: ReadonlyArray<Appointment>,
   draft: AppointmentDraft,
@@ -111,7 +147,7 @@ export function hasAppointmentConflict(
   return appointments.some((appointment) => {
     if (
       appointment.id === excludeId ||
-      appointment.status === "cancelled" ||
+      RELEASED_STATUSES.has(appointment.status) ||
       appointment.date !== draft.date ||
       appointment.staff.id !== draft.staff.id
     ) {
@@ -120,7 +156,7 @@ export function hasAppointmentConflict(
 
     const appointmentStart = timeToMinutes(appointment.startTime);
     const appointmentEnd = timeToMinutes(appointment.endTime);
-    return draftStart < appointmentEnd && draftEnd > appointmentStart;
+    return draftStart < appointmentEnd + STAFF_TURNAROUND_MINUTES && draftEnd + STAFF_TURNAROUND_MINUTES > appointmentStart;
   });
 }
 

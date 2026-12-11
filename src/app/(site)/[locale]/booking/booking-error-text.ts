@@ -16,16 +16,19 @@ export const BOOKING_ERROR_KEYS = [
   "openLimit",
   "staffUnavailable",
   "serviceUnavailable",
+  "priceChanged",
+  "holdExpired",
 ] as const;
 
 export type BookingErrorKey = (typeof BOOKING_ERROR_KEYS)[number];
 
 /**
- * ApiClientError codes the backend's POST /appointments can return
- * (create-appointment.handler.ts, booking.rules.ts, service-addons.ts,
- * staff-shifts.ts and the JWT guard), read 2026-11-30. Any other code, such
- * as FORBIDDEN, RESOURCE_NOT_FOUND or the idempotency codes, gets the
- * generic line.
+ * ApiClientError codes the backend's quote, POST /appointments and confirm
+ * can return (create-appointment.handler.ts, booking-quote.service.ts,
+ * booking.service.ts `confirm`, booking.rules.ts, service-addons.ts,
+ * staff-shifts.ts and the JWT guard), read 2026-12-10. A refused DTO comes
+ * back as REQUEST_FAILED. Any other code, such as FORBIDDEN,
+ * RESOURCE_NOT_FOUND or the idempotency codes, gets the generic line.
  */
 export const BOOKING_ERROR_CODES: Readonly<Record<string, BookingErrorKey>> = {
   UNAUTHENTICATED: "signIn",
@@ -33,6 +36,9 @@ export const BOOKING_ERROR_CODES: Readonly<Record<string, BookingErrorKey>> = {
   NETWORK_ERROR: "network",
   INVALID_BOOKING_INPUT: "invalid",
   VALIDATION_FAILED: "invalid",
+  REQUEST_FAILED: "invalid",
+  QUOTE_EXPIRED: "priceChanged",
+  CONFIRMATION_EXPIRED: "holdExpired",
   OUTSIDE_BOOKING_WINDOW: "outsideWindow",
   SLOT_NO_LONGER_AVAILABLE: "slotTaken",
   CUSTOMER_APPOINTMENT_OVERLAP: "overlap",
@@ -53,4 +59,22 @@ export function bookingErrorKey(error: unknown): BookingErrorKey {
 /** The line to show for a failed booking. `t` is useTranslations("site.booking"). */
 export function bookingErrorText(error: unknown, t: (key: string) => string): string {
   return t(`errors.${bookingErrorKey(error)}`);
+}
+
+/** Booking lines that also explain a failed availability read (422 window, 409 staff, offline). */
+const AVAILABILITY_ERROR_KEYS: ReadonlySet<BookingErrorKey> = new Set([
+  "signIn",
+  "network",
+  "outsideWindow",
+  "staffUnavailable",
+  "serviceUnavailable",
+]);
+
+/**
+ * The line to show when the free times could not be read, instead of "no
+ * free times". `t` is useTranslations("site.booking").
+ */
+export function availabilityErrorText(error: unknown, t: (key: string) => string): string {
+  const key = bookingErrorKey(error);
+  return AVAILABILITY_ERROR_KEYS.has(key) ? t(`errors.${key}`) : t("stepTwo.slotsError");
 }

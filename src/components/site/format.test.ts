@@ -55,6 +55,17 @@ describe("site formatters (plan section 5)", () => {
     expect(formatTime("nope")).toBe("");
   });
 
+  it("prints a booking time in the branch's zone when the API names one (QUESTION-CLIENT-13)", () => {
+    // 05:00 UTC is 14:00 in Tokyo but 12:00 in Ho Chi Minh City (the seed branch).
+    expect(formatTime(AT, "Asia/Ho_Chi_Minh")).toBe("12:00");
+    expect(formatDateTime(AT, "ja", "Asia/Ho_Chi_Minh")).toBe("2026年11月30日(月) 12:00");
+    expect(formatDateTime(AT, "vi", "Asia/Ho_Chi_Minh")).toBe("12:00 Thứ Hai, 30/11/2026");
+    expect(formatTime(AT, "Asia/Tokyo")).toBe("14:00");
+    // No zone, or one the runtime does not know, stays in salon time instead of throwing.
+    expect(formatTime(AT, null)).toBe("14:00");
+    expect(formatTime(AT, "Not/AZone")).toBe("14:00");
+  });
+
   it("joins API opening hours with an en dash in vi and a wave dash in ja", () => {
     expect(formatHours("09:00", "23:00", "vi")).toBe("09:00–23:00");
     expect(formatHours("09:00", "23:00", "ja")).toBe("09:00〜23:00");

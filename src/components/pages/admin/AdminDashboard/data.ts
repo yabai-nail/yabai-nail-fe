@@ -34,8 +34,9 @@ export type StaffMember = {
   readonly name: string;
   readonly initials: string;
   /** A code, not a label. It used to hold the Vietnamese words, and StaffPanel
-   *  compared against them -- so translating the words broke the comparison. */
-  readonly status: "working" | "off";
+   *  compared against them -- so translating the words broke the comparison.
+   *  "unknown" while today's shifts are not known: the panel then shows no chip. */
+  readonly status: "working" | "off" | "unknown";
   readonly revenue: string;
   readonly payout: string;
 };

@@ -10,11 +10,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { setCustomerAccessToken } from "../api";
+import { setCustomerAccessToken, setCustomerTokenRefresher } from "../api";
 import {
   readCustomerSession,
   writeCustomerSession,
 } from "./customer-session-store";
+import { createCustomerTokenRefresher } from "./customer-token-refresher";
 import { authService } from "./service";
 import type {
   AuthenticatedCustomer,
@@ -122,6 +123,19 @@ export function CustomerAuthProvider({ children }: Readonly<{ children: ReactNod
     return () => {
       cancelled = true;
     };
+  }, [adoptSession, clearSession]);
+
+  // Hand the API client a way to renew the access token when it expires an
+  // hour into the visit, so a signed-in customer can still book (CLIENT-53).
+  useEffect(() => {
+    setCustomerTokenRefresher(
+      createCustomerTokenRefresher({
+        readRefreshToken: () => readCustomerSession()?.refreshToken ?? null,
+        adopt: adoptSession,
+        clear: clearSession,
+      }),
+    );
+    return () => setCustomerTokenRefresher(null);
   }, [adoptSession, clearSession]);
 
   const value = useMemo(

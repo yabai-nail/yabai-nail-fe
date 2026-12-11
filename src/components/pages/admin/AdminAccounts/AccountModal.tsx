@@ -4,8 +4,9 @@ import { useTranslations } from "next-intl";
 import { Button, Modal } from "@heroui/react";
 import { useState } from "react";
 
-import { API_BASE_URL, adminMediaService, adminService, useAdminBranchList } from "@/service";
+import { API_BASE_URL, adminMediaService, adminService, useAdminBranchList, type AdminStaffMember } from "@/service";
 import { isAdminPhone, isStrongTemporaryPassword } from "@/lib/admin-credentials";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import type { AccountRow } from "./data";
 import { AdminAvatarField, mediaIdFromPublicUrl, useAvatarField } from "@/components/blocks/admin/AdminAvatarField";
@@ -17,15 +18,19 @@ const statusOptions = ["ACTIVE", "SUSPENDED", "DISABLED"];
 
 export function AccountModal({
   account,
+  staffProfiles = [],
   onClose,
   onSaved,
 }: Readonly<{
   account: AccountRow | null;
+  /** Technicians with no login yet; a new STAFF login can take one over instead of making a second (C13). */
+  staffProfiles?: ReadonlyArray<AdminStaffMember>;
   onClose: () => void;
   onSaved: () => void;
 }>) {
   const t = useTranslations("admin.accounts");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const statusLabel = (code: string) =>
     t.has(`status.${code}`) ? t(`status.${code}`) : code;
   const roleLabel = (code: string) =>
@@ -43,8 +48,12 @@ export function AccountModal({
   const avatar = useAvatarField(account?.avatarUrl ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [staffId, setStaffId] = useState("");
 
   const temporaryPassword = password.trim();
+  // C13 / CLIENT-23: a STAFF login for an existing technician links that profile instead of
+  // provisioning a second, bookable one. The login must keep the profile's branch.
+  const linkedProfile = !isEdit && role === "STAFF" ? staffProfiles.find((member) => member.id === staffId) ?? null : null;
   const branches = useAdminBranchList();
   const isCustomer = role === "CUSTOMER";
   const requiresBranch = role === "STAFF" || role === "MANAGER" || isCustomer;
@@ -58,6 +67,7 @@ export function AccountModal({
     isAdminPhone(phone) &&
     customerCredentialsValid &&
     (isEdit || isStrongTemporaryPassword(password)) &&
+    (!linkedProfile || branchIds.includes(linkedProfile.branchId)) &&
     !avatar.blocked &&
     !busy;
 
@@ -71,6 +81,14 @@ export function AccountModal({
         ? current.filter((id) => id !== branchId)
         : [...current, branchId],
     );
+  };
+
+  const pickProfile = (id: string) => {
+    setStaffId(id);
+    const profile = staffProfiles.find((member) => member.id === id);
+    if (!profile) return;
+    setBranchIds((current) => (current.includes(profile.branchId) ? current : [...current, profile.branchId]));
+    if (!displayName.trim()) setDisplayName(profile.displayName);
   };
 
   const submit = async () => {
@@ -120,6 +138,7 @@ export function AccountModal({
           role,
           branchIds: role === "OWNER" ? [] : branchIds,
           temporaryPassword,
+          ...(linkedProfile ? { staffId: linkedProfile.id } : {}),
           ...resolved.patch,
         });
       }
@@ -134,7 +153,7 @@ export function AccountModal({
           // Keep the actionable save error; the orphan upload can be swept up later.
         }
       }
-      setError(err instanceof Error && err.message ? err.message : t("modal.saveFailed"));
+      setError(explain(err, t("modal.saveFailed")));
     } finally {
       setBusy(false);
     }
@@ -176,6 +195,19 @@ export function AccountModal({
                     options={(isEdit ? roleOptions.filter((code) => code !== "CUSTOMER") : roleOptions).map((code) => ({ value: code, label: roleLabel(code) }))}
                   />
                 </div>
+                {!isEdit && role === "STAFF" && staffProfiles.length > 0 ? (
+                  <div className="flex flex-col gap-2 text-sm sm:order-last sm:col-span-2">
+                    <span className="font-semibold text-admin-ink">{t("modal.staffProfile")}</span>
+                    <AdminSelectField
+                      label={t("modal.staffProfile")}
+                      fullWidth
+                      value={staffId}
+                      onChange={pickProfile}
+                      options={[{ value: "", label: t("modal.newStaffProfile") }, ...staffProfiles.map((member) => ({ value: member.id, label: member.displayName }))]}
+                    />
+                    <span className="text-xs text-admin-muted">{t(linkedProfile ? "modal.staffProfileLinkHint" : "modal.staffProfileNewHint")}</span>
+                  </div>
+                ) : null}
                 {isEdit ? (
                   <div className="flex flex-col gap-2 text-sm">
                     <span className="font-semibold text-admin-ink">{t("columns.status")}</span>

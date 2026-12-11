@@ -4,6 +4,11 @@ import type { AppointmentLifecycleAction } from "./data";
 import {
   appointmentStatusLabel,
   appointmentStatusTone,
+  isCancellable,
+  isReassignable,
+  isReschedulable,
+  isStaleAppointmentRefusal,
+  lifecycleActionsFor,
   normalizeAppointmentStatus,
   splitLifecycleActions,
 } from "./status";
@@ -33,6 +38,8 @@ describe("appointment status mapping", () => {
     ["CHECKED_IN", "checked_in"],
     ["AWAITING_PAYMENT", "awaiting_payment"],
     ["CONFIRMED", "confirmed"],
+    // CLIENT-28: an expired hold used to fall through to pending.
+    ["EXPIRED", "expired"],
   ])("maps %s to its own display status, not to confirmed", (server, display) => {
     expect(normalizeAppointmentStatus(server)).toBe(display);
     // Round trip: the display status resolves back to the server enum the shared
@@ -130,12 +137,12 @@ describe("appointmentStatusTone", () => {
       .map((group) => group.toSorted())
       .toSorted((left, right) => left[0].localeCompare(right[0]));
 
-    // Only two pairs may share: both are "waiting on the salon" and both are
-    // "the visit never happened". Any third pair means we ran out of colours
-    // somewhere and quietly made two different states look alike.
+    // Only two groups may share: "waiting on the salon", and "the visit never
+    // happened" (cancelled, expired hold, no-show). Any other group means we ran
+    // out of colours somewhere and quietly made two different states look alike.
     expect(shared).toEqual([
       ["awaiting_payment", "pending"],
-      ["cancelled", "no_show"],
+      ["cancelled", "expired", "no_show"],
     ]);
   });
 
@@ -146,5 +153,64 @@ describe("appointmentStatusTone", () => {
       tokenOf(appointmentStatusTone[status].bar),
     );
     expect(tokens).not.toContain("admin-danger");
+  });
+});
+
+describe("isReassignable", () => {
+  it.each(["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_SERVICE", "AWAITING_PAYMENT"])("offers reassign for %s", (server) => {
+    expect(isReassignable(normalizeAppointmentStatus(server), server)).toBe(true);
+  });
+  it.each(["COMPLETED", "NO_SHOW", "EXPIRED", "CANCELLED_BY_SALON", "CANCELLED_BY_CUSTOMER"])("hides reassign for %s, which the API refuses", (server) => {
+    expect(isReassignable(normalizeAppointmentStatus(server), server)).toBe(false);
+  });
+  it("reads a local row without a server status from its display status", () => {
+    expect(isReassignable("confirmed")).toBe(true);
+    expect(isReassignable("cancelled")).toBe(false);
+    expect(isReassignable("expired")).toBe(false);
+  });
+});
+
+describe("actions the API allows for each status (CLIENT-29)", () => {
+  const startsAt = "2026-12-10T01:00:00.000Z";
+  const at = (minutesAfterStart: number) => new Date(Date.parse(startsAt) + minutesAfterStart * 60_000);
+
+  it("offers no-show on a confirmed booking only from 20 minutes after its start", () => {
+    expect(lifecycleActionsFor("CONFIRMED", startsAt, at(19))).toEqual(["check-in"]);
+    expect(lifecycleActionsFor("CONFIRMED", startsAt, at(20))).toEqual(["check-in", "no-show"]);
+    expect(lifecycleActionsFor("CONFIRMED", undefined, at(60))).toEqual(["check-in"]);
+  });
+
+  it("never offers no-show once the customer has checked in", () => {
+    expect(lifecycleActionsFor("CHECKED_IN", startsAt, at(60))).toEqual(["service-start"]);
+    expect(lifecycleActionsFor("IN_SERVICE", startsAt, at(60))).toEqual(["service-complete"]);
+  });
+
+  it.each(["PENDING_CONFIRMATION", "AWAITING_PAYMENT", "COMPLETED", "NO_SHOW", "EXPIRED", "CANCELLED_BY_SALON", undefined])("offers no lifecycle step for %s", (status) => {
+    expect(lifecycleActionsFor(status, startsAt, at(60))).toEqual([]);
+  });
+
+  it.each([
+    ["PENDING_CONFIRMATION", true, true],
+    ["CONFIRMED", true, true],
+    ["CHECKED_IN", true, false],
+    ["IN_SERVICE", false, false],
+    ["AWAITING_PAYMENT", false, false],
+    ["COMPLETED", false, false],
+    ["NO_SHOW", false, false],
+    ["EXPIRED", false, false],
+    ["CANCELLED_BY_CUSTOMER", false, false],
+  ])("%s: cancel %s, reschedule %s", (status, cancel, reschedule) => {
+    expect(isCancellable(status)).toBe(cancel);
+    expect(isReschedulable(status)).toBe(reschedule);
+  });
+});
+
+describe("isStaleAppointmentRefusal (CLIENT-32)", () => {
+  it("treats a 409 or 412 as a changed appointment to reload", () => {
+    expect(isStaleAppointmentRefusal({ status: 409 })).toBe(true);
+    expect(isStaleAppointmentRefusal({ status: 412 })).toBe(true);
+    expect(isStaleAppointmentRefusal({ status: 422 })).toBe(false);
+    expect(isStaleAppointmentRefusal(new Error("timeout"))).toBe(false);
+    expect(isStaleAppointmentRefusal(null)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import { Button, Modal } from "@heroui/react";
 import { useState } from "react";
 
 import { adminMediaService, adminService, useAdminPermission } from "@/service";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { isAdminPhone, isStrongTemporaryPassword } from "@/lib/admin-credentials";
 import { AdminAvatarField, useAvatarField } from "@/components/blocks/admin/AdminAvatarField";
@@ -29,6 +30,7 @@ export function StaffCreateModal({
 }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const [name, setName] = useState("");
   const [selectedBranchId, setSelectedBranchId] = useState(branchId);
   // Issuing a login is owner-only: `POST /admin/accounts` requires `account.write.all`, which
@@ -109,7 +111,7 @@ export function StaffCreateModal({
           // Keep the actionable create error; the orphan upload can be swept up later.
         }
       }
-      const message = err instanceof Error && err.message ? err.message : t("create.failed");
+      const message = explain(err, t("create.failed"));
       // Naming the half that did land is the difference between a retry and a hunt through
       // the accounts screen for a login nobody remembers issuing.
       setError(

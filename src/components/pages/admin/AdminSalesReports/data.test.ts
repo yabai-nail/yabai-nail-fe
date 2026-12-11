@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { decidableIds, isMonth, isReportEditable, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, approvedSummary, decidableIds, selfApprovalSkips, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
@@ -51,6 +51,29 @@ describe("summarize", () => {
   });
 });
 
+describe("selfApprovalSkips (C8)", () => {
+  it("counts the reports a batch left pending because they are the manager's own", () => {
+    expect(selfApprovalSkips([{ id: "a", reason: "SELF_APPROVAL_FORBIDDEN" }, { id: "b", reason: "LOCKED" }, { id: "c", reason: "SELF_APPROVAL_FORBIDDEN" }])).toBe(2);
+    expect(selfApprovalSkips([])).toBe(0);
+  });
+});
+
+describe("header figures (CLIENT-15, CLIENT-38)", () => {
+  const figures = (count: number, gross: number) => ({ count, grossAmount: gross, platformFee: 0, staffAmount: gross / 2, salonAmount: gross / 2 });
+  const totals = { APPROVED: figures(120, 960000), PENDING: figures(3, 24000), REJECTED: figures(2, 16000) };
+  const loaded = [report({ status: "APPROVED" }), report({ id: "p", status: "PENDING" }), report({ id: "x", status: "REJECTED" })];
+
+  it("shows the approved money of the whole range from the list totals, not the loaded rows", () => {
+    expect(approvedSummary(loaded, totals)).toEqual({ count: 120, grossTotal: 960000, feeTotal: 0, staffTotal: 480000, salonTotal: 480000 });
+    expect(listedCount(loaded, totals)).toBe(125);
+  });
+
+  it("leaves pending and rejected reports out of the money when the API sends no totals", () => {
+    expect(approvedSummary(loaded)).toEqual(summarize([loaded[0]]));
+    expect(listedCount(loaded)).toBe(3);
+  });
+});
+
 describe("paginate", () => {
   it("slices a page and clamps the page number", () => {
     const items = Array.from({ length: 45 }, (_, index) => index);
@@ -80,13 +103,27 @@ describe("isReportEditable", () => {
   });
 });
 
+describe("MANUAL_PLATFORMS", () => {
+  it("offers every platform but APP, which only the system files when a payment is recorded", () => {
+    expect(MANUAL_PLATFORMS).toEqual(["NAILIE_NEW", "NAILIE_RETURNING", "MINIMO", "HOT_PEPPER"]);
+  });
+});
+
 describe("reportErrorKey", () => {
   it("names the refusals the screen explains itself", () => {
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_LOCKED" }))).toBe("locked");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "VERSION_CONFLICT" }))).toBe("conflict");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "FORBIDDEN" }))).toBe("forbidden");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "REPORT_DATE_OUT_OF_RANGE" }))).toBe("dateOutOfRange");
+    expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_PLATFORM_AUTOMATIC" }))).toBe("platformAutomatic");
+    expect(reportErrorKey(new ApiClientError({ message: "x", code: "SALES_REPORT_NOT_PENDING" }))).toBe("notPending");
     expect(reportErrorKey(new ApiClientError({ message: "x", code: "VALIDATION_FAILED" }))).toBeNull();
     expect(reportErrorKey(new Error("x"))).toBeNull();
+  });
+
+  it("treats a not-pending or version refusal as a stale list to reload", () => {
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "SALES_REPORT_NOT_PENDING" }))).toBe(true);
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "VERSION_CONFLICT" }))).toBe(true);
+    expect(isStaleReportRefusal(new ApiClientError({ message: "x", code: "SALES_REPORT_LOCKED" }))).toBe(false);
   });
 });

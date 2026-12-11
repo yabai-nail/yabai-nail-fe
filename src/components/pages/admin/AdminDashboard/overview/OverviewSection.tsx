@@ -24,13 +24,15 @@ import {
   useAdminBranchOverview,
   useAdminPermission,
   useAdminReportExport,
+  useAdminSalesReports,
   type AdminBranchOverview,
   type AdminOverviewPeriod,
   type AdminReportExport,
 } from "@/service";
 import { ChartCard, CustomerMix, OutcomesChart, PaymentMethodsChart, RankedBars, RevenueCompareChart } from "./OverviewCharts";
 import { formatPeriodLabel, isCurrentOrFutureWindow, shiftOverviewAnchor } from "./overview-period";
-import { exportFailureKey, formatElapsed, isExportSlow } from "./export-state";
+import { exportFailureKey, exportLocaleOf, formatElapsed, isExportSlow } from "./export-state";
+import { REPORT_FETCH_LIMIT, currentMonth, listedCount, monthBounds } from "../../AdminSalesReports/data";
 
 const PERIODS: ReadonlyArray<AdminOverviewPeriod> = ["WEEK", "MONTH", "YEAR"];
 
@@ -187,17 +189,32 @@ function Kpi({ label, value, hint, change, changeHint }: Readonly<{ label: strin
 const ACTIONS: ReadonlyArray<{ key: keyof AdminBranchOverview["actionItems"]; href: string; icon: ComponentType<{ className?: string }> }> = [
   { key: "pendingConfirmations", href: "/admin/appointments", icon: ClockIcon },
   { key: "unreadConversations", href: "/admin/messages", icon: ChatBubbleLeftRightIcon },
-  { key: "pendingSalesReports", href: "/admin/sales-reports", icon: DocumentTextIcon },
+  { key: "pendingSalesReports", href: "/admin/sales-reports?status=PENDING", icon: DocumentTextIcon },
   { key: "pendingLeaveRequests", href: "/admin/operations", icon: ClipboardDocumentCheckIcon },
 ];
 
+/**
+ * Pending reports as the reports page lists them (CLIENT-42). The API's action count spans every
+ * month, while the page it links to opens on the current one, so the tile said "5" over an empty
+ * page. Null until loaded, or when this login cannot read reports.
+ */
+function useCurrentMonthPendingReports(): number | null {
+  const { branchId } = useAdminBranch();
+  const canRead = useAdminPermission("sales.report.read.branch");
+  const bounds = monthBounds(currentMonth());
+  const query = branchId ? { branchId, from: bounds.from, to: bounds.to, status: "PENDING", limit: REPORT_FETCH_LIMIT } : undefined;
+  const { data } = useAdminSalesReports(query, Boolean(query && canRead));
+  return data ? listedCount(data.items, data.totals) : null;
+}
+
 /** "Needs you now": each count links to the screen that clears it; zero reads as done. */
-function ActionItems({ items }: Readonly<{ items: AdminBranchOverview["actionItems"] }>) {
+export function ActionItems({ items }: Readonly<{ items: AdminBranchOverview["actionItems"] }>) {
   const t = useTranslations("admin.dashboard.overview");
+  const pendingReports = useCurrentMonthPendingReports();
   return (
     <nav aria-label={t("actions.title")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {ACTIONS.map(({ key, href, icon: Icon }) => {
-        const count = items[key];
+        const count = key === "pendingSalesReports" && pendingReports !== null ? pendingReports : items[key];
         return (
           <Link
             key={key}
@@ -272,7 +289,7 @@ function OverviewExport({ branchId, period, date }: Readonly<{ branchId: string;
     setBusy(true);
     setFailed(null);
     try {
-      const created = await adminService.createReportExport({ reportType: "BRANCH_OVERVIEW", format: "XLSX", locale: locale === "ja" ? "ja" : "vi", filters: { branchId, period, date } });
+      const created = await adminService.createReportExport({ reportType: "BRANCH_OVERVIEW", format: "XLSX", locale: exportLocaleOf(locale), filters: { branchId, period, date } });
       if (!mounted.current) return;
       notifySuccess(t("export.queued"));
       setElapsed(0);

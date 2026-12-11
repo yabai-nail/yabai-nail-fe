@@ -13,6 +13,7 @@ export {
   apiClient,
   createApiClient,
   setAdminTokenRefresher,
+  setCustomerTokenRefresher,
   setMutationErrorNotifier,
 } from "./client";
 export {

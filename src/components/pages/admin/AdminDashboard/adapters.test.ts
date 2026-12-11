@@ -3,7 +3,7 @@
 // does not carry this field" branches, which are the whole reason the fixtures
 // were removed.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   MISSING,
@@ -14,8 +14,10 @@ import {
   buildPaymentMethodRows,
   buildRangeRevenueRows,
   buildRevenueTrend,
+  branchToday,
   buildStaffCards,
   buildTodayRevenueRows,
+  workingStaffIds,
   currentMonthPeriod,
   formatClock,
   monthRange,
@@ -228,12 +230,28 @@ describe("buildStaffCards", () => {
         revenue: 0,
         commissionAmount: 0,
       },
-    ], t);
+    ], t, new Set(["97ea397d", "b2"]));
 
     expect(cards[0]).toMatchObject({ id: "97ea397d", name: "Mai Linh", initials: "ML", status: "working" });
     expect(cards[0].revenue).toContain("2.680.000");
     expect(cards[0].payout).toContain("1.608.000");
     expect(cards[1].status).toBe("off");
+  });
+
+  it("says working only for an active technician on today's roster (CLIENT-43)", () => {
+    const active = { staff: { id: "s1", displayName: "Mai Linh" }, workingStatus: "ACTIVE" };
+    expect(buildStaffCards([active], t, new Set())[0].status).toBe("off");
+    expect(buildStaffCards([active], t, new Set(["s1"]))[0].status).toBe("working");
+    expect(buildStaffCards([active], t)[0].status).toBe("unknown");
+  });
+
+  it("reads today's WORK shifts as the roster, not leave or another day", () => {
+    expect([...workingStaffIds([
+      { staffId: "work", localDate: "2026-12-11", type: "WORK" },
+      { staffId: "leave", localDate: "2026-12-11", type: "LEAVE" },
+      { staffId: "tomorrow", localDate: "2026-12-12", type: "WORK" },
+      { staffId: "untyped", localDate: "2026-12-11" },
+    ], "2026-12-11")]).toEqual(["work", "untyped"]);
   });
 
   it("survives a row without a staff object", () => {
@@ -319,6 +337,16 @@ describe("formatClock", () => {
 });
 
 describe("date ranges", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("counts today as the branch's day, not the browser's (CLIENT-39)", () => {
+    vi.useFakeTimers();
+    // 01:30 on 11 Dec in Tokyo is still 10 Dec in Ho Chi Minh City and in UTC.
+    vi.setSystemTime(new Date("2026-12-10T16:30:00.000Z"));
+    expect(revenueRange("today", branchToday("Asia/Tokyo"))).toEqual({ from: "2026-12-11", to: "2026-12-12" });
+    expect(revenueRange("today", branchToday("Asia/Ho_Chi_Minh"))).toEqual({ from: "2026-12-10", to: "2026-12-11" });
+  });
+
   it("builds an exclusive end bound for each preset", () => {
     // 2026-08-19 is a Wednesday, so the week starts on Monday 2026-08-17.
     const today = new Date(2026, 7, 19);

@@ -5,6 +5,7 @@ import { Button, Modal } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { adminService } from "@/service";
 import { staffDeleteRefusal, type StaffMember } from "./data";
@@ -28,6 +29,7 @@ export function StaffDeleteModal({
   onDeactivate: () => void;
 }>) {
   const t = useTranslations("admin.staff.delete");
+  const explain = useApiErrorText();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<"hasHistory" | "openAppointments" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function StaffDeleteModal({
     } catch (thrown) {
       const known = staffDeleteRefusal(thrown);
       if (known) setRefusal(known);
-      else setError(thrown instanceof Error && thrown.message ? thrown.message : t("failed"));
+      else setError(explain(thrown, t("failed")));
     } finally {
       setBusy(false);
     }

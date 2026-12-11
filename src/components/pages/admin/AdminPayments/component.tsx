@@ -8,6 +8,8 @@ import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { formatMoney } from "@/lib/admin-format";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { notifySuccess } from "@/lib/app-toast";
+import { useApiErrorText } from "@/lib/api-error-text";
+import { isStaleAppointmentRefusal } from "../AdminAppointments/status";
 import {
   adminService,
   useAdminAppointment,
@@ -238,6 +240,7 @@ export function lockedCheckoutAddonIds(
 
 function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: string }) {
   const t = useTranslations("admin.payments");
+  const explain = useApiErrorText();
   const tMethod = useTranslations("admin.paymentMethod");
   const tRefund = useTranslations("admin.operations.refund");
   const format = useFormatter();
@@ -369,7 +372,9 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
       await mutateAppointment({ ...saved, checkoutCustomer: appointment.checkoutCustomer, checkoutStaff: appointment.checkoutStaff }, { revalidate: false });
       return null;
     } catch (thrown) {
-      return thrown instanceof Error ? thrown.message : t("error.services");
+      // Changed on another device (409/412): reload it so the next try uses its current version.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointment();
+      return explain(thrown, t("error.services"));
     }
   };
 
@@ -406,7 +411,9 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
       setDraftDiscount(null);
       return null;
     } catch (thrown) {
-      return thrown instanceof Error ? thrown.message : t("error.adjustments");
+      // Changed on another device (409/412): reload it so the next try uses its current version.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointment();
+      return explain(thrown, t("error.adjustments"));
     }
   };
   const prepareConfirmation = async (manualDiscount: number, discountReason: string, checkoutNote: string, pointsRequested: number): Promise<string | null> => {
@@ -496,9 +503,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         }
         if (canCreateReview) setIsReviewOpen(true);
       } catch (thrown) {
-        setConfirmError(
-          thrown instanceof Error ? thrown.message : t("error.record"),
-        );
+        setConfirmError(explain(thrown, t("error.record")));
       } finally {
         setConfirmPending(false);
       }

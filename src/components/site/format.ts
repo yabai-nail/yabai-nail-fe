@@ -3,12 +3,32 @@ import type { SiteLocale } from "@/i18n/site/routing";
 import { formatMoney } from "@/lib/admin-format";
 
 /**
- * The site's formatters (plan section 5). Pure, one locale argument, always
- * in salon time (Asia/Tokyo). Unreadable input gives "" so nothing prints
- * "NaN" or "Invalid Date". vi output is exactly what the site printed before.
+ * The site's formatters (plan section 5). Pure, one locale argument, in salon
+ * time: Asia/Tokyo, or the branch's own zone where a booking time passes one.
+ * Unreadable input gives "" so nothing prints "NaN" or "Invalid Date". vi
+ * output is exactly what the site printed before.
  */
 
 const TIME_ZONE = DEFAULT_TIME_ZONE;
+
+/**
+ * A formatter in a branch's IANA zone. No zone or the salon zone reuses the
+ * prebuilt `base`; an unknown zone from branch data falls back to it instead
+ * of throwing.
+ */
+const inZone = (
+  base: Intl.DateTimeFormat,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timeZone: string | null | undefined,
+): Intl.DateTimeFormat => {
+  if (!timeZone || timeZone === TIME_ZONE) return base;
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone });
+  } catch {
+    return base;
+  }
+};
 
 const readDate = (iso: string): Date | null => {
   const date = new Date(iso);
@@ -57,36 +77,42 @@ export function formatShortDate(iso: string, locale: SiteLocale): string {
   return date ? SHORT_DATE[locale].format(date) : "";
 }
 
-const TIME = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+const TIME = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, ...TIME_OPTIONS });
 
-/** "14:00" in salon time, both locales (a booking slot). */
-export function formatTime(iso: string): string {
+/** "14:00" in salon time, both locales (a booking slot). `timeZone` is the branch's zone. */
+export function formatTime(iso: string, timeZone?: string | null): string {
   const date = readDate(iso);
-  return date ? TIME.format(date) : "";
+  return date ? inZone(TIME, "en-GB", TIME_OPTIONS, timeZone).format(date) : "";
 }
 
-const VI_DATE_TIME = new Intl.DateTimeFormat("vi-VN", {
-  timeZone: TIME_ZONE,
+const VI_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: "long",
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-});
-const JA_DATE_WEEKDAY = new Intl.DateTimeFormat("ja-JP", {
-  timeZone: TIME_ZONE,
+};
+const VI_DATE_TIME = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, ...VI_DATE_TIME_OPTIONS });
+const JA_DATE_WEEKDAY_OPTIONS: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "long",
   day: "numeric",
   weekday: "short",
-});
+};
+const JA_DATE_WEEKDAY = new Intl.DateTimeFormat("ja-JP", { timeZone: TIME_ZONE, ...JA_DATE_WEEKDAY_OPTIONS });
 
-/** "14:00 Thứ Hai, 30/11/2026" / "2026年11月30日(月) 14:00", in salon time (the booking confirmation). */
-export function formatDateTime(iso: string, locale: SiteLocale): string {
+/**
+ * "14:00 Thứ Hai, 30/11/2026" / "2026年11月30日(月) 14:00", in salon time (the
+ * booking confirmation). `timeZone` is the branch's zone.
+ */
+export function formatDateTime(iso: string, locale: SiteLocale, timeZone?: string | null): string {
   const date = readDate(iso);
   if (!date) return "";
-  return locale === "ja" ? `${JA_DATE_WEEKDAY.format(date)} ${TIME.format(date)}` : VI_DATE_TIME.format(date);
+  return locale === "ja"
+    ? `${inZone(JA_DATE_WEEKDAY, "ja-JP", JA_DATE_WEEKDAY_OPTIONS, timeZone).format(date)} ${formatTime(iso, timeZone)}`
+    : inZone(VI_DATE_TIME, "vi-VN", VI_DATE_TIME_OPTIONS, timeZone).format(date);
 }
 
 /** Opening hours from the API's "HH:mm" strings: "09:00–23:00" / "09:00〜23:00". */

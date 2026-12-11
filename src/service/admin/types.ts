@@ -264,6 +264,8 @@ export interface AdminStaffMember {
   readonly avatarUrl?: string | null;
   /** The login this profile belongs to; null until linked. A STAFF login without a profile cannot sign in. */
   readonly accountId?: string | null;
+  /** The login's phone on roster rows (C12); null when no login is linked. */
+  readonly phone?: string | null;
   readonly serviceIds: ReadonlyArray<string>;
   readonly active: boolean;
   readonly version: number;
@@ -702,6 +704,8 @@ export interface AdminStaffShift {
   readonly type?: "WORK" | "LEAVE";
   readonly approvalStatus?: string;
   readonly reason?: string;
+  /** Sent back as If-Match to change or delete the shift (C1). */
+  readonly version?: number;
   readonly [field: string]: unknown;
 }
 
@@ -746,6 +750,8 @@ export interface AdminLeaveRequestDraft {
 export interface AdminLeaveRequestDecisionInput {
   readonly decision: "APPROVE" | "REJECT";
   readonly note?: string;
+  /** C4: what happens to the bookings inside the leave; asked for only when there are some. */
+  readonly resolution?: { readonly action: "CANCEL" } | { readonly action: "REASSIGN"; readonly replacementStaffId: string };
   readonly [field: string]: unknown;
 }
 
@@ -981,7 +987,7 @@ export interface AdminReportExport {
 export interface AdminReportExportInput {
   readonly reportType: "REVENUE_SUMMARY" | "BRANCHES" | "CUSTOMERS" | "STAFF_PERFORMANCE" | "PAYROLL_MONTHLY" | "SALES_REPORTS_MONTHLY" | "BRANCH_OVERVIEW";
   readonly format?: "CSV" | "XLSX";
-  readonly locale?: "vi" | "ja";
+  readonly locale?: "vi" | "ja" | "en";
   readonly filters?: Readonly<Record<string, unknown>>;
   readonly [field: string]: unknown;
 }
@@ -1665,6 +1671,18 @@ export interface AdminSalesReportInput {
 
 export type AdminSalesReportPatch = Partial<Omit<AdminSalesReportInput, "staffId">>;
 
+/** One status's share of a listed range; `count` leaves out automatic refund rows. */
+export interface AdminSalesReportStatusTotals {
+  readonly count: number;
+  readonly grossAmount: number;
+  readonly platformFee: number;
+  readonly staffAmount: number;
+  readonly salonAmount: number;
+}
+
+/** Per-status figures for every report the list query matches, not only the loaded page. */
+export type AdminSalesReportTotals = Readonly<Record<AdminSalesReportStatus, AdminSalesReportStatusTotals>>;
+
 export interface AdminSalesReportPreview {
   readonly staffId: string;
   readonly reportDate: string;
@@ -1714,9 +1732,13 @@ export interface AdminPayrollRow {
   readonly status: AdminPayrollStatus;
   readonly periodId: string | null;
   readonly paidAt: string | null;
+  /** The salon-local day of `paidAt` (YYYY-MM-DD); absent on an older API. */
+  readonly paidOn?: string | null;
   readonly paidBy: string | null;
   readonly unlockedAt: string | null;
   readonly periodVersion: number | null;
+  /** This technician's reports in the month still waiting for a decision; the API refuses Pay while above 0. */
+  readonly pendingCount: number;
 }
 
 export interface AdminPayrollTotals {

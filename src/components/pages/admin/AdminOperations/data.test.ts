@@ -1,14 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAppointmentPayment } from "@/service";
 import {
+  defaultRefundFrom,
   formatSalonClock,
   formatMoney,
   parseMoney,
   refundableBalance,
+  refundDraftKey,
+  refundPickerQuery,
   summarizeCheckIn,
   summarizeCustomer,
   summarizeMembership,
 } from "./data";
+
+describe("refund picker query (CLIENT-36)", () => {
+  it("starts by default on the salon's day 90 days back", () => {
+    expect(defaultRefundFrom("2026-12-11")).toBe("2026-09-12");
+  });
+  it("asks for completed visits, newest first, from the chosen day", () => {
+    expect(refundPickerQuery("2025-01-05")).toEqual({ status: "COMPLETED", sort: "START_DESC", from: "2025-01-05" });
+  });
+});
 
 /** Echoes the code back; what a status is called is the catalogue's business. */
 const statusLabel = (status: string) => status;
@@ -115,5 +127,21 @@ describe("formatSalonClock", () => {
 
   it("returns a dash for an unparseable instant", () => {
     expect(formatSalonClock("not-a-date")).toBe("—");
+  });
+});
+
+describe("refundDraftKey", () => {
+  it("reuses the key while the payment, amount and reason stay the same", () => {
+    const first = refundDraftKey(null, "capture", 3000, "Khách đổi ý");
+    expect(refundDraftKey(first, "capture", 3000, "Khách đổi ý")).toBe(first);
+  });
+
+  it.each([
+    ["payment", "other-capture", 3000, "Khách đổi ý"],
+    ["amount", "capture", 2000, "Khách đổi ý"],
+    ["reason", "capture", 3000, "Sai dịch vụ"],
+  ] as const)("starts a new key when the %s changes", (_, paymentId, amount, reason) => {
+    const first = refundDraftKey(null, "capture", 3000, "Khách đổi ý");
+    expect(refundDraftKey(first, paymentId, amount, reason).key).not.toBe(first.key);
   });
 });

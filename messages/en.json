@@ -8,7 +8,60 @@
       "appointmentCreated": "Appointment created", "appointmentUpdated": "Appointment updated", "staffAssigned": "Staff assigned", "actualServicesUpdated": "Actual services updated", "photoAttached": "Photo attached to appointment", "appointmentCancelled": "Appointment cancelled", "checkInDone": "Appointment checked in", "serviceStarted": "Service started", "serviceCompleted": "Service completed", "noShowDone": "Customer marked as no-show",
       "branchUpdated": "Branch updated", "branchCreated": "Branch added", "customerUpdated": "Customer updated", "customerCreated": "Customer added", "pointsUpdated": "Customer points updated", "couponIssued": "Coupon issued to customer", "noteCreated": "Note added", "noteUpdated": "Note updated",
       "promotionActivated": "Promotion activated", "promotionPaused": "Promotion paused", "campaignCreated": "Campaign created", "campaignStatus": "Status: {status}.", "campaignCancelled": "Campaign cancelled", "promotionIssued": "Promotion issued", "promotionIssuedBody": "Sent to {count} customers.", "promotionUpdated": "Promotion updated", "promotionCreated": "Promotion added",
-      "conversationArchived": "Conversation archived", "conversationUpdated": "Conversation status updated", "membershipFound": "Membership found for {name}.", "customersFound": "Found {count} customers.", "reportExportCreated": "Report export requested", "reviewResolved": "Review resolved", "reviewReopened": "Review reopened", "reviewReplySent": "Review reply sent", "surchargeUpdated": "Surcharge updated", "surchargeCreated": "Surcharge added", "settingsSaved": "Settings updated", "compensationSaved": "Salary and commission updated", "staffCreated": "Staff member added", "staffUpdated": "Staff member updated", "leaveApproved": "Leave request approved", "leaveRejected": "Leave request rejected", "shiftCreated": "Shift added", "shiftsCreated": "{created, plural, one {Added # shift} other {Added # shifts}}", "shiftsCreatedSkipped": "Added {created}, skipped {skipped} {skipped, plural, one {day} other {days}} that already had a shift", "leaveRequested": "Leave request submitted", "skillsSaved": "Staff skills updated"
+      "conversationArchived": "Conversation archived", "conversationUpdated": "Conversation status updated", "membershipFound": "Membership found for {name}.", "customersFound": "Found {count} customers.", "reportExportCreated": "Report export requested", "reviewResolved": "Review resolved", "reviewReopened": "Review reopened", "reviewReplySent": "Review reply sent", "surchargeUpdated": "Surcharge updated", "surchargeCreated": "Surcharge added", "settingsSaved": "Settings updated", "compensationSaved": "Salary and commission updated", "staffCreated": "Staff member added", "staffUpdated": "Staff member updated", "leaveApproved": "Leave request approved", "leaveRejected": "Leave request rejected", "shiftCreated": "Shift added", "shiftsCreated": "{created, plural, one {Added # shift} other {Added # shifts}}", "shiftsCreatedSkipped": "Added {created}, skipped {skipped} {skipped, plural, one {day} other {days}} that already had a shift", "leaveRequested": "Leave request submitted", "shiftUpdated": "Shift hours updated", "shiftDeleted": "Shift deleted", "skillsSaved": "Staff skills updated"
+    },
+    "apiErrors": {
+      "failed": "The action could not be completed. Please try again.",
+      "unknown": "The action could not be completed ({code}).",
+      "NETWORK_ERROR": "Could not reach the server. Check the connection and try again.",
+      "VALIDATION_FAILED": "Some details are not valid. Check them and try again.",
+      "REQUEST_FAILED": "The server did not accept this request. Reload the page and try again.",
+      "FORBIDDEN": "You do not have permission to do this.",
+      "RESOURCE_NOT_FOUND": "This item was not found and may have been deleted. Reload the page.",
+      "VERSION_CONFLICT": "This was just changed somewhere else. Reload and try again.",
+      "PRECONDITION_REQUIRED": "This was just changed somewhere else. Reload and try again.",
+      "PRECONDITION_FAILED": "This was just changed somewhere else. Reload and try again.",
+      "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different details. Reload the page and try again.",
+      "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
+      "APPOINTMENT_NOT_FOUND": "Appointment not found. It may have been deleted. Reload the page.",
+      "INVALID_APPOINTMENT_TRANSITION": "The appointment status does not allow this action. Reload to see its current status.",
+      "NO_SHOW_NOT_ALLOWED": "An appointment can be marked as a no-show only from 20 minutes after its start.",
+      "SLOT_NO_LONGER_AVAILABLE": "That time was just taken. Pick another time.",
+      "STAFF_UNAVAILABLE": "This technician cannot take that time (no shift, on leave, busy or missing the skill). Pick someone else or another time.",
+      "BOOKING_WINDOW_EXCEEDED": "The time must be within the next 60 days.",
+      "OUTSIDE_BOOKING_WINDOW": "That time is outside the booking window (past, too soon or more than 60 days ahead). Pick another time.",
+      "RESCHEDULE_NOT_ALLOWED": "This appointment can no longer be rescheduled.",
+      "OPEN_APPOINTMENT_LIMIT_REACHED": "This customer already has 3 open appointments.",
+      "CUSTOMER_APPOINTMENT_OVERLAP": "This customer already has another appointment at that time.",
+      "SHIFT_OVERLAP": "The technician already has an overlapping shift that day.",
+      "SHIFT_HAS_APPOINTMENTS": "This shift still has open appointments. Reassign them first.",
+      "LEAVE_REQUEST_OVERLAP": "There is already a leave request for this time.",
+      "LEAVE_REQUEST_ALREADY_DECIDED": "This leave request was already decided. Reload to see the result.",
+      "LEAVE_APPROVAL_REQUIRES_RESOLUTION": "This leave still has appointments. Choose to cancel or reassign them.",
+      "LEAVE_HAS_STARTED_APPOINTMENTS": "Some customers have already checked in or are being served that day, so those appointments cannot be cancelled. Reassign them.",
+      "SKILL_IN_USE": "Upcoming appointments need this skill. Reassign them first.",
+      "RESOURCE_HAS_OPEN_APPOINTMENTS": "The technician still has open appointments. Finish, cancel or reassign them first.",
+      "STAFF_HAS_HISTORY": "This technician has work history and cannot be deleted. Deactivate them instead.",
+      "STAFF_NOT_FOUND": "Technician not found. Reload the page.",
+      "STAFF_REQUIRED": "Choose the technician for this report.",
+      "STAFF_PROFILE_REQUIRED": "This account is not linked to a technician profile.",
+      "STAFF_ALREADY_HAS_ACCOUNT": "This technician already has a login.",
+      "EFFECTIVE_DATE_CONFLICT": "The effective date must be after the current version.",
+      "SALES_REPORT_GENERATED": "Reports created from a payment or refund cannot be edited or deleted by hand.",
+      "SALES_REPORT_LOCKED": "This month is locked because payroll was paid.",
+      "SALES_REPORT_NOT_PENDING": "This report is no longer pending. Reload to see its current status.",
+      "SALES_REPORT_PLATFORM_AUTOMATIC": "APP reports are filed automatically when a payment is recorded and cannot be entered by hand.",
+      "REPORT_DATE_OUT_OF_RANGE": "The report date is outside the allowed range.",
+      "SELF_APPROVAL_FORBIDDEN": "Managers cannot approve or reject their own reports. Ask the owner or another manager.",
+      "SALE_BRANCH_SCOPE_UNSUPPORTED": "Sales apply to every branch and cannot be limited to some branches.",
+      "PAYROLL_ALREADY_PAID": "Pay for this month was already recorded.",
+      "PAYROLL_NOT_PAID": "Pay for this month has not been recorded yet.",
+      "PAYROLL_HAS_PENDING_REPORTS": "There are still pending reports. Approve or reject them before paying.",
+      "PAYROLL_AMOUNT_CHANGED": "The amount to pay has changed. Check the new figure, then pay again.",
+      "PAYMENT_NOT_REFUNDABLE": "This payment cannot be refunded.",
+      "PAYMENT_AMOUNT_MISMATCH": "The amount does not match the appointment total. Reload and try again.",
+      "REFUND_AMOUNT_INVALID": "The refund amount is not valid. It must be between ¥1 and the amount still refundable.",
+      "REPORT_RANGE_TOO_LARGE": "A report can cover at most 12 months. Choose a shorter range."
     },
     "sales": {
       "rule": {
@@ -950,7 +1003,8 @@
       "CANCELLED": "Cancelled",
       "CANCELLED_BY_CUSTOMER": "Cancelled by customer",
       "CANCELLED_BY_SALON": "Cancelled by salon",
-      "NO_SHOW": "No-show"
+      "NO_SHOW": "No-show",
+      "EXPIRED": "Hold expired"
     },
     "tier": {
       "MEMBER": "Member",
@@ -965,6 +1019,7 @@
       "refund": {
         "heading": "Refund",
         "paidAppointment": "Paid appointment",
+        "from": "Completed since",
         "pickAppointment": "Choose an appointment",
         "transaction": "Transaction",
         "loadingTransactions": "Loading transactions…",
@@ -975,6 +1030,7 @@
         "reason": "Refund reason",
         "requested": "Refund requested {amount} · {status}",
         "recorded": "The refund was recorded",
+        "conflict": "The payment just changed. It has been reloaded; check the refundable balance and try again.",
         "busy": "Processing…",
         "submit": "Refund",
         "caption": "Paid appointments that can be refunded",
@@ -1046,6 +1102,7 @@
       "getLink": "Get download link",
       "creating": "Building…",
       "createExport": "Create export",
+      "range": { "from": "From", "to": "To" },
       "createFailed": "Could not create the export.",
       "linkFailed": "Could not get the download link.",
       "loadFailed": "Could not load the report.",
@@ -1217,6 +1274,10 @@
         "saving": "Saving…",
         "save": "Save",
         "add": "Add",
+        "staffProfile": "Technician profile",
+        "newStaffProfile": "Create a new profile",
+        "staffProfileNewHint": "A new technician profile is created for this login. If the technician already has one, pick it so they are not listed twice.",
+        "staffProfileLinkHint": "The login is attached to this profile and keeps its history. It must keep the profile's branch.",
         "saveFailed": "Could not save the account."
       },
       "reset": {
@@ -1735,7 +1796,8 @@
           "stopWaiting": "Stop waiting",
           "failedScope": "You don't have access to export this branch's report.",
           "failedFilter": "The export period is not valid.",
-          "failedStorage": "File storage is having trouble; try again in a few minutes."
+          "failedStorage": "File storage is having trouble; try again in a few minutes.",
+          "failedNoData": "There is nothing to export for this period (for example, no approved reports yet)."
         },
         "timesSold": "{count} times",
         "completedCount": "{count} completed",
@@ -1834,8 +1896,10 @@
       "confirmDeleteBody": "Delete the report for {date} ({amount})? This cannot be undone.",
       "batchDone": "{decided} reports processed",
       "batchPartial": "{decided} reports processed, {skipped} skipped (already decided, locked or out of scope)",
+      "selfApprovalSkipped": "{count, plural, one {# report is} other {# reports are}} your own and still pending: a manager cannot approve or reject their own reports. Ask the owner or another manager.",
       "summary": {
         "count": "{count} reports",
+        "approvedBasis": "Amounts cover the {count} approved reports",
         "gross": "Gross",
         "fee": "App fees",
         "staff": "Technician share",
@@ -1868,7 +1932,9 @@
         "locked": "This month has been paid out and is locked. The owner must unlock it on the Payroll screen first.",
         "conflict": "Someone else just changed this report. Reload and try again.",
         "forbidden": "You are not allowed to act on this report.",
-        "dateOutOfRange": "Technicians may only report the last 3 days; older days need a manager."
+        "dateOutOfRange": "Technicians may only report the last 3 days; older days need a manager.",
+        "platformAutomatic": "APP reports are filed automatically when a payment is recorded and cannot be entered by hand. Pick another platform.",
+        "notPending": "Only pending reports can be deleted. Reload to see the current status."
       },
       "reject": {
         "title": "Reject {count} report(s)",
@@ -1881,8 +1947,10 @@
       "modal": {
         "addTitle": "New customer report",
         "editTitle": "Edit customer report",
+        "backToPending": "This report was already approved or rejected. Saving sends it back to pending, and it needs approval again.",
         "staff": "Technician",
         "me": "Myself",
+        "pickStaff": "Choose a technician",
         "date": "Date",
         "time": "Time",
         "platform": "Platform",
@@ -1934,6 +2002,8 @@
         "UNLOCKED": "Unlocked"
       },
       "paidOn": "Paid on {date}",
+      "pendingBadge": "{count} pending",
+      "payBlocked": "Approve or reject every pending report before paying.",
       "inactive": "Inactive",
       "totals": "Branch total",
       "empty": "This branch has no technicians.",
@@ -1965,7 +2035,9 @@
         "alreadyPaid": "This month is already marked paid.",
         "notPaid": "This month has not been paid, so there is nothing to unlock.",
         "forbidden": "You are not allowed to do this.",
-        "conflict": "The data just changed. Reload and try again."
+        "conflict": "The data just changed. Reload and try again.",
+        "pendingReports": "{count, plural, =0 {Some reports this month are still pending.} one {# report this month is still pending.} other {# reports this month are still pending.}} Approve or reject them before paying.",
+        "amountChanged": "The amount payable just changed to {amount}, so nothing was paid. The sheet was reloaded; check it and pay again."
       },
       "exportSheet": "Export payroll (Excel)",
       "exportDetails": "Export report details (Excel)",
@@ -1980,7 +2052,7 @@
       "month": "Month",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
-      "summary": "{count} reports · you earn {mine}",
+      "summary": "{count} reports · you earn {mine} (approved)",
       "dayTotal": "{count} customers · {mine}",
       "gross": "Gross",
       "fee": "App fee",
@@ -2390,6 +2462,7 @@
         "selectAll": "Select all",
         "clearAll": "Clear all",
         "saveFailed": "Could not save the skills.",
+        "inUse": "{count, plural, one {# upcoming booking still needs} other {# upcoming bookings still need}} a skill you removed. Reassign them first.",
         "heading": "Skills",
         "loading": "Loading…",
         "loadFailed": "Could not load the service catalogue.",
@@ -2410,6 +2483,26 @@
       },
       "shifts": {
         "decisionFailed": "Could not process the leave request.",
+        "editShift": "Edit the shift on {date}",
+        "deleteShift": "Delete the shift on {date}",
+        "editTitle": "Change shift hours",
+        "deleteTitle": "Delete shift",
+        "deleteConfirm": "Delete the shift on {date}, {start} → {end}? Bookings in it must be reassigned first.",
+        "delete": "Delete shift",
+        "hasAppointments": "{count, plural, one {# booking in this shift} other {# bookings in this shift}} would be left without a technician. Reassign them first.",
+        "openBooking": "Open booking {ref}",
+        "resolution": {
+          "title": "Approve leave: overlapping bookings",
+          "affected": "This leave overlaps {count, plural, one {# booking} other {# bookings}} of the technician. Choose what happens to them before approving.",
+          "reassign": "Move them all to another technician",
+          "cancel": "Cancel {count, plural, one {# booking} other {# bookings}} and notify the customers",
+          "replacement": "Replacement technician",
+          "pickReplacement": "Choose a technician",
+          "noReplacement": "No other active technician at this branch.",
+          "started": "{count, plural, one {# booking is} other {# bookings are}} checked in or in service and cannot be cancelled. Reassign instead.",
+          "confirm": "Approve leave",
+          "back": "Back"
+        },
         "heading": "Shifts and leave",
         "loading": "Loading shifts…",
         "loadFailed": "Could not load the shifts.",
@@ -2427,7 +2520,7 @@
           "APPROVED": "Approved",
           "REJECTED": "Rejected"
         },
-        "approve": "Approve (cancels clashing appointments)",
+        "approve": "Approve",
         "reject": "Reject",
         "saveFailed": "Could not save.",
         "addShift": "Add shift",
@@ -2690,7 +2783,9 @@
         "customer": "Pick a customer.",
         "service": "Pick a service.",
         "staff": "Pick a staff member.",
-        "endAfterStart": "The end time must be after the start time."
+        "endAfterStart": "The end time must be after the start time.",
+        "startTimeGrid": "The start time must be on a 15-minute step (for example 10:00 or 10:15).",
+        "dateBeyondWindow": "Appointments can only be booked up to {days} days ahead."
       },
       "actualServices": {
         "title": "Update actual services",
@@ -2752,6 +2847,7 @@
         "notLoaded": "The appointment has not finished loading. Try again.",
         "lifecycle": "The action could not be carried out.",
         "assign": "The staff member could not be changed.",
+        "assignClosed": "This appointment is completed, cancelled, a no-show or expired, so its staff member cannot change. The appointments have been reloaded.",
         "actualServices": "The actual services could not be saved.",
         "photo": "The photo could not be attached.",
         "cancel": "The appointment could not be cancelled."

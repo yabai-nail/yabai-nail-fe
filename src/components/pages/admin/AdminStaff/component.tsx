@@ -38,7 +38,7 @@ import { StaffDeleteModal } from "./StaffDeleteModal";
 import { StaffDetailPanel } from "./StaffDetailPanel";
 import { StaffEditModal } from "./StaffEditModal";
 import { StaffTable } from "./StaffTable";
-import { paginate, searchStaff, sortStaff, type StaffSortKey } from "./data";
+import { paginate, searchStaff, sortStaff, staffPhone, type StaffSortKey } from "./data";
 import type { StaffMember, StaffStatus } from "./data";
 
 type StaffFilter = "all" | StaffStatus;
@@ -68,7 +68,7 @@ function toStaffMember(server: ServerStaff, performance: StaffPerformanceRow | u
     id: server.id,
     name,
     initials: deriveInitials(name),
-    phone: server.account?.phone ?? "",
+    phone: staffPhone(server),
     avatarUrl: server.avatarUrl ?? null,
     status: server.active ? "working" : "leave",
     revenue: performance?.revenue ?? null,
@@ -327,6 +327,7 @@ export function AdminStaffComponent({
                 branchId={detailedStaff.branchId}
                 period={period}
                 onEdit={canWriteStaff ? () => setEditingId(detailedStaff.id) : undefined}
+                onSkillsSaved={() => { void mutateStaff(); void staffDetail.mutate(); }}
               />
             ) : (
               <AdminEmptySelection

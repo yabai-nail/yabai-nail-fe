@@ -5,17 +5,25 @@ import { Avatar, Button, Card, Chip } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
-import { useAdminBranch, useAdminStaffPerformance } from "@/service";
-import { buildStaffCards, currentMonthPeriod } from "./adapters";
+import { todayAtSalon } from "@/lib/salon-date";
+import { useAdminBranch, useAdminStaffPerformance, useAdminStaffShifts } from "@/service";
+import { buildStaffCards, currentMonthPeriod, workingStaffIds } from "./adapters";
+
+/** The API's largest page; its default of 20 cut the panel off without saying so (CLIENT-43). */
+const STAFF_PANEL_LIMIT = 100;
 
 export function StaffPanel() {
   const t = useTranslations("admin.dashboard");
   const router = useRouter();
   const { branchId } = useAdminBranch();
   const period = useMemo(() => currentMonthPeriod(new Date()), []);
-  const { data, error, isLoading } = useAdminStaffPerformance(branchId, { period });
+  const { data, error, isLoading } = useAdminStaffPerformance(branchId, { period, limit: STAFF_PANEL_LIMIT });
+  // The chip reads today's roster in the branch's own zone, not the profile's active flag.
+  const today = todayAtSalon(data?.branchTimeZone);
+  const shifts = useAdminStaffShifts(branchId, { from: today, to: today });
+  const workingToday = useMemo(() => (shifts.data ? workingStaffIds(shifts.data.items, today) : null), [shifts.data, today]);
 
-  const members = useMemo(() => buildStaffCards(data?.rows, t), [data, t]);
+  const members = useMemo(() => buildStaffCards(data?.rows, t, workingToday), [data, t, workingToday]);
 
   return (
     <Card className="flex h-full flex-col gap-0 rounded-xl border-admin-border bg-admin-surface p-0 shadow-none xl:col-span-12">
@@ -49,9 +57,11 @@ export function StaffPanel() {
                     </Avatar>
                     <div className="min-w-0">
                       <h3 className="truncate text-xs font-semibold text-admin-ink">{member.name}</h3>
-                      <Chip size="sm" variant="soft" color={isWorking ? "accent" : "default"} className="mt-1">
-                        <Chip.Label>{t(`staff.${member.status}`)}</Chip.Label>
-                      </Chip>
+                      {member.status === "unknown" ? null : (
+                        <Chip size="sm" variant="soft" color={isWorking ? "accent" : "default"} className="mt-1">
+                          <Chip.Label>{t(`staff.${member.status}`)}</Chip.Label>
+                        </Chip>
+                      )}
                     </div>
                   </div>
                   <dl className="mt-4 space-y-2 text-xs">

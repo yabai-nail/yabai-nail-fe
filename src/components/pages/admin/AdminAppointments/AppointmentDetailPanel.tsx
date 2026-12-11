@@ -23,6 +23,7 @@ import type { AdminAppointment } from "@/service/admin/types";
 import {
   appointmentStatusColor,
   appointmentStatusLabel,
+  isReassignable,
   splitLifecycleActions,
 } from "./status";
 
@@ -210,7 +211,7 @@ export function AppointmentDetailPanel({
           </Button>
         ) : null}
         {onEdit ? <Button fullWidth variant="outline" className="rounded-lg border-admin-border" onPress={onEdit}><PencilSquareIcon className="size-4" />{t("detail.edit")}</Button> : null}
-        {onAssignStaff && appointment.status !== "cancelled" ? (
+        {onAssignStaff && isReassignable(appointment.status, appointment.serverStatus) ? (
           <Button fullWidth variant="outline" className="rounded-lg border-admin-border" onPress={onAssignStaff}>
             <ArrowsRightLeftIcon className="size-4" />{t("detail.assignStaff")}
           </Button>

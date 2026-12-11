@@ -13,7 +13,8 @@ export type AppointmentStatus =
   | "in_service"
   | "awaiting_payment"
   | "completed"
-  | "no_show";
+  | "no_show"
+  | "expired";
 export type AppointmentStatusFilter = "all" | AppointmentStatus;
 export type AppointmentView = "day" | "week" | "month";
 
@@ -69,6 +70,8 @@ export type Appointment = AppointmentDraft & {
   readonly serverStatus?: string;
   // Row version used for `If-Match` on lifecycle transitions.
   readonly version?: number;
+  // Start instant as the API sent it; the no-show threshold is counted from it.
+  readonly startsAt?: string;
 };
 
 // BE lifecycle transitions the detail panel exposes as action buttons. The
