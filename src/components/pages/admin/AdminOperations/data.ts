@@ -8,6 +8,19 @@ import type {
   AdminResolvedCustomer,
 } from "@/service";
 
+/** How far back the refund picker looks; there is no refund time limit, but old visits are rarely refunded. */
+export const REFUND_LOOKBACK_DAYS = 90;
+
+/**
+ * CLIENT-36: the refund picker asks the API for completed visits, newest first, from a bounded
+ * start, instead of loading the branch's whole history oldest first and filtering here. `from` is a
+ * date, so the query (and its cache key) only changes once a day.
+ */
+export function refundPickerQuery(now: Date): { status: string; sort: string; from: string } {
+  const from = new Date(now.getTime() - REFUND_LOOKBACK_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return { status: "COMPLETED", sort: "START_DESC", from };
+}
+
 export type CustomerHit = {
   readonly id: string;
   readonly name: string;

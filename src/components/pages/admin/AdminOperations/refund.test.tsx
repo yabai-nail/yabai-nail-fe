@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
+  appointmentQueries: [] as unknown[][],
   states: [] as unknown[],
   nextState: 0,
   refs: [] as Array<{ current: unknown }>,
@@ -41,7 +42,10 @@ vi.mock("@/service", () => ({
   useAdminBranch: () => ({ branchId: "branch" }),
   useAdminPermission: (permission: string) => permission === "refund.create.branch",
   useAdminBranchDetail: () => ({ data: { timezone: "Asia/Tokyo" } }),
-  useAdminAppointments: () => ({ data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } }),
+  useAdminAppointments: (...args: unknown[]) => {
+    harness.appointmentQueries.push(args);
+    return { data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } };
+  },
   useAdminCustomers: () => ({ data: { items: [] } }),
   useAdminAppointmentPayments: () => ({ data: { items: [{ id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 }] }, mutate: harness.reload }),
   useAdminPaymentRefund: () => ({}),
@@ -83,6 +87,14 @@ beforeEach(() => {
   vi.resetAllMocks();
   harness.payment.mockResolvedValue({ version: 7 });
   harness.reload.mockResolvedValue(undefined);
+});
+
+describe("refund picker (CLIENT-36)", () => {
+  it("asks the API for completed visits, newest first, from a bounded start", () => {
+    harness.appointmentQueries = [];
+    form();
+    expect(harness.appointmentQueries).toContainEqual(["branch", expect.objectContaining({ status: "COMPLETED", sort: "START_DESC", from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })]);
+  });
 });
 
 describe("refund idempotency", () => {

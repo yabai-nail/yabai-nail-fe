@@ -24,6 +24,7 @@ import {
   parseMoney,
   refundableBalance,
   refundDraftKey,
+  refundPickerQuery,
   summarizeCheckIn,
   summarizeCustomer,
   summarizeMembership,
@@ -122,7 +123,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const tStatus = useTranslations("admin.appointmentStatus");
   const tMethod = useTranslations("admin.paymentMethod");
   const tPayment = useTranslations("admin.payments");
-  const appointments = useAdminAppointments(branchId);
+  const appointments = useAdminAppointments(branchId, refundPickerQuery(new Date()));
   const branch = useAdminBranchDetail(branchId);
   const branchTimeZone = branch.data?.timezone ?? SALON_TIME_ZONE;
   const customers = useAdminCustomers(branchId);
