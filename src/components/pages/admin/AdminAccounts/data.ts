@@ -4,6 +4,8 @@ import { matchesSearch } from "@/lib/admin-search";
 export type AccountRow = {
   readonly id: string;
   readonly phone: string;
+  /** Sign-in email; null when the account has none. */
+  readonly email?: string | null;
   readonly displayName: string;
   readonly role: string;
   readonly status: string;
@@ -17,6 +19,7 @@ export function adaptAccount(account: AdminAccount): AccountRow {
   return {
     id: account.id,
     phone: account.phone,
+    email: account.email ?? null,
     displayName: account.displayName,
     role: account.role,
     status: account.accountStatus,
@@ -45,7 +48,7 @@ export function filterAccounts(
   return rows.filter(
     (row) =>
       (role === "all" || row.role === role) &&
-      matchesSearch(query, [row.displayName, row.phone]),
+      matchesSearch(query, [row.displayName, row.phone, row.email]),
   );
 }
 

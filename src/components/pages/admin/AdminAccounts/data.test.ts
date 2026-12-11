@@ -18,6 +18,14 @@ describe("account list derivation", () => {
     expect(filterAccounts(accountFixtures, "all", "0900000002").map((a) => a.id)).toEqual(["ac2"]);
   });
 
+  it("carries the sign-in email and finds an account by it", () => {
+    const withEmail = adaptAccount({ id: "a3", phone: "07", displayName: "K", role: "CUSTOMER", accountStatus: "ACTIVE", version: 1, email: "khach@gmail.com" });
+    const phoneOnly = adaptAccount({ id: "a4", phone: "06", displayName: "L", role: "CUSTOMER", accountStatus: "ACTIVE", version: 1 });
+    expect(withEmail.email).toBe("khach@gmail.com");
+    expect(phoneOnly.email).toBeNull();
+    expect(filterAccounts([withEmail, phoneOnly], "all", "gmail").map((a) => a.id)).toEqual(["a3"]);
+  });
+
   it("lists distinct roles sorted", () => {
     expect(accountRoles(accountFixtures)).toEqual(["MANAGER", "OWNER", "STAFF"]);
   });

@@ -168,6 +168,7 @@ export function AdminAccountsComponent() {
                   <tr className="border-b border-admin-border text-left text-xs font-semibold uppercase tracking-wide text-admin-muted">
                     <th className="px-4 py-3">{t("columns.name")}</th>
                     <th className="px-4 py-3">{t("columns.phone")}</th>
+                    <th className="px-4 py-3">{t("columns.email")}</th>
                     <th className="px-4 py-3">{t("columns.role")}</th>
                     <th className="px-4 py-3">{t("columns.status")}</th>
                     <th className="px-4 py-3">{t("staffProfile.column")}</th>
@@ -176,7 +177,7 @@ export function AdminAccountsComponent() {
                 </thead>
                 <tbody>
                   {visible.length === 0 ? (
-                    <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
                   ) : (
                     visible.map((row) => {
                       const linked = profiles.get(row.id) ?? null;
@@ -190,6 +191,7 @@ export function AdminAccountsComponent() {
                             </div>
                           </td>
                           <td className="px-4 py-3 font-mono text-admin-muted">{row.phone}</td>
+                          <td className="px-4 py-3 text-admin-muted">{row.email || "—"}</td>
                           <td className="px-4 py-3 text-admin-ink">{roleLabel(row.role)}</td>
                           <td className="px-4 py-3">
                             <span className="inline-flex rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
