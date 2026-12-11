@@ -145,6 +145,25 @@ function resolveStaff(staffId: string, byId: Map<string, AdminStaffMember>, t: T
 }
 
 /**
+ * CLIENT-13: a technician may not read the branch's customer or staff lists (403 by design), so
+ * the selected visit takes its names from its own detail read, which carries the checkout names.
+ */
+export function withCheckoutNames(appointment: Appointment, detail: ServerAppointment | undefined): Appointment {
+  if (detail?.id !== appointment.id) return appointment;
+  const customer = detail.checkoutCustomer;
+  const staff = detail.checkoutStaff;
+  return {
+    ...appointment,
+    customer: customer?.displayName
+      ? { ...appointment.customer, name: customer.displayName, initials: deriveInitials(customer.displayName), phone: customer.phone }
+      : appointment.customer,
+    staff: staff?.displayName
+      ? { ...appointment.staff, name: staff.displayName, initials: deriveInitials(staff.displayName) }
+      : appointment.staff,
+  };
+}
+
+/**
  * Server AdminAppointment carries ids + timestamps; the fixture Appointment
  * expects joined display shapes (customer / service / staff records) and
  * date / time split fields. Names come from parallel `useAdminCustomers` /
@@ -226,7 +245,11 @@ export function AdminAppointmentsComponent({
   // Parallel joins: appointment rows arrive with ids; the name-resolvers
   // hand back their own lookup, and the adapter fills the joined record so
   // the detail panel reads real names instead of "Khách #xxxxx".
-  const { data: customersData } = useAdminCustomers(branchId);
+  // CLIENT-13: a technician has neither list (403 by design); the calendar's resources and the
+  // detail read name their visits instead, as on the payments screen.
+  const canReadCustomers = useAdminPermission("customer.read.branch");
+  const canReadStaff = useAdminPermission("staff.read.branch");
+  const { data: customersData } = useAdminCustomers(canReadCustomers ? branchId : null);
   // Exact branch-scoped lookup also resolves customers outside the first list page.
   const prefillCustomer = useAdminCustomer(branchId, canCreate && prefillCustomerId && !customersData?.items.some((c) => c.id === prefillCustomerId) ? prefillCustomerId : null);
   const customers = useMemo(() => {
@@ -238,14 +261,14 @@ export function AdminAppointmentsComponent({
   const customerPrefillMessage = prefillCustomerId && !customers.some((c) => c.id === prefillCustomerId)
     ? t(prefillCustomer.isLoading ? "form.customerPrefillLoading" : "form.customerPrefillUnavailable")
     : undefined;
-  const { data: staffData } = useAdminStaff();
+  const { data: staffData } = useAdminStaff(undefined, canReadStaff);
   const { data: servicesData } = useAdminServices();
   const { data: categoriesData } = useAdminServiceCategories();
   const lookups = useMemo(() => ({
     customers: new Map(customers.map((c) => [c.id, c] as const)),
-    staff: new Map((staffData?.items ?? []).map((s) => [s.id, s] as const)),
+    staff: new Map([...(data?.resources ?? []), ...(staffData?.items ?? [])].map((s) => [s.id, s] as const)),
     services: new Map((servicesData?.items ?? []).map((s) => [s.id, s] as const)),
-  }), [customers, staffData, servicesData]);
+  }), [customers, data, staffData, servicesData]);
   // The API requires an active base service offered by this branch and a staff
   // member skilled in that service. Keep display lookups global for old rows.
   const formOptions = useMemo(() => {
@@ -299,8 +322,11 @@ export function AdminAppointmentsComponent({
     const inRange = getAppointmentsInRange(appointments, viewRange.start, viewRange.end);
     return status === "all" ? inRange : inRange.filter((appointment) => appointment.status === status);
   }, [appointments, status, viewRange]);
-  const selectedAppointment = resolveVisibleSelection(visibleCalendarAppointments, selectedId);
-  const selectedPhotoDetail = useAdminAppointment(branchId, selectedAppointment?.id ?? null);
+  const visibleSelection = resolveVisibleSelection(visibleCalendarAppointments, selectedId);
+  const selectedPhotoDetail = useAdminAppointment(branchId, visibleSelection?.id ?? null);
+  const selectedAppointment = visibleSelection && withCheckoutNames(visibleSelection, selectedPhotoDetail.data);
+  const withSelectedNames = (rows: ReadonlyArray<Appointment>) =>
+    rows.map((row) => (row.id === selectedAppointment?.id ? selectedAppointment : row));
   const summary = useMemo(
     () => getAppointmentSummary(filterAppointments(appointments, { date: selectedDate, status: "all" })),
     [appointments, selectedDate],
@@ -514,13 +540,13 @@ export function AdminAppointmentsComponent({
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
         <section className="min-w-0" aria-label={t("regionList")}>
-          <AppointmentList appointments={visibleDayAppointments} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
+          <AppointmentList appointments={withSelectedNames(visibleDayAppointments)} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
           <AppointmentSummary summary={summary} />
         </section>
 
         <AppointmentCalendar
           view={view}
-          appointments={visibleCalendarAppointments}
+          appointments={withSelectedNames(visibleCalendarAppointments)}
           selectedDate={selectedDate}
           selectedId={selectedAppointment?.id ?? null}
           onSelect={setSelectedId}
