@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
@@ -104,13 +105,18 @@ function lookup(tree: any, key: string, where: string): string {
   return value;
 }
 
-function fill(text: string, values: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? String(values[name]) : whole));
+// The catalogues are ICU messages (plurals included); format them with next-intl's own formatter.
+const intl = createRequire(require.resolve("next-intl"))("intl-messageformat");
+const MessageFormat = intl.IntlMessageFormat ?? intl.default;
+
+function fill(text: string, values: Record<string, string | number>, locale: string): string {
+  if (!/[{]/.test(text)) return text;
+  return String(new MessageFormat(text, locale, undefined, { ignoreTag: true }).format(values));
 }
 
 /** A console string, e.g. adminText("ja", "admin.appointmentStatus.expired"). */
 export function adminText(locale: "vi" | "ja" | "en", key: string, values: Record<string, string | number> = {}): string {
-  return fill(lookup(load(`messages/${locale}.json`), key, `messages/${locale}.json`), values);
+  return fill(lookup(load(`messages/${locale}.json`), key, `messages/${locale}.json`), values, locale);
 }
 
 /** A customer-site string, e.g. siteText("ja", "booking", "errors.priceChanged"). */
@@ -120,7 +126,7 @@ export function siteText(
   key: string,
   values: Record<string, string | number> = {},
 ): string {
-  return fill(lookup(load(`messages/site/${locale}/${file}.json`), key, `messages/site/${locale}/${file}.json`), values);
+  return fill(lookup(load(`messages/site/${locale}/${file}.json`), key, `messages/site/${locale}/${file}.json`), values, locale);
 }
 
 /** Strips the catalogue's rich-text tags (<ph>…</ph>) to the text a user reads. */
