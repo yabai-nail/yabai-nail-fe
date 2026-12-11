@@ -30,6 +30,9 @@ export function AssignStaffModal({
   const candidates = data?.items ?? [];
   const [staffId, setStaffId] = useState<string>(appointment.staff.id);
   const [note, setNote] = useState<string>("");
+  // CLIENT-30: the API lists only technicians free for this slot, and the one already assigned
+  // may not be among them, so once the list loads only a listed technician can be confirmed.
+  const chosenId = loadError || candidates.some((candidate) => candidate.id === staffId) ? staffId : "";
 
   return (
     <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -106,8 +109,8 @@ export function AssignStaffModal({
               <Button
                 variant="primary"
                 className="rounded-lg"
-                onPress={() => onConfirm(staffId, note.trim())}
-                isDisabled={submitting || !staffId}
+                onPress={() => onConfirm(chosenId, note.trim())}
+                isDisabled={submitting || !chosenId}
               >
                 {submitting ? t("assign.busy") : t("assign.submit")}
               </Button>
