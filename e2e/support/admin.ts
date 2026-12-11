@@ -151,3 +151,48 @@ export async function expectNoRawApiMessage(page: Page): Promise<void> {
   // The API's own messages are unaccented Vietnamese sentences such as "Khong the …".
   await expect(page.getByText(/\b(Khong|khong|Ban khong|Lich hen|Nhan vien|Gia da)\b[^.]*\./)).toHaveCount(0);
 }
+
+/**
+ * A visit taken through the salon's whole flow by API, ending paid in cash
+ * (COMPLETED): counter booking, optional points the customer chose to redeem,
+ * check-in, service start and completion, capture.
+ */
+export async function paidVisit(
+  branch: Branch,
+  customer: { id: string; token?: string },
+  tech: Technician,
+  service: Service,
+  startsAt: Date,
+  options: { givePoints?: number; redeemPoints?: number } = {},
+): Promise<{ id: string; paymentId: string; amount: number }> {
+  const booking = await counterBooking(branch, customer.id, tech, service, startsAt);
+  if (options.givePoints) await givePoints(branch, customer.id, options.givePoints);
+  if (options.redeemPoints) {
+    await ok("PUT", `/appointments/${booking.id}/benefit-intent`, {
+      token: customer.token,
+      body: { couponId: null, pointRedemptionIntent: options.redeemPoints },
+      ifMatch: await version(booking.id),
+    });
+  }
+  for (const step of ["check-in", "service-start", "service-completion"]) await transition(branch, booking.id, step);
+  const { token } = await ownerLogin();
+  const total = (await one(`SELECT total FROM appointments WHERE id = $1`, [booking.id])).total;
+  const capture = await ok("POST", `/admin/branches/${branch.id}/appointments/${booking.id}/payments`, {
+    token,
+    body: { method: "CASH", cashTendered: total },
+    ifMatch: await version(booking.id),
+  });
+  expect(await status(booking.id)).toBe("COMPLETED");
+  return { id: booking.id, paymentId: capture.payment.id, amount: capture.payment.amount };
+}
+
+/** Gives a customer of the branch points through the console's adjustment door. */
+export async function givePoints(branch: Branch, customerId: string, points: number): Promise<void> {
+  const { token } = await ownerLogin();
+  const benefits = await ok("GET", `/admin/branches/${branch.id}/customers/${customerId}/benefits`, { token });
+  await ok("POST", `/admin/branches/${branch.id}/customers/${customerId}/point-adjustments`, {
+    token,
+    body: { pointsSigned: points, reasonCode: "E2E_SEED" },
+    ifMatch: benefits.version,
+  });
+}
