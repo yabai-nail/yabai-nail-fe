@@ -2482,6 +2482,7 @@
         "deleteConfirm": "{date} {start} → {end} のシフトを削除しますか？このシフト内の予約は先に別の担当者へ変更してください。",
         "delete": "シフトを削除",
         "hasAppointments": "このシフトには担当者がいなくなる予約が{count}件あります。先に別の担当者へ変更してください。",
+        "openBooking": "予約 {ref} を開く",
         "resolution": {
           "title": "休暇の承認：重なる予約の扱い",
           "affected": "この休暇はスタッフの予約{count}件と重なります。承認の前に扱いを選んでください。",

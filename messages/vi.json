@@ -2497,6 +2497,7 @@
         "deleteConfirm": "Xoá ca ngày {date}, {start} → {end}? Lịch hẹn trong ca phải được chuyển sang thợ khác trước.",
         "delete": "Xoá ca",
         "hasAppointments": "Ca này còn {count} lịch hẹn sẽ không còn thợ làm. Hãy chuyển các lịch đó sang thợ khác trước.",
+        "openBooking": "Mở lịch hẹn {ref}",
         "resolution": {
           "title": "Duyệt nghỉ: xử lý lịch hẹn bị trùng",
           "affected": "Ngày nghỉ này trùng {count} lịch hẹn của nhân viên. Chọn cách xử lý trước khi duyệt.",

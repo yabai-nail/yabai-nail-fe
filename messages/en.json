@@ -2489,6 +2489,7 @@
         "deleteConfirm": "Delete the shift on {date}, {start} → {end}? Bookings in it must be reassigned first.",
         "delete": "Delete shift",
         "hasAppointments": "{count, plural, one {# booking in this shift} other {# bookings in this shift}} would be left without a technician. Reassign them first.",
+        "openBooking": "Open booking {ref}",
         "resolution": {
           "title": "Approve leave: overlapping bookings",
           "affected": "This leave overlaps {count, plural, one {# booking} other {# bookings}} of the technician. Choose what happens to them before approving.",

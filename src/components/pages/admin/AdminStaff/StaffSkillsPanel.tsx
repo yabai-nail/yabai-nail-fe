@@ -12,6 +12,7 @@ import {
   useAdminServices,
   useStaffSkills,
 } from "@/service";
+import { RefusedBookingLinks } from "./RefusedBookingLinks";
 import { refusedBookings } from "./shift-refusals";
 
 const SKILL_IN_USE_CODE = "SKILL_IN_USE";
@@ -49,6 +50,7 @@ export function StaffSkillsPanel({
   const allChecked = allServiceIds.length > 0 && allServiceIds.every((id) => currentSet.has(id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needed, setNeeded] = useState<ReadonlyArray<string>>([]);
 
   function toggle(id: string) {
     const base = new Set(currentSet);
@@ -79,7 +81,8 @@ export function StaffSkillsPanel({
       onSaved?.();
     } catch (thrown) {
       const inUse = refusedBookings(thrown, SKILL_IN_USE_CODE);
-      setError(inUse !== null ? t("skills.inUse", { count: inUse }) : explain(thrown, t("skills.saveFailed")));
+      setNeeded(inUse ?? []);
+      setError(inUse !== null ? t("skills.inUse", { count: inUse.length }) : explain(thrown, t("skills.saveFailed")));
       // Changed elsewhere: reload both reads so the next save carries the current version.
       if (thrown instanceof ApiClientError && thrown.status === 412) {
         void skills.mutate();
@@ -151,6 +154,7 @@ export function StaffSkillsPanel({
         </Button>
       </div>
       {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+      {error ? <RefusedBookingLinks ids={needed} /> : null}
     </section>
   );
 }

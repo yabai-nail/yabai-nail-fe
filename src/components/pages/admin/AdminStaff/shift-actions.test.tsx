@@ -63,7 +63,7 @@ import { StaffShiftsPanel } from "./StaffShiftsPanel";
 const SHIFT = { id: "sh1", staffId: "s1", branchId: "b1", localDate: "2026-12-20", startLocalTime: "09:00:00", endLocalTime: "17:00:00", type: "WORK", approvalStatus: "APPROVED", version: 3 };
 const LEAVE = { id: "r1", staffId: "s1", branchId: "b1", from: "2026-12-21", to: "2026-12-21", status: "PENDING" };
 // useState order. Panel: 0 openMode, 1 decisionPending, 2 decisionError, 3 editing, 4 resolving.
-// Edit dialog: 0 start, 1 end, 2 busy, 3 error. Resolution dialog: 0 action, 1 replacement, 2 started, 3 busy, 4 error.
+// Edit dialog: 0 start, 1 end, 2 busy, 3 error, 4 stranded. Resolution dialog: 0 action, 1 replacement, 2 started, 3 busy, 4 error.
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 type Element = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
@@ -96,6 +96,19 @@ function renderChild(tree: ReactNode, name: string): ReactNode {
   return (element.type as (props: unknown) => ReactNode)(element.props);
 }
 const panel = () => StaffShiftsPanel({ branchId: "b1", staffId: "s1" });
+/** Where the links the refused bookings got point (Q10, Q11, CLIENT-9). */
+function bookingLinks(tree: ReactNode): string[] {
+  const list = find(tree, (element) => typeof element.type === "function" && element.type.name === "RefusedBookingLinks");
+  const hrefs: string[] = [];
+  if (list) walk((list.type as (props: unknown) => ReactNode)(list.props), (element) => { if (element.type === "a") hrefs.push(element.props.href as string); });
+  return hrefs;
+}
+/** Renders a component again with the state its last run wrote. */
+function rerender(render: () => ReactNode): ReactNode {
+  harness.preset = Object.fromEntries(harness.writes.map(({ slot, value }) => [slot, value]));
+  harness.nextState = 0;
+  return render();
+}
 
 beforeEach(() => {
   harness.nextState = 0;
@@ -143,14 +156,23 @@ describe("leave approval (C4, CLIENT-9)", () => {
     await flush();
     expect(harness.service.decideLeaveRequest).toHaveBeenCalledWith("b1", "r1", { decision: "APPROVE", resolution: { action: "CANCEL" } }, undefined, ["LEAVE_HAS_STARTED_APPOINTMENTS"]);
     expect(harness.writes).toEqual(expect.arrayContaining([
-      { slot: 2, value: 1 },
+      { slot: 2, value: ["a1"] },
       { slot: 0, value: "REASSIGN" },
       { slot: 4, value: "resolution.started(count=1)" },
     ]));
   });
 
+  it("links each booking already in service, so the manager can open it (CLIENT-9)", async () => {
+    harness.preset = { 0: "CANCEL" };
+    harness.service.decideLeaveRequest.mockRejectedValue(new ApiClientError({ message: "x", code: "LEAVE_HAS_STARTED_APPOINTMENTS", status: 409, affectedAppointmentIds: ["a1", "a2"] }));
+    const dialog = () => LeaveResolutionDialog({ branchId: "b1", staffId: "s1", requestId: "r1", affected: 2, onClose: vi.fn(), onDecided: vi.fn() });
+    (button(dialog(), "resolution.confirm")!.props.onPress as () => void)();
+    await flush();
+    expect(bookingLinks(rerender(dialog))).toEqual(["/admin/appointments?id=a1", "/admin/appointments?id=a2"]);
+  });
+
   it("no longer offers cancelling once bookings in service were named", () => {
-    harness.preset = { 2: 1 };
+    harness.preset = { 2: ["a1"] };
     const tree = LeaveResolutionDialog({ branchId: "b1", staffId: "s1", requestId: "r1", affected: 2, onClose: vi.fn(), onDecided: vi.fn() });
     expect(find(tree, (element) => element.props.value === "CANCEL")!.props.isDisabled).toBe(true);
   });
@@ -175,6 +197,17 @@ describe("shift edit and delete (C1, CLIENT-11)", () => {
     await flush();
     expect(harness.service.updateStaffShift).toHaveBeenCalledWith("b1", "sh1", { startLocalTime: "09:00", endLocalTime: "17:00" }, 3, ["SHIFT_HAS_APPOINTMENTS"]);
     expect(harness.writes).toContainEqual({ slot: 3, value: "shifts.hasAppointments(count=3)" });
+  });
+
+  it("links each booking that would lose its cover, so the manager can open it (Q10)", async () => {
+    harness.preset = { 3: { shift: SHIFT, mode: "delete" } };
+    harness.service.deleteStaffShift.mockRejectedValue(new ApiClientError({ message: "x", code: "SHIFT_HAS_APPOINTMENTS", status: 409, affectedAppointmentIds: ["a1", "a2", "a3"] }));
+    const element = find(panel(), (candidate) => typeof candidate.type === "function" && candidate.type.name === "ShiftEditDialog")!;
+    const dialog = () => (element.type as (props: unknown) => ReactNode)(element.props);
+    harness.nextState = 0;
+    (button(dialog(), "shifts.delete")!.props.onPress as () => void)();
+    await flush();
+    expect(bookingLinks(rerender(dialog))).toEqual(["/admin/appointments?id=a1", "/admin/appointments?id=a2", "/admin/appointments?id=a3"]);
   });
 
   it("deletes under the version and reloads the roster when the shift changed elsewhere", async () => {

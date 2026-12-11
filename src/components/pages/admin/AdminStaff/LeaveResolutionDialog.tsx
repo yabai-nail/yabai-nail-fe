@@ -7,6 +7,7 @@ import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { adminService, useAdminStaff } from "@/service";
+import { RefusedBookingLinks } from "./RefusedBookingLinks";
 import { LEAVE_HAS_STARTED_CODE, refusedBookings } from "./shift-refusals";
 
 type Resolution = "REASSIGN" | "CANCEL";
@@ -38,7 +39,7 @@ export function LeaveResolutionDialog({
   const staff = useAdminStaff({ branchId, status: "ACTIVE", limit: 100 });
   const [action, setAction] = useState<Resolution>("REASSIGN");
   const [replacement, setReplacement] = useState("");
-  const [started, setStarted] = useState<number | null>(null);
+  const [started, setStarted] = useState<ReadonlyArray<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const replacements = (staff.data?.items ?? [])
@@ -69,7 +70,7 @@ export function LeaveResolutionDialog({
       if (inService !== null) {
         setStarted(inService);
         setAction("REASSIGN");
-        setError(t("resolution.started", { count: inService }));
+        setError(t("resolution.started", { count: inService.length }));
       } else {
         setError(explain(thrown, t("decisionFailed")));
       }
@@ -125,6 +126,7 @@ export function LeaveResolutionDialog({
                 )
               ) : null}
               {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+              {started ? <RefusedBookingLinks ids={started} /> : null}
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
               <Button variant="ghost" className="rounded-lg" isDisabled={busy} onPress={onClose}>{t("resolution.back")}</Button>

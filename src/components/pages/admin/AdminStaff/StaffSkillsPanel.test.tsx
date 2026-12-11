@@ -44,7 +44,7 @@ vi.mock("@/service", () => ({
 import { ApiClientError } from "@/service";
 import { StaffSkillsPanel } from "./StaffSkillsPanel";
 
-// useState order: 0 selected, 1 busy, 2 error.
+// useState order: 0 selected, 1 busy, 2 error, 3 bookings that still need a removed skill.
 const ERROR_SLOT = 2;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -58,6 +58,17 @@ function findButton(node: ReactNode, label: string): (() => void) | undefined {
   const children = Array.isArray(props.children) ? props.children : [props.children];
   if (props.onPress && children.includes(label)) return props.onPress;
   return findButton(props.children, label);
+}
+/** Where the links the refused bookings got point (Q11). */
+function bookingLinks(node: ReactNode): string[] {
+  if (Array.isArray(node)) return node.flatMap(bookingLinks);
+  if (!node || typeof node !== "object" || !("props" in node)) return [];
+  const element = node as ReactElement<{ href?: string; children?: ReactNode }>;
+  if (typeof element.type === "function" && element.type.name === "RefusedBookingLinks") {
+    return bookingLinks((element.type as (props: unknown) => ReactNode)(element.props));
+  }
+  if (element.type === "a" && element.props.href) return [element.props.href];
+  return bookingLinks(element.props.children);
 }
 const save = (props: { staffVersion?: number; onSaved?: () => void }) => {
   findButton(StaffSkillsPanel({ staffId: "s1", ...props }), "skills.submit")!();
@@ -95,6 +106,15 @@ describe("saving skills (C3, CLIENT-21, CLIENT-25)", () => {
     save({ staffVersion: 4 });
     await flush();
     expect(harness.writes).toContainEqual({ slot: ERROR_SLOT, value: "skills.inUse(count=2)" });
+  });
+
+  it("links each booking that still needs a removed skill, so the manager can open it (Q11)", async () => {
+    harness.setStaffSkills.mockRejectedValue(new ApiClientError({ message: "x", code: "SKILL_IN_USE", status: 409, affectedAppointmentIds: ["a1", "a2"] }));
+    save({ staffVersion: 4 });
+    await flush();
+    harness.preset = Object.fromEntries(harness.writes.map(({ slot, value }) => [slot, value]));
+    harness.nextState = 0;
+    expect(bookingLinks(StaffSkillsPanel({ staffId: "s1", staffVersion: 4 }))).toEqual(["/admin/appointments?id=a1", "/admin/appointments?id=a2"]);
   });
 
   it("reloads both reads when the staff member changed elsewhere (412)", async () => {

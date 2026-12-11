@@ -28,6 +28,7 @@ import {
 } from "./shift-dates";
 import { ShiftDayCalendar } from "./ShiftDayCalendar";
 import { LeaveResolutionDialog } from "./LeaveResolutionDialog";
+import { RefusedBookingLinks } from "./RefusedBookingLinks";
 import { LEAVE_NEEDS_RESOLUTION_CODE, refusedBookings, SHIFT_HAS_APPOINTMENTS_CODE } from "./shift-refusals";
 
 /**
@@ -98,7 +99,7 @@ export function StaffShiftsPanel({
       await Promise.all([leaveRequests.mutate(), shifts.mutate()]);
     } catch (thrown) {
       const affected = refusedBookings(thrown, LEAVE_NEEDS_RESOLUTION_CODE);
-      if (affected !== null) setResolving({ requestId, affected });
+      if (affected !== null) setResolving({ requestId, affected: affected.length });
       else setDecisionError(explain(thrown, t("shifts.decisionFailed")));
     } finally {
       setDecisionPending(null);
@@ -499,6 +500,7 @@ function ShiftEditDialog({
   const [end, setEnd] = useState(shift.endLocalTime.slice(0, 5));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [stranded, setStranded] = useState<ReadonlyArray<string>>([]);
   const timesValid = isQuarterHour(start) && isQuarterHour(end) && end > start;
   const canSubmit = !busy && (mode === "delete" || timesValid);
 
@@ -522,9 +524,10 @@ function ShiftEditDialog({
       onSaved();
       onClose();
     } catch (thrown) {
-      const stranded = refusedBookings(thrown, SHIFT_HAS_APPOINTMENTS_CODE);
-      if (stranded !== null) {
-        setError(t("shifts.hasAppointments", { count: stranded }));
+      const named = refusedBookings(thrown, SHIFT_HAS_APPOINTMENTS_CODE);
+      setStranded(named ?? []);
+      if (named !== null) {
+        setError(t("shifts.hasAppointments", { count: named.length }));
       } else if (thrown instanceof ApiClientError && (thrown.status === 404 || thrown.status === 412)) {
         onSaved();
         onClose();
@@ -569,6 +572,7 @@ function ShiftEditDialog({
                 </section>
               )}
               {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+              {error ? <RefusedBookingLinks ids={stranded} /> : null}
             </Modal.Body>
             <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
               <Button variant="ghost" className="rounded-lg" isDisabled={busy} onPress={onClose}>{t("shifts.cancel")}</Button>
