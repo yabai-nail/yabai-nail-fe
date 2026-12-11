@@ -7,7 +7,7 @@
 
 ## Findings
 
-Areas done: customer site, console appointments, staff, operations and payments.
+Areas done: customer site, console appointments, staff, operations, payments, and money (sales reports, payroll, exports, overview count, Reports range, sale scope; no new findings there).
 
 ### E3-WEB-1 — medium — BUG — after a reassign the detail panel still names the previous technician
 
