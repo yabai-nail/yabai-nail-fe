@@ -3,22 +3,30 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   adminService,
+  ApiClientError,
   useAdminPermission,
   useAdminServices,
   useStaffSkills,
 } from "@/service";
+import { RefusedBookingLinks } from "./RefusedBookingLinks";
+import { refusedBookings } from "./shift-refusals";
+
+const SKILL_IN_USE_CODE = "SKILL_IN_USE";
 
 // Reads the org service catalog and the staff's current skill grants,
 // merges them into a checkbox list, and PUTs the whole set.
 export function StaffSkillsPanel({
   staffId,
   staffVersion,
-}: Readonly<{ staffId: string; staffVersion?: number }>) {
+  onSaved,
+}: Readonly<{ staffId: string; staffVersion?: number; onSaved?: () => void }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const canWrite = useAdminPermission("staff.skill.write.branch");
   const services = useAdminServices();
   const skills = useStaffSkills(staffId);
@@ -42,6 +50,7 @@ export function StaffSkillsPanel({
   const allChecked = allServiceIds.length > 0 && allServiceIds.every((id) => currentSet.has(id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needed, setNeeded] = useState<ReadonlyArray<string>>([]);
 
   function toggle(id: string) {
     const base = new Set(currentSet);
@@ -57,18 +66,28 @@ export function StaffSkillsPanel({
       // Only persist active services: a grant for a since-deactivated service is invisible in the
       // active-only list yet would fail the backend's active-services check and block every save.
       const activeIds = new Set(allServiceIds);
+      // A grant for a paused service the list leaves out is kept by the API, with its level (CLIENT-25).
       await adminService.setStaffSkills(
         staffId,
         { skills: [...currentSet].filter((id) => activeIds.has(id)).map((skillId) => ({ skillId })) },
-        // The skill set carries its own version; the staff member's is a
-        // different resource and would fail the optimistic check.
-        skills.data?.version ?? staffVersion,
+        // C3 / CLIENT-21: the skill set answers with the staff row's version, which every staff
+        // write bumps. The higher of the two reads is the current one, whichever wrote last.
+        Math.max(skills.data?.version ?? 0, staffVersion ?? 0) || undefined,
+        [SKILL_IN_USE_CODE],
       );
       notifySuccess(tc("skillsSaved"));
       setSelected(null);
       void skills.mutate();
+      onSaved?.();
     } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : t("skills.saveFailed"));
+      const inUse = refusedBookings(thrown, SKILL_IN_USE_CODE);
+      setNeeded(inUse ?? []);
+      setError(inUse !== null ? t("skills.inUse", { count: inUse.length }) : explain(thrown, t("skills.saveFailed")));
+      // Changed elsewhere: reload both reads so the next save carries the current version.
+      if (thrown instanceof ApiClientError && thrown.status === 412) {
+        void skills.mutate();
+        onSaved?.();
+      }
     } finally {
       setBusy(false);
     }
@@ -135,6 +154,7 @@ export function StaffSkillsPanel({
         </Button>
       </div>
       {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+      {error ? <RefusedBookingLinks ids={needed} /> : null}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { SALES_PAYMENT_METHODS, type SalesPlatform } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
@@ -24,6 +25,7 @@ const inputClass = "min-h-11 rounded-lg border border-admin-border bg-admin-surf
 export function ReportModal({
   report,
   staffOptions,
+  canReportForSelf = true,
   timeZone,
   onClose,
   onSaved,
@@ -31,15 +33,21 @@ export function ReportModal({
   report: AdminSalesReport | null;
   /** Technicians the caller may report for; empty when the caller reports for their own profile only. */
   staffOptions: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  /**
+   * Whether the caller has a technician profile of their own. A manager without one gets no
+   * "me" choice: the API refuses it (STAFF_PROFILE_REQUIRED), so the form waits for a pick.
+   */
+  canReportForSelf?: boolean;
   timeZone?: string;
   onClose: () => void;
   onSaved: (saved: AdminSalesReport) => void;
 }>) {
   const t = useTranslations("admin.salesReports.modal");
   const tl = useTranslations("admin.salesReports");
+  const explainApi = useApiErrorText();
   const isEdit = report !== null;
   const canPickStaff = staffOptions.length > 0;
-  const [staffId, setStaffId] = useState(report?.staffId ?? (canPickStaff ? "me" : ""));
+  const [staffId, setStaffId] = useState(report?.staffId ?? (canPickStaff && canReportForSelf ? "me" : ""));
   const [reportDate, setReportDate] = useState(report?.reportDate ?? todayAtSalon(timeZone));
   const [servedAt, setServedAt] = useState(report?.servedAt ?? "");
   const [platform, setPlatform] = useState<SalesPlatform>(report?.platform ?? "NAILIE_NEW");
@@ -71,7 +79,7 @@ export function ReportModal({
   const explain = (thrown: unknown, fallback: string): string => {
     const key = reportErrorKey(thrown);
     if (key) return tl(`errors.${key}`);
-    return thrown instanceof Error && thrown.message ? thrown.message : fallback;
+    return explainApi(thrown, fallback);
   };
 
   const submit = async () => {
@@ -122,7 +130,7 @@ export function ReportModal({
                 <label className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-admin-ink">{t("staff")}</span>
                   <select value={staffId} onChange={(event) => setStaffId(event.target.value)} className={inputClass}>
-                    <option value="me">{t("me")}</option>
+                    {canReportForSelf ? <option value="me">{t("me")}</option> : <option value="" disabled>{t("pickStaff")}</option>}
                     {staffOptions.map((option) => (
                       <option key={option.id} value={option.id}>{option.name}</option>
                     ))}
@@ -142,6 +150,14 @@ export function ReportModal({
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-xs font-semibold text-admin-ink">{t("platform")}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {/* An old hand-entered APP report still shows where it came from; APP itself can no
+                      longer be chosen, so the chip is read-only and saving needs another platform. */}
+                  {isEdit && report.platform === "APP" ? (
+                    <button // ui-check: allow read-only chip naming the stored platform; it is disabled on purpose
+                      type="button" disabled className={`${choice(platform === "APP")} cursor-not-allowed opacity-70`} aria-pressed={platform === "APP"}>
+                      {tl("platform.APP")}
+                    </button>
+                  ) : null}
                   {MANUAL_PLATFORMS.map((code) => (
                     <button key={code} type="button" className={choice(platform === code)} aria-pressed={platform === code} onClick={() => setPlatform(code)}>
                       {tl(`platform.${code}`)}

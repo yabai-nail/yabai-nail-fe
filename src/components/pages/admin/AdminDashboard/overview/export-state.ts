@@ -14,9 +14,15 @@ export function isExportSlow(seconds: number): boolean {
   return seconds >= SLOW_AFTER_SECONDS;
 }
 
-export function exportFailureKey(code: string | null | undefined): "failed" | "failedScope" | "failedFilter" | "failedStorage" {
+export function exportFailureKey(code: string | null | undefined): "failed" | "failedScope" | "failedFilter" | "failedStorage" | "failedNoData" {
+  if (code === "REPORT_NO_DATA") return "failedNoData";
   if (code === "REPORT_SCOPE_FORBIDDEN") return "failedScope";
   if (code === "REPORT_FILTER_INVALID") return "failedFilter";
   if (code?.startsWith("DEPENDENCY_")) return "failedStorage";
   return "failed";
+}
+
+/** The file's own language: the API writes its headings and dates in vi, ja or en (C14). */
+export function exportLocaleOf(locale: string): "vi" | "ja" | "en" {
+  return locale === "ja" || locale === "en" ? locale : "vi";
 }

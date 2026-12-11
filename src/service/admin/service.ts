@@ -498,10 +498,15 @@ export const adminService = {
       "GET /api/v1/admin/staff/{staffId}/skills",
       { path: { staffId } },
     ),
-  setStaffSkills: (staffId: string, input: AdminStaffSkillsInput, version?: string | number) =>
+  setStaffSkills: (
+    staffId: string,
+    input: AdminStaffSkillsInput,
+    version?: string | number,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
     executeApiOperation<AdminStaffSkillSet>(
       "PUT /api/v1/admin/staff/{staffId}/skills",
-      { path: { staffId }, body: input, version },
+      { path: { staffId }, body: input, version, quietErrorCodes },
     ),
   staffShifts: (
     branchId: string,
@@ -511,10 +516,37 @@ export const adminService = {
       "GET /api/v1/admin/branches/{branchId}/shifts",
       { path: { branchId }, query },
     ),
-  createStaffShift: (branchId: string, draft: AdminStaffShiftDraft, idempotencyKey?: string) =>
+  createStaffShift: (
+    branchId: string,
+    draft: AdminStaffShiftDraft,
+    idempotencyKey?: string,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
     executeApiOperation<AdminStaffShift>(
       "POST /api/v1/admin/branches/{branchId}/shifts",
-      { path: { branchId }, body: draft, idempotencyKey },
+      { path: { branchId }, body: draft, idempotencyKey, quietErrorCodes },
+    ),
+  /** C1: a shift's hours change under its version; SHIFT_HAS_APPOINTMENTS names the bookings it would strand. */
+  updateStaffShift: (
+    branchId: string,
+    shiftId: string,
+    input: Pick<AdminStaffShiftDraft, "startLocalTime" | "endLocalTime">,
+    version: number | undefined,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
+    executeApiOperation<AdminStaffShift>(
+      "PATCH /api/v1/admin/branches/{branchId}/shifts/{shiftId}",
+      { path: { branchId, shiftId }, body: input, version, quietErrorCodes },
+    ),
+  deleteStaffShift: (
+    branchId: string,
+    shiftId: string,
+    version: number | undefined,
+    quietErrorCodes?: ReadonlyArray<string>,
+  ) =>
+    executeApiOperation<{ readonly id: string; readonly deleted: true }>(
+      "DELETE /api/v1/admin/branches/{branchId}/shifts/{shiftId}",
+      { path: { branchId, shiftId }, version, quietErrorCodes },
     ),
   createLeaveRequest: (
     branchId: string,
@@ -535,10 +567,11 @@ export const adminService = {
     requestId: string,
     input: AdminLeaveRequestDecisionInput,
     version?: string | number,
+    quietErrorCodes?: ReadonlyArray<string>,
   ) =>
     executeApiOperation<AdminLeaveRequest>(
       "POST /api/v1/admin/branches/{branchId}/leave-requests/{requestId}/decision",
-      { path: { branchId, requestId }, body: input, version },
+      { path: { branchId, requestId }, body: input, version, quietErrorCodes },
     ),
   staffPerformance: (
     branchId: string,
@@ -990,10 +1023,11 @@ export const adminService = {
     executeApiOperation<AdminSalesReportsBatchDecisionResult>("POST /api/v1/admin/sales-reports/decisions", { body: input }),
   payroll: (query: { readonly branchId: string; readonly period: string }) =>
     executeApiOperation<AdminPayrollSheet>("GET /api/v1/admin/payroll", { query }),
-  markPayrollPaid: (branchId: string, staffId: string, period: string) =>
+  /** `expectedPayable` is the figure the payer saw; the API pays nothing if it changed since (409 PAYROLL_AMOUNT_CHANGED). */
+  markPayrollPaid: (branchId: string, staffId: string, period: string, expectedPayable?: number) =>
     executeApiOperation<AdminPayrollRow>("POST /api/v1/admin/payroll/{branchId}/{staffId}/{period}/payments", {
       path: { branchId, staffId, period },
-      body: {},
+      body: expectedPayable === undefined ? {} : { expectedPayable },
     }),
   unlockPayroll: (branchId: string, staffId: string, period: string) =>
     executeApiOperation<AdminPayrollUnlockResult>("POST /api/v1/admin/payroll/{branchId}/{staffId}/{period}/unlock", {

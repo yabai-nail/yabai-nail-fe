@@ -10,6 +10,7 @@ import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import { MonthPicker } from "@/components/blocks/admin/MonthPicker";
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { SALES_PAYMENT_METHODS, SALES_PLATFORMS } from "@/lib/sales-report-engine";
 import { todayAtSalon } from "@/lib/salon-date";
@@ -20,10 +21,11 @@ import {
   useAdminPermission,
   useAdminSalesReports,
   useAdminStaff,
+  useAuth,
   type AdminSalesReport,
   type AdminSalesReportDecision,
 } from "@/service";
-import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, currentMonth, decidableIds, isMonth, isReportEditable, monthBounds, paginate, reportErrorKey, summarize } from "./data";
+import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, approvedSummary, currentMonth, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, reportErrorKey, selfApprovalSkips } from "./data";
 import { RejectModal } from "./RejectModal";
 import { ReportModal } from "./ReportModal";
 
@@ -42,8 +44,9 @@ interface TailPages {
  * approved reports reach payroll, so "approve the whole day" is the button meant for the end
  * of a shift.
  */
-export function AdminSalesReportsComponent() {
+export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initialStatus?: string }> = {}) {
   const t = useTranslations("admin.salesReports");
+  const explainApi = useApiErrorText();
   const canApprove = useAdminPermission("sales.report.approve.branch");
   const canWrite = useAdminPermission("sales.report.write.branch");
   const { branchId } = useAdminBranch();
@@ -53,7 +56,8 @@ export function AdminSalesReportsComponent() {
   const [period, setPeriod] = useState(() => currentMonth());
   const [staffId, setStaffId] = useState("all");
   const [platform, setPlatform] = useState("all");
-  const [status, setStatus] = useState("all");
+  // The overview's pending tile opens the page already filtered to pending (CLIENT-42).
+  const [status, setStatus] = useState<string>(() => STATUSES.find((code) => code === initialStatus) ?? "all");
   const [paymentMethod, setPaymentMethod] = useState("all");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -72,6 +76,9 @@ export function AdminSalesReportsComponent() {
     () => (staff.data?.items ?? []).map((member) => ({ id: member.id, name: member.displayName })),
     [staff.data],
   );
+  // "Me" is offered only to a manager who has a technician profile of their own.
+  const { user } = useAuth();
+  const hasOwnProfile = Boolean(user && (staff.data?.items ?? []).some((member) => member.accountId === user.id));
   const staffName = (id: string) => staffOptions.find((option) => option.id === id)?.name ?? t("unknownStaff");
 
   const bounds = isMonth(period) ? monthBounds(period) : null;
@@ -106,7 +113,7 @@ export function AdminSalesReportsComponent() {
   const explain = (thrown: unknown): string => {
     const key = reportErrorKey(thrown);
     if (key) return t(`errors.${key}`);
-    return thrown instanceof Error && thrown.message ? thrown.message : t("actionFailed");
+    return explainApi(thrown, t("actionFailed"));
   };
 
   const loadMore = async () => {
@@ -146,6 +153,11 @@ export function AdminSalesReportsComponent() {
       refresh();
     } catch (thrown) {
       setActionError(explain(thrown));
+      if (isStaleReportRefusal(thrown)) {
+        // Decided or changed elsewhere since the list loaded: show it as it is now.
+        setDeleting(null);
+        refresh();
+      }
     } finally {
       setBusy(null);
     }
@@ -158,6 +170,9 @@ export function AdminSalesReportsComponent() {
     try {
       const result = await adminService.decideSalesReports({ ...input, ...(input.reportIds ? {} : { branchId }) });
       notifySuccess(result.skipped.length ? t("batchPartial", { decided: result.decided, skipped: result.skipped.length }) : t("batchDone", { decided: result.decided }));
+      // A manager's own reports stay pending for someone else to decide (Q4): say so where it stays.
+      const own = selfApprovalSkips(result.skipped);
+      if (own) setActionError(t("selfApprovalSkipped", { count: own }));
       refresh();
     } catch (thrown) {
       setActionError(explain(thrown));
@@ -168,7 +183,8 @@ export function AdminSalesReportsComponent() {
 
   const selectedDecidable = decidableIds(items, selected);
   const { items: visible, page: currentPage, pageCount } = paginate(items, page, REPORT_PAGE_SIZE);
-  const summary = summarize(items);
+  const summary = approvedSummary(items, data?.totals);
+  const reportCount = listedCount(items, data?.totals);
   const selectable = visible.filter((row) => !row.locked && !row.refundOfReportId && row.status === "PENDING");
   const allVisibleSelected = selectable.length > 0 && selectable.every((row) => selected.has(row.id));
   const toggleVisible = () => {
@@ -247,7 +263,8 @@ export function AdminSalesReportsComponent() {
 
       <Card className="min-w-0 gap-0 overflow-hidden rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
         <Card.Header className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1 border-b border-admin-border px-4 py-3 text-xs text-admin-muted">
-          <span>{t("summary.count", { count: summary.count })}</span>
+          <span>{t("summary.count", { count: reportCount })}</span>
+          <span>{t("summary.approvedBasis", { count: summary.count })}</span>
           <span>{t("summary.gross")}: <strong className="text-admin-ink">{formatMoney(summary.grossTotal)}</strong></span>
           <span>{t("summary.fee")}: <strong className="text-admin-ink">{formatMoney(summary.feeTotal)}</strong></span>
           <span>{t("summary.staff")}: <strong className="text-admin-accent">{formatMoney(summary.staffTotal)}</strong></span>
@@ -339,7 +356,7 @@ export function AdminSalesReportsComponent() {
         </Card.Footer>
       </Card>
 
-      {creating ? <ReportModal report={null} staffOptions={staffOptions} timeZone={timeZone} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
+      {creating ? <ReportModal report={null} staffOptions={staffOptions} canReportForSelf={hasOwnProfile} timeZone={timeZone} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
       {editing ? <ReportModal report={editing} staffOptions={staffOptions} timeZone={timeZone} onClose={() => setEditing(null)} onSaved={refresh} /> : null}
       {rejecting ? (
         <RejectModal

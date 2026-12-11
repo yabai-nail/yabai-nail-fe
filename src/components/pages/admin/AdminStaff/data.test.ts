@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { ApiClientError } from "@/service";
 
-import { canCreateStaff, OPEN_APPOINTMENTS_CODE, searchStaff, sortStaff, STAFF_HAS_HISTORY_CODE, staffDeleteRefusal, staffSaveErrorKey, type StaffMember } from "./data";
+import { canCreateStaff, OPEN_APPOINTMENTS_CODE, searchStaff, sortStaff, STAFF_HAS_HISTORY_CODE, staffDeleteRefusal, staffPhone, staffSaveErrorKey, type StaffMember } from "./data";
+
+describe("staffPhone (C12, CLIENT-22)", () => {
+  it("reads the roster row's phone, which the list carries at the top", () => {
+    expect(staffPhone({ phone: "0901234567" })).toBe("0901234567");
+  });
+  it("falls back to the detail read's account, and to nothing without a login", () => {
+    expect(staffPhone({ account: { phone: "0907654321" } })).toBe("0907654321");
+    expect(staffPhone({ phone: null, account: null })).toBe("");
+  });
+});
 
 function member(id: string, overrides: Partial<StaffMember> = {}): StaffMember {
   return {

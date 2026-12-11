@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { isVersionConflict } from "@/components/pages/admin/AdminMarketing/home-announcements";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { adminService, ApiClientError, type AdminSale } from "@/service";
 import { SalePreview } from "./SalePreview";
@@ -81,6 +82,7 @@ export function SaleForm({
   onReload: () => void;
 }>) {
   const t = useTranslations("admin.sales");
+  const explain = useApiErrorText();
   const [form, setForm] = useState(initial);
   // Client errors show once a save was tried; a refusal from the API shows under its field.
   const [attempted, setAttempted] = useState(false);
@@ -146,7 +148,8 @@ export function SaleForm({
       const changedElsewhere = isVersionConflict(thrown);
       setConflict(changedElsewhere);
       setServerField(field);
-      setError(field ? null : changedElsewhere ? t("form.conflict") : t("form.errors.saveFailed"));
+      // Other refusals are named, e.g. SALE_BRANCH_SCOPE_UNSUPPORTED: a sale covers every branch (Q8).
+      setError(field ? null : changedElsewhere ? t("form.conflict") : explain(thrown, t("form.errors.saveFailed")));
       setReveal({ target: field ?? "general" });
     } finally {
       setBusy(false);

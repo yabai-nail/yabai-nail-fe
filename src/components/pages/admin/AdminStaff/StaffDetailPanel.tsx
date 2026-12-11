@@ -29,11 +29,14 @@ export function StaffDetailPanel({
   branchId,
   period,
   onEdit,
+  onSkillsSaved,
 }: Readonly<{
   member: StaffMember;
   branchId?: string | null;
   period: string;
   onEdit?: () => void;
+  /** Saving skills bumps the staff row's version, so the roster and detail reads reload (CLIENT-21). */
+  onSkillsSaved?: () => void;
 }>) {
   const t = useTranslations("admin.staff");
   const salonShare = staffSalonShare(member);
@@ -102,7 +105,7 @@ export function StaffDetailPanel({
 
         <Card className={cellClass}>
           <Card.Content className="p-4">
-            <StaffSkillsPanel staffId={member.id} staffVersion={member.version} />
+            <StaffSkillsPanel staffId={member.id} staffVersion={member.version} onSaved={onSkillsSaved} />
           </Card.Content>
         </Card>
 

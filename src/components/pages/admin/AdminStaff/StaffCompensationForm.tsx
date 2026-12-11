@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { formatMoney, parseWholeYen } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { todayAtSalon } from "@/lib/salon-date";
 import {
@@ -16,6 +17,7 @@ import {
 export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const canWrite = useAdminPermission("staff.compensation.write.branch");
   const query = useStaffCompensation(staffId);
   const compensation = query.data as StaffCompensation | undefined;
@@ -69,7 +71,7 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
       setAppRate("");
       void query.mutate();
     } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : t("compensation.saveFailed"));
+      setError(explain(thrown, t("compensation.saveFailed")));
     } finally {
       setBusy(false);
     }

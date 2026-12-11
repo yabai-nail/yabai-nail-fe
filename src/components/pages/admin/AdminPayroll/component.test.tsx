@@ -13,6 +13,7 @@ const harness = vi.hoisted(() => ({
   notify: vi.fn(),
   pay: vi.fn(),
   reload: vi.fn(),
+  exportStatus: { status: "READY" } as { status: string; errorCode?: string },
 }));
 
 vi.mock("react", async (load) => ({
@@ -25,7 +26,7 @@ vi.mock("react", async (load) => ({
   useRef: (value: unknown) => ({ current: value }),
   useEffect: (effect: () => (() => void)) => { harness.cleanups.push(effect()); },
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => true }) }));
+vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => true }), useLocale: () => "ja" }));
 vi.mock("@heroui/react", () => ({
   Button: "button",
   Card: Object.assign("card", { Header: "header", Content: "section" }),
@@ -44,7 +45,7 @@ vi.mock("@/service", () => ({
   useAdminBranch: () => ({ branchId: harness.branchId }),
   useAdminPermission: () => true,
   useAdminPayroll: () => ({ data: { rows: harness.rows }, mutate: harness.reload }),
-  useAdminReportExport: () => ({ data: { status: "READY" }, mutate: vi.fn() }),
+  useAdminReportExport: () => ({ data: harness.exportStatus, mutate: vi.fn() }),
 }));
 
 import { ApiClientError } from "@/service";
@@ -105,6 +106,7 @@ beforeEach(() => {
   harness.nextState = 0;
   harness.writes = [];
   harness.cleanups = [];
+  harness.exportStatus = { status: "READY" };
   vi.clearAllMocks();
 });
 
@@ -120,6 +122,9 @@ it("shows paid date only for a PAID payroll row", () => {
   expect(hasText(sheet(), "paidOn")).toBe(false);
   harness.rows = [{ ...row, status: "PAID" }];
   expect(hasText(sheet(), "paidOn")).toBe(true);
+  // A PAID row without paidOn or paidAt names no day.
+  harness.rows = [{ ...row, status: "PAID", paidAt: null }];
+  expect(hasText(sheet(), "paidOn")).toBe(false);
 });
 
 describe("pending reports block Pay", () => {
@@ -151,8 +156,18 @@ describe("pending reports block Pay", () => {
     harness.pay.mockRejectedValue(new ApiClientError({ message: "raw", code: "PAYROLL_HAS_PENDING_REPORTS", details: { pendingCount: 1 } }));
     action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09");
+    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09", 1170);
     expect(harness.writes).toContainEqual({ slot: 2, value: "errors.pendingReports" });
+    expect(harness.reload).toHaveBeenCalled();
+  });
+
+  it("pays the amount on screen, and reloads with a message when it changed meanwhile (C10)", async () => {
+    harness.rows = [open];
+    harness.pay.mockRejectedValue(new ApiClientError({ message: "raw", code: "PAYROLL_AMOUNT_CHANGED", details: { payable: 1500 } }));
+    action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(harness.pay).toHaveBeenCalledWith("hiro", "staff", "2026-09", 1170);
+    expect(harness.writes).toContainEqual({ slot: 2, value: "errors.amountChanged" });
     expect(harness.reload).toHaveBeenCalled();
   });
 });
@@ -171,7 +186,8 @@ describe("payroll export branch/month lifetime", () => {
     const pending = deferred<{ exportId: string; status: string }>();
     harness.create.mockReturnValue(pending.promise);
     action(sheet(), "exportSheet")!();
-    expect(harness.create).toHaveBeenCalledWith({ reportType: "PAYROLL_MONTHLY", format: "XLSX", filters: { branchId: "hiro", period: "2026-09" } });
+    // C14: the file is written in the reader's language.
+    expect(harness.create).toHaveBeenCalledWith({ reportType: "PAYROLL_MONTHLY", format: "XLSX", locale: "ja", filters: { branchId: "hiro", period: "2026-09" } });
     const writesBefore = harness.writes.length;
     harness.cleanups.forEach((cleanup) => cleanup());
     if (outcome === "resolve") pending.resolve({ exportId: "late-september", status: "QUEUED" });
@@ -191,6 +207,13 @@ describe("payroll export branch/month lifetime", () => {
     pending.resolve({ signedUrl: "https://example.test/old-september.xlsx" });
     await pending.promise;
     expect(harness.writes).toHaveLength(writesBefore);
+  });
+
+  it("names why a build failed instead of only saying it failed (CLIENT-41)", () => {
+    harness.exportStatus = { status: "FAILED", errorCode: "REPORT_NO_DATA" };
+    expect(hasText(sheet(true), "failedNoData")).toBe(true);
+    harness.exportStatus = { status: "READY" };
+    expect(hasText(sheet(true), "failedNoData")).toBe(false);
   });
 
   it("retains a successful export for the still-active sheet", async () => {

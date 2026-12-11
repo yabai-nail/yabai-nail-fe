@@ -206,6 +206,8 @@ GET /api/v1/admin/notification-campaigns
 DELETE /api/v1/admin/services/{serviceId}
 DELETE /api/v1/admin/branches/{branchId}
 DELETE /api/v1/admin/staff/{staffId}
+PATCH /api/v1/admin/branches/{branchId}/shifts/{shiftId}
+DELETE /api/v1/admin/branches/{branchId}/shifts/{shiftId}
 GET /api/v1/admin/services/{serviceId}/add-ons
 PUT /api/v1/admin/services/{serviceId}/add-ons
 GET /api/v1/branches/{branchId}/services/{serviceId}/add-ons

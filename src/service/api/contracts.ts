@@ -18,6 +18,8 @@ export interface ApiErrorDetail {
   readonly retryable?: boolean;
   readonly retryAfterSeconds?: number | null;
   readonly details?: unknown;
+  /** The bookings a refusal is about (shift, skill and leave refusals list them). */
+  readonly affectedAppointmentIds?: unknown;
 }
 
 export interface ApiErrorEnvelope {
@@ -31,6 +33,8 @@ export class ApiClientError extends Error {
   readonly requestId?: string;
   readonly retryable: boolean;
   readonly details?: unknown;
+  /** The bookings a refusal names, e.g. SHIFT_HAS_APPOINTMENTS or LEAVE_APPROVAL_REQUIRES_RESOLUTION. */
+  readonly affectedAppointmentIds?: ReadonlyArray<string>;
 
   constructor(input: {
     message: string;
@@ -39,6 +43,7 @@ export class ApiClientError extends Error {
     requestId?: string;
     retryable?: boolean;
     details?: unknown;
+    affectedAppointmentIds?: ReadonlyArray<string>;
   }) {
     super(input.message);
     this.name = "ApiClientError";
@@ -47,11 +52,16 @@ export class ApiClientError extends Error {
     this.requestId = input.requestId;
     this.retryable = input.retryable ?? true;
     this.details = input.details;
+    this.affectedAppointmentIds = input.affectedAppointmentIds;
   }
 }
 
 export function unwrapApiEnvelope<T>(envelope: ApiEnvelope<T>): T {
   return envelope.data;
+}
+
+function appointmentIdsOf(value: unknown): ReadonlyArray<string> | undefined {
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : undefined;
 }
 
 export function normalizeApiError(error: unknown): ApiClientError {
@@ -66,6 +76,7 @@ export function normalizeApiError(error: unknown): ApiClientError {
       requestId: payload?.meta?.requestId,
       retryable: payload?.error?.retryable ?? !error.response,
       details: payload?.error?.details ?? payload?.error?.fieldErrors,
+      affectedAppointmentIds: appointmentIdsOf(payload?.error?.affectedAppointmentIds),
     });
   }
 

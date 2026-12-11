@@ -85,6 +85,14 @@ export function canCreateStaff(draft: {
   return isAdminPhone(draft.phone) && isStrongTemporaryPassword(draft.password);
 }
 
+/**
+ * C12 / CLIENT-22: the roster row carries its login's phone at the top (null without a login);
+ * the detail read nests it under `account`.
+ */
+export function staffPhone(server: { readonly phone?: string | null; readonly account?: { readonly phone: string } | null }): string {
+  return server.phone ?? server.account?.phone ?? "";
+}
+
 /** The staff table's free-text search: the name or the phone, the two things an admin knows. */
 export function searchStaff(members: ReadonlyArray<StaffMember>, query: string): ReadonlyArray<StaffMember> {
   return members.filter((member) => matchesSearch(query, [member.name, member.phone]));

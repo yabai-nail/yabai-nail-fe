@@ -57,6 +57,7 @@ import type {
   AdminPayrollSheet,
   AdminSalesReport,
   AdminSalesReportPreview,
+  AdminSalesReportTotals,
 } from "./types";
 
 export function useAdminDashboard(branchId: string | null, localDate?: string) {
@@ -522,7 +523,9 @@ export function useAdminSalesReports(
   query?: Readonly<Record<string, string | number | undefined>>,
   enabled = true,
 ) {
-  return usePaginatedApiOperation<AdminSalesReport>(enabled ? "GET /api/v1/admin/sales-reports" : null, { query });
+  const result = usePaginatedApiOperation<AdminSalesReport>(enabled ? "GET /api/v1/admin/sales-reports" : null, { query });
+  // The list also carries per-status totals for the whole query (absent on an older API).
+  return result as typeof result & { readonly data?: { readonly totals?: AdminSalesReportTotals } };
 }
 
 /** Prices a draft without saving it; pass null while the form is incomplete. */

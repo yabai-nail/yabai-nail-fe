@@ -15,6 +15,8 @@ export interface ExecuteApiOperationOptions {
   readonly signal?: AbortSignal;
   readonly authScope?: AuthScope;
   readonly config?: Omit<AxiosRequestConfig, "method" | "url" | "params" | "data" | "headers" | "signal">;
+  /** Refusal codes the caller handles itself; the client raises no error toast for them. */
+  readonly quietErrorCodes?: ReadonlyArray<string>;
 }
 
 export async function executeApiOperation<T>(
@@ -31,7 +33,7 @@ export async function executeApiOperation<T>(
     headers["If-Match"] = String(options.version);
   }
 
-  const requestConfig: AxiosRequestConfig & { authScope?: AuthScope } = {
+  const requestConfig: AxiosRequestConfig & { authScope?: AuthScope; quietErrorCodes?: ReadonlyArray<string> } = {
     ...options.config,
     method: operation.method,
     url: buildOperationPath(operation, options.path),
@@ -40,6 +42,7 @@ export async function executeApiOperation<T>(
     ...(Object.keys(headers).length ? { headers } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.authScope ? { authScope: options.authScope } : {}),
+    ...(options.quietErrorCodes ? { quietErrorCodes: options.quietErrorCodes } : {}),
   };
   return apiRequest<T>(requestConfig);
 }
@@ -72,6 +75,9 @@ export async function executePaginatedApiOperation<T>(
   }
 
   const items: T[] = [];
+  // Collection-wide figures the API sends with every page (such as the sales-report
+  // `totals`) describe the whole result, so they are kept as the last page sent them.
+  let extras: Record<string, unknown> = {};
   const seenCursors = new Set<string>();
   let cursor = typeof options.query?.cursor === "string" ? options.query.cursor : undefined;
   let lastPageInfo: CursorPage<T>["pageInfo"];
@@ -93,6 +99,7 @@ export async function executePaginatedApiOperation<T>(
       : response as CursorPage<T>;
     items.push(...page.items);
     lastPageInfo = page.pageInfo;
+    extras = Object.fromEntries(Object.entries(page).filter(([key]) => key !== "items" && key !== "pageInfo"));
 
     if (!page.pageInfo?.hasNextPage) break;
     const nextCursor = page.pageInfo.endCursor;
@@ -104,6 +111,7 @@ export async function executePaginatedApiOperation<T>(
   }
 
   return {
+    ...extras,
     items,
     pageInfo: lastPageInfo
       ? { ...lastPageInfo, endCursor: null, hasNextPage: false, limit: items.length }

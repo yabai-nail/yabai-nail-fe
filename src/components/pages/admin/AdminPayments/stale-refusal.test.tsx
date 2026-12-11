@@ -1,0 +1,82 @@
+import type { ReactElement, ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => ({ reload: vi.fn(), adjust: vi.fn(), services: vi.fn() }));
+
+vi.mock("react", async (load) => ({
+  ...await load<typeof import("react")>(),
+  useState: (initial: unknown) => [typeof initial === "function" ? (initial as () => unknown)() : initial, vi.fn()],
+  useMemo: (compute: () => unknown) => compute(),
+  useRef: (initial: unknown) => ({ current: initial }),
+}));
+vi.mock("next-intl", () => ({
+  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
+  useFormatter: () => ({ dateTime: () => "10/12/2026" }),
+}));
+vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => "a1" }) }));
+vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
+vi.mock("@/service", () => ({
+  adminService: { updateAppointmentCheckoutAdjustments: harness.adjust, setAppointmentActualServices: harness.services },
+  useAdminAppointment: () => ({
+    data: { id: "a1", customerId: "c1", branchId: "hiro", staffId: "s1", serviceIds: ["svc"], startsAt: "2026-12-10T01:00:00.000Z", endsAt: "2026-12-10T02:00:00.000Z", status: "AWAITING_PAYMENT", total: 8000, discount: 0, version: 5 },
+    error: undefined,
+    isLoading: false,
+    mutate: harness.reload,
+  }),
+  useAdminAppointmentPayments: () => ({ data: { items: [] }, mutate: vi.fn() }),
+  useAdminBranch: () => ({ branchId: "hiro" }),
+  useAdminBranchDetail: () => ({ data: { timezone: "Asia/Tokyo" } }),
+  useAdminCustomers: () => ({ data: { items: [] }, mutate: vi.fn() }),
+  useAdminServices: () => ({ data: { items: [] } }),
+  useAdminServiceAddons: () => ({ data: undefined }),
+  useAdminStaff: () => ({ data: { items: [] } }),
+  useAdminPermission: () => true,
+}));
+
+import { AdminPaymentsComponent } from "./component";
+
+type Props = Record<string, unknown>;
+
+function find(node: ReactNode, name: string): ReactElement<Props> | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) { const found = find(child, name); if (found) return found; }
+  } else if (node && typeof node === "object" && "props" in node) {
+    const element = node as ReactElement<Props & { children?: ReactNode }>;
+    if (typeof element.type === "function" && element.type.name === name) return element;
+    return find(element.props.children, name);
+  }
+}
+
+function checkout() {
+  const screen = AdminPaymentsComponent() as ReactElement<Props>;
+  return (screen.type as (props: Props) => ReactNode)(screen.props);
+}
+
+const changed = (status: number) => Object.assign(new Error("Du lieu da thay doi."), { code: status === 412 ? "PRECONDITION_FAILED" : "VERSION_CONFLICT", status });
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("checkout writes refused because the appointment changed elsewhere (CLIENT-32)", () => {
+  it.each([409, 412])("discount and note: reloads the appointment after a %s and explains it", async (status) => {
+    harness.adjust.mockRejectedValueOnce(changed(status));
+    const save = find(checkout(), "PaymentSummaryPanel")!.props.onSaveAdjustments as (discount: number, reason: string, note: string) => Promise<string | null>;
+    expect(await save(500, "Regular", "")).toBe(status === 412 ? "PRECONDITION_FAILED" : "VERSION_CONFLICT");
+    expect(harness.adjust).toHaveBeenCalledWith("hiro", "a1", expect.anything(), 5, expect.any(String));
+    expect(harness.reload).toHaveBeenCalledWith();
+  });
+
+  it.each([409, 412])("services: reloads the appointment after a %s", async (status) => {
+    harness.services.mockRejectedValueOnce(changed(status));
+    const panel = find(checkout(), "ServiceCheckoutPanel")!.props;
+    const save = panel.onSave as (invoice: unknown) => Promise<string | null>;
+    await save(panel.invoice);
+    expect(harness.reload).toHaveBeenCalledWith();
+  });
+
+  it("keeps the appointment for a refusal that says nothing about its version", async () => {
+    harness.adjust.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "VALIDATION_FAILED", status: 422 }));
+    const save = find(checkout(), "PaymentSummaryPanel")!.props.onSaveAdjustments as (discount: number, reason: string, note: string) => Promise<string | null>;
+    await save(500, "Regular", "");
+    expect(harness.reload).not.toHaveBeenCalled();
+  });
+});

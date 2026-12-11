@@ -30,6 +30,16 @@ describe("executeApiOperation", () => {
     });
   });
 
+  it("passes the caller's quiet refusal codes to the client (CLIENT-20)", async () => {
+    await executeApiOperation("POST /api/v1/admin/branches/{branchId}/shifts", {
+      path: { branchId: "b1" },
+      body: { localDate: "2026-12-11" },
+      quietErrorCodes: ["SHIFT_OVERLAP"],
+    });
+
+    expect(apiRequest).toHaveBeenCalledWith(expect.objectContaining({ quietErrorCodes: ["SHIFT_OVERLAP"] }));
+  });
+
   it("adds idempotency and version headers to writes", async () => {
     const operation: ApiOperationId =
       "PATCH /api/v1/admin/services/{serviceId}";
@@ -95,6 +105,17 @@ describe("executeApiOperation", () => {
       items: [{ id: "first" }, { id: "second" }],
       pageInfo: { endCursor: null, hasNextPage: false, limit: 2 },
     });
+  });
+
+  it("keeps the collection-wide figures the API sends with the pages (C11 totals)", async () => {
+    const totals = { APPROVED: { count: 101, grossAmount: 808000, platformFee: 0, staffAmount: 404000, salonAmount: 404000 } };
+    apiRequest
+      .mockResolvedValueOnce({ items: [{ id: "first" }], pageInfo: { endCursor: "next", hasNextPage: true, limit: 100 }, totals })
+      .mockResolvedValueOnce({ items: [{ id: "second" }], pageInfo: { endCursor: null, hasNextPage: false, limit: 100 }, totals });
+
+    const result = await executePaginatedApiOperation<{ id: string }>("GET /api/v1/admin/sales-reports");
+
+    expect(result).toMatchObject({ items: [{ id: "first" }, { id: "second" }], totals });
   });
 
   it("rejects a repeated pagination cursor instead of returning partial data", async () => {

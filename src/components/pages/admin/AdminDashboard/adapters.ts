@@ -4,6 +4,7 @@
 // not carry the field yet.
 
 import { formatMoney } from "@/lib/admin-format";
+import { todayAtSalon } from "@/lib/salon-date";
 import type { Translator } from "@/i18n/config";
 import type { AdminDashboardKpi, RevenueReport } from "@/service";
 import type { DashboardMetric, MetricIcon, MetricTone, StaffMember } from "./data";
@@ -287,9 +288,21 @@ export function buildPaymentMethodRows(
 
 // -- Staff panel -----------------------------------------------------------------
 
+/**
+ * Who works today (CLIENT-43): a WORK shift on the branch's today, the rule the dashboard's
+ * working-staff count uses. The profile's active flag alone said nothing about today.
+ */
+export function workingStaffIds(
+  shifts: ReadonlyArray<{ readonly staffId: string; readonly localDate: string; readonly type?: string }>,
+  today: string,
+): ReadonlySet<string> {
+  return new Set(shifts.filter((shift) => shift.localDate === today && (shift.type ?? "WORK") === "WORK").map((shift) => shift.staffId));
+}
+
 export function buildStaffCards(
   rows: ReadonlyArray<Record<string, unknown>> | undefined,
   t: Translator,
+  workingToday: ReadonlySet<string> | null = null,
 ): ReadonlyArray<StaffMember> {
   if (!rows) return [];
   return rows.map((row, index) => {
@@ -304,7 +317,7 @@ export function buildStaffCards(
       id,
       name,
       initials: toInitials(name),
-      status: status?.toUpperCase() === "ACTIVE" ? "working" : "off",
+      status: workingToday === null ? "unknown" : status?.toUpperCase() === "ACTIVE" && workingToday.has(id) ? "working" : "off",
       revenue: formatOptionalMoney(readNumber(row, ["revenue", "revenue"])),
       payout: formatOptionalMoney(readNumber(row, ["commissionAmount", "commission", "commission"])),
     };
@@ -435,6 +448,16 @@ function toIsoDate(date: Date): string {
 }
 
 // `to` is exclusive, matching the backend's `toExclusive` reporting window.
+/**
+ * Today at the branch as a local-midnight Date, the input revenueRange expects. The API reads the
+ * range's bare dates as the branch's days (CLIENT-39), so "today" has to be the branch's too, not
+ * the browser's: a manager abroad near midnight asked for the wrong day.
+ */
+export function branchToday(timeZone?: string): Date {
+  const [year, month, day] = todayAtSalon(timeZone).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
 export function revenueRange(
   preset: RevenueRangePreset,
   today: Date,

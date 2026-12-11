@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelection";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { resolveVisibleSelection } from "@/lib/admin-selection";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   ApiClientError,
@@ -58,7 +59,13 @@ import {
   getAppointmentViewRange,
   shiftAppointmentDate,
 } from "./date-utils";
-import { normalizeAppointmentStatus } from "./status";
+import {
+  isCancellable,
+  isReschedulable,
+  isStaleAppointmentRefusal,
+  lifecycleActionsFor,
+  normalizeAppointmentStatus,
+} from "./status";
 import { bookedServices } from "./booked-services";
 
 const lifecycleSuccessKeys: Record<AppointmentLifecycleAction, "checkInDone" | "serviceStarted" | "serviceCompleted" | "noShowDone"> = {
@@ -138,6 +145,25 @@ function resolveStaff(staffId: string, byId: Map<string, AdminStaffMember>, t: T
 }
 
 /**
+ * CLIENT-13: a technician may not read the branch's customer or staff lists (403 by design), so
+ * the selected visit takes its names from its own detail read, which carries the checkout names.
+ */
+export function withCheckoutNames(appointment: Appointment, detail: ServerAppointment | undefined): Appointment {
+  if (detail?.id !== appointment.id) return appointment;
+  const customer = detail.checkoutCustomer;
+  const staff = detail.checkoutStaff;
+  return {
+    ...appointment,
+    customer: customer?.displayName
+      ? { ...appointment.customer, name: customer.displayName, initials: deriveInitials(customer.displayName), phone: customer.phone }
+      : appointment.customer,
+    staff: staff?.displayName
+      ? { ...appointment.staff, name: staff.displayName, initials: deriveInitials(staff.displayName) }
+      : appointment.staff,
+  };
+}
+
+/**
  * Server AdminAppointment carries ids + timestamps; the fixture Appointment
  * expects joined display shapes (customer / service / staff records) and
  * date / time split fields. Names come from parallel `useAdminCustomers` /
@@ -166,16 +192,9 @@ function toFixtureAppointment(
     note: server.note ?? "",
     serverStatus: server.status,
     version: server.version,
+    startsAt: server.startsAt,
   };
 }
-
-// Which BE status → which set of lifecycle transitions are enabled. Anything
-// not listed = terminal (no action bar).
-const LIFECYCLE_BY_STATUS: Record<string, ReadonlyArray<AppointmentLifecycleAction>> = {
-  CONFIRMED: ["check-in", "no-show"],
-  CHECKED_IN: ["service-start", "no-show"],
-  IN_SERVICE: ["service-complete"],
-};
 
 export function AdminAppointmentsComponent({
   initialCreate = false,
@@ -189,6 +208,7 @@ export function AdminAppointmentsComponent({
 }>) {
   const t = useTranslations("admin.appointments");
   const tc = useTranslations("admin.common");
+  const explain = useApiErrorText();
   const router = useRouter();
   const { branchId } = useAdminBranch();
   const { data: branch } = useBranch(branchId);
@@ -225,7 +245,11 @@ export function AdminAppointmentsComponent({
   // Parallel joins: appointment rows arrive with ids; the name-resolvers
   // hand back their own lookup, and the adapter fills the joined record so
   // the detail panel reads real names instead of "Khách #xxxxx".
-  const { data: customersData } = useAdminCustomers(branchId);
+  // CLIENT-13: a technician has neither list (403 by design); the calendar's resources and the
+  // detail read name their visits instead, as on the payments screen.
+  const canReadCustomers = useAdminPermission("customer.read.branch");
+  const canReadStaff = useAdminPermission("staff.read.branch");
+  const { data: customersData } = useAdminCustomers(canReadCustomers ? branchId : null);
   // Exact branch-scoped lookup also resolves customers outside the first list page.
   const prefillCustomer = useAdminCustomer(branchId, canCreate && prefillCustomerId && !customersData?.items.some((c) => c.id === prefillCustomerId) ? prefillCustomerId : null);
   const customers = useMemo(() => {
@@ -237,14 +261,14 @@ export function AdminAppointmentsComponent({
   const customerPrefillMessage = prefillCustomerId && !customers.some((c) => c.id === prefillCustomerId)
     ? t(prefillCustomer.isLoading ? "form.customerPrefillLoading" : "form.customerPrefillUnavailable")
     : undefined;
-  const { data: staffData } = useAdminStaff();
+  const { data: staffData } = useAdminStaff(undefined, canReadStaff);
   const { data: servicesData } = useAdminServices();
   const { data: categoriesData } = useAdminServiceCategories();
   const lookups = useMemo(() => ({
     customers: new Map(customers.map((c) => [c.id, c] as const)),
-    staff: new Map((staffData?.items ?? []).map((s) => [s.id, s] as const)),
+    staff: new Map([...(data?.resources ?? []), ...(staffData?.items ?? [])].map((s) => [s.id, s] as const)),
     services: new Map((servicesData?.items ?? []).map((s) => [s.id, s] as const)),
-  }), [customers, staffData, servicesData]);
+  }), [customers, data, staffData, servicesData]);
   // The API requires an active base service offered by this branch and a staff
   // member skilled in that service. Keep display lookups global for old rows.
   const formOptions = useMemo(() => {
@@ -298,8 +322,11 @@ export function AdminAppointmentsComponent({
     const inRange = getAppointmentsInRange(appointments, viewRange.start, viewRange.end);
     return status === "all" ? inRange : inRange.filter((appointment) => appointment.status === status);
   }, [appointments, status, viewRange]);
-  const selectedAppointment = resolveVisibleSelection(visibleCalendarAppointments, selectedId);
-  const selectedPhotoDetail = useAdminAppointment(branchId, selectedAppointment?.id ?? null);
+  const visibleSelection = resolveVisibleSelection(visibleCalendarAppointments, selectedId);
+  const selectedPhotoDetail = useAdminAppointment(branchId, visibleSelection?.id ?? null);
+  const selectedAppointment = visibleSelection && withCheckoutNames(visibleSelection, selectedPhotoDetail.data);
+  const withSelectedNames = (rows: ReadonlyArray<Appointment>) =>
+    rows.map((row) => (row.id === selectedAppointment?.id ? selectedAppointment : row));
   const summary = useMemo(
     () => getAppointmentSummary(filterAppointments(appointments, { date: selectedDate, status: "all" })),
     [appointments, selectedDate],
@@ -323,7 +350,10 @@ export function AdminAppointmentsComponent({
           staffId: draft.staff.id,
         },
         selectedAppointment.version,
-      );
+      ).catch((thrown: unknown) => {
+        if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+        throw thrown;
+      });
       setSelectedDate(draft.date);
     } else if (formMode === "create") {
       const created = await adminService.createAppointment(branchId, {
@@ -371,9 +401,9 @@ export function AdminAppointmentsComponent({
       notifySuccess(tc(lifecycleSuccessKeys[action]));
       void mutateAppointments();
     } catch (thrown) {
-      setLifecycleError(
-        thrown instanceof Error ? thrown.message : t("error.lifecycle"),
-      );
+      setLifecycleError(explain(thrown, t("error.lifecycle")));
+      // Changed on another device: reload so the panel offers what the status allows now.
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setLifecyclePending(null);
     }
@@ -405,9 +435,8 @@ export function AdminAppointmentsComponent({
         void mutateAppointments();
         return;
       }
-      setAssignError(
-        thrown instanceof Error ? thrown.message : t("error.assign"),
-      );
+      setAssignError(explain(thrown, t("error.assign")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setAssignSubmitting(false);
     }
@@ -434,9 +463,8 @@ export function AdminAppointmentsComponent({
       setIsActualOpen(false);
       void mutateAppointments();
     } catch (thrown) {
-      setActualError(
-        thrown instanceof Error ? thrown.message : t("error.actualServices"),
-      );
+      setActualError(explain(thrown, t("error.actualServices")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setActualSubmitting(false);
     }
@@ -458,9 +486,7 @@ export function AdminAppointmentsComponent({
       void selectedPhotoDetail.mutate();
       void mutateAppointments();
     } catch (thrown) {
-      setPhotoError(
-        thrown instanceof Error ? thrown.message : t("error.photo"),
-      );
+      setPhotoError(explain(thrown, t("error.photo")));
     } finally {
       setPhotoSubmitting(false);
     }
@@ -483,7 +509,8 @@ export function AdminAppointmentsComponent({
       await mutateAppointments();
       setIsCancelOpen(false);
     } catch (thrown) {
-      setCancelError(thrown instanceof Error ? thrown.message : t("error.cancel"));
+      setCancelError(explain(thrown, t("error.cancel")));
+      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
     } finally {
       setCancelPending(false);
     }
@@ -513,13 +540,13 @@ export function AdminAppointmentsComponent({
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
         <section className="min-w-0" aria-label={t("regionList")}>
-          <AppointmentList appointments={visibleDayAppointments} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
+          <AppointmentList appointments={withSelectedNames(visibleDayAppointments)} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
           <AppointmentSummary summary={summary} />
         </section>
 
         <AppointmentCalendar
           view={view}
-          appointments={visibleCalendarAppointments}
+          appointments={withSelectedNames(visibleCalendarAppointments)}
           selectedDate={selectedDate}
           selectedId={selectedAppointment?.id ?? null}
           onSelect={setSelectedId}
@@ -530,18 +557,14 @@ export function AdminAppointmentsComponent({
             <AppointmentDetailPanel
               photos={selectedPhotoDetail.data?.id === selectedAppointment.id ? selectedPhotoDetail.data.photos : undefined}
               appointment={selectedAppointment}
-              lifecycleActions={
-                selectedAppointment.serverStatus
-                  ? (LIFECYCLE_BY_STATUS[selectedAppointment.serverStatus] ?? []).filter((action) => canLifecycle[action])
-                  : []
-              }
+              lifecycleActions={lifecycleActionsFor(selectedAppointment.serverStatus, selectedAppointment.startsAt, new Date()).filter((action) => canLifecycle[action])}
               lifecyclePending={lifecyclePending}
               lifecycleError={lifecycleError}
               onLifecycle={(action) =>
                 runLifecycle(action, selectedAppointment.id, selectedAppointment.version)
               }
-              onEdit={canReschedule ? () => setFormMode("edit") : undefined}
-              onCancel={canCancel ? () => { setCancelError(null); setIsCancelOpen(true); } : undefined}
+              onEdit={canReschedule && isReschedulable(selectedAppointment.serverStatus) ? () => setFormMode("edit") : undefined}
+              onCancel={canCancel && isCancellable(selectedAppointment.serverStatus) ? () => { setCancelError(null); setIsCancelOpen(true); } : undefined}
               onMessage={canMessage ? () => router.push("/admin/messages") : undefined}
               onPayment={canTakePayment ? () => router.push(`/admin/payments?appointmentId=${encodeURIComponent(selectedAppointment.id)}`) : undefined}
               onAssignStaff={
@@ -581,6 +604,7 @@ export function AdminAppointmentsComponent({
           appointment={formMode === "edit" ? selectedAppointment : null}
           appointments={appointments}
           defaultDate={selectedDate}
+          timeZone={timeZone}
           branchId={branchId}
           options={formOptions}
           initialCustomerId={formMode === "create" ? prefillCustomerId : undefined}

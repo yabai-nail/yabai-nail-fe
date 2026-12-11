@@ -4,6 +4,7 @@ import { PhotoIcon } from "@heroicons/react/24/outline";
 import { Button, Modal } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { adminMediaService } from "@/service";
 import type { Appointment } from "./data";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
@@ -22,6 +23,7 @@ export function AttachPhotoModal({
   error?: string | null;
 }>) {
   const t = useTranslations("admin.appointments");
+  const explain = useApiErrorText();
   const [file, setFile] = useState<File | null>(null);
   const [kind, setKind] = useState<"BEFORE" | "AFTER" | "OTHER">("AFTER");
   const [note, setNote] = useState("");
@@ -42,7 +44,7 @@ export function AttachPhotoModal({
       const mediaId = await adminMediaService.uploadFile(file);
       onConfirm({ mediaId, kind, note: note.trim() || undefined });
     } catch (thrown) {
-      setUploadError(thrown instanceof Error ? thrown.message : t("photo.genericFailed"));
+      setUploadError(explain(thrown, t("photo.genericFailed")));
     } finally {
       setUploading(false);
     }

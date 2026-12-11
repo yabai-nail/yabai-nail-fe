@@ -43,5 +43,17 @@ describe("API contracts", () => {
       retryable: false,
       status: 422,
     });
+    expect(error.affectedAppointmentIds).toBeUndefined();
+  });
+
+  it("keeps the bookings a refusal names (C1, C3, C4)", () => {
+    const response = {
+      status: 409,
+      data: { error: { code: "SHIFT_HAS_APPOINTMENTS", message: "Ca con lich hen.", affectedAppointmentIds: ["a1", "a2"] } },
+    } as AxiosResponse;
+
+    const error = normalizeApiError(new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, response));
+
+    expect(error).toMatchObject({ code: "SHIFT_HAS_APPOINTMENTS", status: 409, affectedAppointmentIds: ["a1", "a2"] });
   });
 });

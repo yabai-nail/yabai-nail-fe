@@ -2,12 +2,13 @@
 
 import { ArrowDownTrayIcon, ChevronLeftIcon, ChevronRightIcon, LockOpenIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Modal } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { MonthPicker } from "@/components/blocks/admin/MonthPicker";
 import { formatMoney } from "@/lib/admin-format";
+import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   adminService,
@@ -19,7 +20,8 @@ import {
   type AdminReportExport,
 } from "@/service";
 import { exportStatusLabel } from "../AdminReports/data";
-import { currentMonth, formatPeriod, isMonth, payrollErrorKey, pendingReportCount, shiftMonth } from "./data";
+import { exportFailureKey, exportLocaleOf } from "../AdminDashboard/overview/export-state";
+import { changedPayable, currentMonth, formatPeriod, isMonth, paidOnDate, payrollErrorKey, pendingReportCount, shiftMonth } from "./data";
 
 type Confirm = { readonly kind: "pay" | "unlock"; readonly row: AdminPayrollRow };
 type ExportKind = "PAYROLL_MONTHLY" | "SALES_REPORTS_MONTHLY";
@@ -43,6 +45,9 @@ function PayrollSheet({ branchId, period, setPeriod }: {
 }) {
   const t = useTranslations("admin.payroll");
   const tr = useTranslations("admin.reports");
+  const tx = useTranslations("admin.dashboard.overview.export");
+  const locale = useLocale();
+  const explainApi = useApiErrorText();
   const canPay = useAdminPermission("payroll.pay.branch");
   const canUnlock = useAdminPermission("payroll.unlock.all");
   const canExport = useAdminPermission("report.export.all");
@@ -62,8 +67,12 @@ function PayrollSheet({ branchId, period, setPeriod }: {
   const explain = (thrown: unknown): string => {
     const key = payrollErrorKey(thrown);
     if (key === "pendingReports") return t("errors.pendingReports", { count: pendingReportCount(thrown) });
+    if (key === "amountChanged") {
+      const payable = changedPayable(thrown);
+      return t("errors.amountChanged", { amount: payable === null ? "—" : formatMoney(payable) });
+    }
     if (key) return t(`errors.${key}`);
-    return thrown instanceof Error && thrown.message ? thrown.message : t("actionFailed");
+    return explainApi(thrown, t("actionFailed"));
   };
 
   const run = async (action: Confirm) => {
@@ -72,7 +81,8 @@ function PayrollSheet({ branchId, period, setPeriod }: {
     setActionError(null);
     try {
       if (action.kind === "pay") {
-        await adminService.markPayrollPaid(branchId, action.row.staffId, period);
+        // The amount on screen: if a report changed it since the sheet loaded, nothing is paid (C10).
+        await adminService.markPayrollPaid(branchId, action.row.staffId, period, action.row.payable);
         notifySuccess(t("paid", { name: action.row.displayName }));
       } else {
         await adminService.unlockPayroll(branchId, action.row.staffId, period);
@@ -81,8 +91,10 @@ function PayrollSheet({ branchId, period, setPeriod }: {
       void sheet.mutate();
     } catch (thrown) {
       setActionError(explain(thrown));
-      // A report was filed after the sheet loaded: reload it so the row shows the count and Pay locks.
-      if (payrollErrorKey(thrown) === "pendingReports") void sheet.mutate();
+      // A report was filed or decided after the sheet loaded: reload it so the row shows the count
+      // and Pay locks, or shows the new amount to pay.
+      const key = payrollErrorKey(thrown);
+      if (key === "pendingReports" || key === "amountChanged") void sheet.mutate();
     } finally {
       setBusy(null);
     }
@@ -94,7 +106,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
     setActionError(null);
     setDownloadUrl(null);
     try {
-      const info = await adminService.createReportExport({ reportType, format: "XLSX", filters: { branchId, period } });
+      const info = await adminService.createReportExport({ reportType, format: "XLSX", locale: exportLocaleOf(locale), filters: { branchId, period } });
       if (!mounted.current) return;
       notifySuccess(t("exportQueued"));
       setExportInfo(info);
@@ -143,6 +155,10 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                 {t("exportLine", { status: exportStatusLabel((exportStatus.data?.status as string | undefined) ?? exportInfo.status, tr) })}
                 <button type="button" className="underline" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button>
               </span>
+            ) : null}
+            {/* A failed build names its cause, as the overview's export does (CLIENT-41). */}
+            {exportInfo && exportStatus.data?.status === "FAILED" ? (
+              <span role="alert" className="text-xs text-admin-danger">{tx(exportFailureKey(exportStatus.data.errorCode))}</span>
             ) : null}
             {downloadUrl ? (
               <a href={downloadUrl} target="_blank" rel="noreferrer" className="min-h-9 rounded-lg border border-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent">{t("download")}</a>
@@ -196,7 +212,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                     <td className="px-3 py-3 text-right font-bold text-admin-ink">{formatMoney(row.payable)}</td>
                     <td className="px-3 py-3">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}>{t(`status.${row.status}`)}</span>
-                      {row.status === "PAID" && row.paidAt ? <div className="mt-1 text-xs text-admin-muted">{t("paidOn", { date: row.paidAt.slice(0, 10) })}</div> : null}
+                      {row.status === "PAID" && paidOnDate(row) ? <div className="mt-1 text-xs text-admin-muted">{t("paidOn", { date: paidOnDate(row) ?? "" })}</div> : null}
                       {row.pendingCount > 0 ? (
                         <div className="mt-1">
                           <span className="inline-flex rounded-full bg-admin-soft px-2 py-0.5 text-xs font-semibold text-admin-warning">{t("pendingBadge", { count: row.pendingCount })}</span>

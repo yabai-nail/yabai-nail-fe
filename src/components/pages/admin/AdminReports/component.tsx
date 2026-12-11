@@ -1,9 +1,12 @@
 "use client";
 
 import { Button, Card } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
+import { useApiErrorText } from "@/lib/api-error-text";
+import { todayAtSalon } from "@/lib/salon-date";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { notifySuccess } from "@/lib/app-toast";
 import { paginate } from "@/lib/admin-pagination";
@@ -30,13 +33,19 @@ import {
   resolveReportIdentifiers,
   tableColumns,
   type ReportKind,
+  defaultReportRange,
+  shiftDateKey,
 } from "./data";
+import { exportFailureKey, exportLocaleOf } from "../AdminDashboard/overview/export-state";
 
 const kinds: ReadonlyArray<ReportKind> = ["revenue", "branches", "customers", "staff"];
 
 export function AdminReportsComponent() {
   const t = useTranslations("admin.reports");
   const tc = useTranslations("admin.common");
+  const tx = useTranslations("admin.dashboard.overview.export");
+  const locale = useLocale();
+  const explain = useApiErrorText();
   const canReadRevenue = useAdminPermission("report.revenue.read.all");
   const canReadCustomers = useAdminPermission("report.customer.read.all");
   const canReadStaff = useAdminPermission("report.staff.read.all");
@@ -52,11 +61,14 @@ export function AdminReportsComponent() {
   const [requestedKind, setRequestedKind] = useState<ReportKind>(() => visibleKinds[0] ?? "revenue");
   const [page, setPage] = useState(1);
   const kind = visibleKinds.includes(requestedKind) ? requestedKind : visibleKinds[0] ?? "revenue";
-  const revenue = useRevenueReport(undefined, undefined, canReadRevenue);
-  const reportPeriod = revenue.data ? { from: revenue.data.from, toExclusive: revenue.data.toExclusive } : undefined;
-  const branches = useAdminBranchesReport(reportPeriod, canReadRevenue && !!reportPeriod);
-  const customers = useAdminCustomersReport(reportPeriod, canReadCustomers && (!canReadRevenue || !!reportPeriod));
-  const staff = useAdminStaffPerformanceReport(reportPeriod, canReadStaff && (!canReadRevenue || !!reportPeriod));
+  // The range every tab reads (CLIENT-44). It used to be the API's fixed last 30 days. Inclusive
+  // days at the salon; the API takes a date-only `from` and an exclusive end on the salon's days.
+  const [range, setRange] = useState(() => defaultReportRange(todayAtSalon()));
+  const reportPeriod = { from: range.from, toExclusive: shiftDateKey(range.to, 1) };
+  const revenue = useRevenueReport(reportPeriod.from, reportPeriod.toExclusive, canReadRevenue);
+  const branches = useAdminBranchesReport(reportPeriod, canReadRevenue);
+  const customers = useAdminCustomersReport(reportPeriod, canReadCustomers);
+  const staff = useAdminStaffPerformanceReport(reportPeriod, canReadStaff);
   const needsBranchLookup = kind === "branches";
   const needsCustomerLookup = kind === "customers";
   const needsStaffLookup = kind === "staff";
@@ -107,6 +119,15 @@ export function AdminReportsComponent() {
     setExportError(null);
   };
 
+  // A new range is a new report: start from its first page, with no export of the old one.
+  const changeRange = (next: { from: string; to: string }) => {
+    setRange(next);
+    setPage(1);
+    setExportInfo(null);
+    setDownloadUrl(null);
+    setExportError(null);
+  };
+
   const createExport = async () => {
     if (!exportPeriod) return;
     setExportBusy(true);
@@ -115,12 +136,13 @@ export function AdminReportsComponent() {
     try {
       const info = await adminService.createReportExport({
         reportType: exportKindOf[kind],
+        locale: exportLocaleOf(locale),
         filters: exportPeriod,
       });
       notifySuccess(tc("reportExportCreated"));
       setExportInfo(info);
     } catch (err) {
-      setExportError(err instanceof Error && err.message ? err.message : t("createFailed"));
+      setExportError(explain(err, t("createFailed")));
     } finally {
       setExportBusy(false);
     }
@@ -133,7 +155,7 @@ export function AdminReportsComponent() {
       const res = await adminService.reportExportDownloadUrl(exportInfo.exportId);
       setDownloadUrl(res.signedUrl);
     } catch (err) {
-      setExportError(err instanceof Error && err.message ? err.message : t("linkFailed"));
+      setExportError(explain(err, t("linkFailed")));
     }
   };
 
@@ -154,11 +176,30 @@ export function AdminReportsComponent() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <AdminDateField
+            id="report-from"
+            ariaLabel={t("range.from")}
+            className="w-40"
+            value={range.from}
+            onChange={(from) => changeRange({ from, to: from > range.to ? from : range.to })}
+          />
+          <span aria-hidden className="text-xs text-admin-muted">–</span>
+          <AdminDateField
+            id="report-to"
+            ariaLabel={t("range.to")}
+            className="w-40"
+            value={range.to}
+            onChange={(to) => changeRange({ from: to < range.from ? to : range.from, to })}
+          />
           {canExport && exportInfo ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
               {t("exportLine", { status: exportStatusLabel((exportStatus.data?.status as string | undefined) ?? exportInfo.status, t) })}
               <button type="button" className="underline" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button>
             </span>
+          ) : null}
+          {/* A failed build names its cause, as the overview's export does (CLIENT-41). */}
+          {canExport && exportInfo && exportStatus.data?.status === "FAILED" ? (
+            <span role="alert" className="text-xs text-admin-danger">{tx(exportFailureKey(exportStatus.data.errorCode))}</span>
           ) : null}
           {canExport && downloadUrl ? (
             <a
@@ -188,7 +229,7 @@ export function AdminReportsComponent() {
 
       {exportError ? <p className="mb-3 text-xs text-admin-danger" role="alert">{exportError}</p> : null}
       {active.error ? (
-        <p className="mb-3 text-xs text-admin-danger">{t("loadFailed")}</p>
+        <p className="mb-3 text-xs text-admin-danger">{explain(active.error, t("loadFailed"))}</p>
       ) : active.isLoading ? (
         <p className="mb-3 text-xs text-admin-muted">{t("loading")}</p>
       ) : null}
