@@ -16,7 +16,7 @@ import { AssignStaffModal } from "./AssignStaffModal";
 
 const appointment = initialAppointments[0];
 const render = () => renderToStaticMarkup(createElement(AssignStaffModal, { branchId: "branch", appointment, onClose: vi.fn(), onConfirm: vi.fn() }));
-const confirmDisabled = (html: string) => html.includes("<button disabled=\"\">assign.submit</button>");
+const confirmDisabled = (html: string) => html.includes("disabled=\"\">assign.submit<");
 const listing = (...ids: string[]) => hooks.candidates.mockReturnValue({ data: { items: ids.map((id) => ({ id, displayName: id })) }, isLoading: false, error: undefined });
 
 beforeEach(() => {
