@@ -188,6 +188,7 @@ export function AppointmentFormModal({
                   <div className="sm:col-span-2">
                     <Field id="appointment-customer" label={t("form.customer")} error={errors.customer} isControlLabelled={false}>
                       <AppointmentCustomerPicker
+                        branchId={branchId}
                         customers={options.customers}
                         value={draft.customer.id}
                         onChange={(id) => setDraft({ ...draft, customer: options.customers.find((item) => item.id === id) ?? draft.customer })}

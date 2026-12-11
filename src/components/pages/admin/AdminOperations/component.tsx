@@ -56,6 +56,8 @@ export function AdminOperationsComponent() {
   const { branchId } = useAdminBranch();
   const canRefund = useAdminPermission("refund.create.branch");
   const canResolveQueue = useAdminPermission("appointment.queue.read.branch");
+  // CLIENT-34: the lookup answers whoever may read the branch's customers or check visits in.
+  const canLookUpCustomers = useAdminPermission("customer.read.branch", "appointment.checkin.branch");
 
   if (!branchId) {
     return (
@@ -77,7 +79,7 @@ export function AdminOperationsComponent() {
         <div className="grid gap-4 lg:grid-cols-2">
           {canResolveQueue ? <CheckInForm branchId={branchId} /> : null}
           {canResolveQueue ? <MembershipForm branchId={branchId} /> : null}
-          <CustomerLookup branchId={branchId} />
+          {canLookUpCustomers ? <CustomerLookup branchId={branchId} /> : null}
         </div>
       </div>
     </AdminPageLayout>
