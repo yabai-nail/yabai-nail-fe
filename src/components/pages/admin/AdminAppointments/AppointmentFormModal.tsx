@@ -5,6 +5,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import {
   hasAppointmentConflict,
   initialAppointmentCustomer,
+  lastBookableDate,
   eligibleStaffForServices,
   validateAppointmentDraft,
   type AppointmentDraftErrors,
@@ -68,6 +69,7 @@ export function AppointmentFormModal({
   appointment,
   appointments,
   defaultDate,
+  timeZone,
   branchId,
   options,
   initialCustomerId,
@@ -78,6 +80,8 @@ export function AppointmentFormModal({
   appointment: Appointment | null;
   appointments: ReadonlyArray<Appointment>;
   defaultDate: string;
+  /** The branch's zone, for the salon-local day the API's booking window ends on (CLIENT-37). */
+  timeZone?: string;
   branchId: string | null;
   options: AppointmentFormOptions;
   initialCustomerId?: string;
@@ -122,7 +126,7 @@ export function AppointmentFormModal({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const submission: AppointmentDraft = { ...draft, endTime: effectiveEnd, addonIds: addon.ids };
-    const nextErrors = validateAppointmentDraft(submission, t);
+    const nextErrors = validateAppointmentDraft(submission, t, lastBookableDate(new Date(), timeZone));
     setErrors(nextErrors);
     setFormMessage("");
 

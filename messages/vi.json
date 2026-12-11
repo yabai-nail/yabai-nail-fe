@@ -2790,7 +2790,8 @@
         "service": "Vui lòng chọn dịch vụ.",
         "staff": "Vui lòng chọn nhân viên.",
         "endAfterStart": "Giờ kết thúc phải sau giờ bắt đầu.",
-        "startTimeGrid": "Giờ bắt đầu phải theo mốc 15 phút (ví dụ 10:00, 10:15)."
+        "startTimeGrid": "Giờ bắt đầu phải theo mốc 15 phút (ví dụ 10:00, 10:15).",
+        "dateBeyondWindow": "Chỉ đặt được lịch trong vòng {days} ngày tới."
       },
       "actualServices": {
         "title": "Cập nhật dịch vụ thực tế",

@@ -2782,7 +2782,8 @@
         "service": "Pick a service.",
         "staff": "Pick a staff member.",
         "endAfterStart": "The end time must be after the start time.",
-        "startTimeGrid": "The start time must be on a 15-minute step (for example 10:00 or 10:15)."
+        "startTimeGrid": "The start time must be on a 15-minute step (for example 10:00 or 10:15).",
+        "dateBeyondWindow": "Appointments can only be booked up to {days} days ahead."
       },
       "actualServices": {
         "title": "Update actual services",

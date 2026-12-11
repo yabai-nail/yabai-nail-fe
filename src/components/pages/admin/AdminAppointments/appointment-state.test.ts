@@ -9,6 +9,7 @@ import {
   getAppointmentSummary,
   getAppointmentsInRange,
   hasAppointmentConflict,
+  lastBookableDate,
   updateAppointment,
   validateAppointmentDraft,
 } from "./appointment-state";
@@ -203,6 +204,17 @@ describe("appointment validation", () => {
   it("asks for a start on the 15-minute grid, as the API does (CLIENT-31)", () => {
     expect(validateAppointmentDraft(createDraft({ startTime: "14:10", endTime: "15:40" }), t)).toEqual({ startTime: "validation.startTimeGrid" });
     expect(validateAppointmentDraft(createDraft({ startTime: "14:15", endTime: "15:45" }), t)).toEqual({});
+  });
+
+  it("refuses a day past the 60-day booking window, as the API does (CLIENT-37)", () => {
+    const draft = createDraft({ startTime: "14:15", endTime: "15:45" });
+    expect(validateAppointmentDraft(draft, t, draft.date)).toEqual({});
+    expect(validateAppointmentDraft(draft, t, "2000-01-01")).toEqual({ date: "validation.dateBeyondWindow(days=60)" });
+  });
+
+  it("ends the window on the salon's day 60 days from now, not the UTC one (CLIENT-37)", () => {
+    // 00:30 on 11/12 in Tokyo is still 10/12 in UTC.
+    expect(lastBookableDate(new Date("2026-12-10T15:30:00Z"), "Asia/Tokyo")).toBe("2027-02-09");
   });
 
   it("allows an overlapping slot for another staff member", () => {

@@ -1,4 +1,5 @@
 import type { Translator } from "@/i18n/config";
+import { isoDateInTimeZone } from "@/lib/salon-date";
 import type {
   Appointment,
   AppointmentCustomer,
@@ -80,10 +81,15 @@ export function getAppointmentSummary(appointments: ReadonlyArray<Appointment>) 
   );
 }
 
-export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator) {
+/**
+ * `lastBookableDate` is the salon-local day BOOKING_HORIZON_DAYS from now: the API refuses a salon
+ * booking or reschedule further out (CLIENT-37, 422 OUTSIDE_BOOKING_WINDOW).
+ */
+export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator, lastBookableDate?: string) {
   const errors: AppointmentDraftErrors = {};
 
   if (!draft.date) errors.date = t("validation.date");
+  else if (lastBookableDate && draft.date > lastBookableDate) errors.date = t("validation.dateBeyondWindow", { days: BOOKING_HORIZON_DAYS });
   if (!draft.startTime) errors.startTime = t("validation.startTime");
   if (!draft.endTime) errors.endTime = t("validation.endTime");
   if (!draft.customer.id) errors.customer = t("validation.customer");
@@ -109,6 +115,14 @@ export function validateAppointmentDraft(draft: AppointmentDraft, t: Translator)
 
 /** Starts must sit on this grid, as the API requires. */
 export const BOOKING_GRID_MINUTES = 15;
+
+/** How far ahead the salon may book or move a visit, as the API allows. */
+export const BOOKING_HORIZON_DAYS = 60;
+
+/** The salon-local day BOOKING_HORIZON_DAYS after `now`: the last day the form accepts. */
+export function lastBookableDate(now: Date, timeZone?: string): string {
+  return isoDateInTimeZone(new Date(now.getTime() + BOOKING_HORIZON_DAYS * 86_400_000), timeZone);
+}
 
 /** Kept free after a technician's appointment before the next can start (the API's turnaround). */
 export const STAFF_TURNAROUND_MINUTES = 30;
