@@ -12,7 +12,8 @@
     "contract:check": "node ./scripts/check-api-contract.mjs",
     "staging:chat": "node ./scripts/check-chat-e2e.mjs",
     "ui:check": "node ./scripts/check-ui-invariants.mjs",
-    "i18n:check": "node ./scripts/check-i18n.mjs"
+    "i18n:check": "node ./scripts/check-i18n.mjs",
+    "e2e:local": "playwright test"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -29,12 +30,15 @@
     "swr": "^2.5.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
+    "pg": "^8.23.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"
