@@ -1451,6 +1451,8 @@ export interface AdminBranchPatch {
 export interface AdminAccount {
   readonly id: string;
   readonly phone: string;
+  /** Sign-in email; null for accounts that sign in by phone only. */
+  readonly email?: string | null;
   readonly displayName: string;
   readonly role: string;
   readonly branchIds?: ReadonlyArray<string>;

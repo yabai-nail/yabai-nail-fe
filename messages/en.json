@@ -1226,6 +1226,7 @@
       "columns": {
         "name": "Name",
         "phone": "Phone",
+        "email": "Email",
         "role": "Role",
         "status": "Status",
         "actions": "Actions"
