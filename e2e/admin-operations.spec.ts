@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { customerLogin, freshPhone, ok } from "./support/api";
-import { branchCustomer, moveStart, openConsole, paidVisit, pickAdminDate, toast } from "./support/admin";
+import { apiErrorText, branchCustomer, moveStart, openConsole, paidVisit, pickAdminDate, toast } from "./support/admin";
 import { adminText, expect, knownFailure, test } from "./support/fixtures";
 import {
   addDays,
@@ -153,6 +153,58 @@ test.describe("refunds", () => {
       await expect(card.getByText(opsText("refund.noAppointments")).or(card.getByRole("button", { name: early.displayName }))).toBeVisible();
       await expect(card.getByRole("button", { name: early.displayName })).toBeVisible({ timeout: 3_000 });
     });
+  });
+});
+
+test.describe("refund resilience", () => {
+  /** A paid visit that redeemed 200 of 1,000 points, with the full refund typed in but not sent. */
+  async function refundTypedIn(page: Page, label: string) {
+    const s = await shop(label);
+    const customer = await customerLogin(freshPhone());
+    const name = `Refund ${label} ${customer.phone.slice(-4)}`;
+    await sql(`UPDATE user_accounts SET display_name = $2 WHERE id = $1`, [customer.userId, name]);
+    const visit = await paidVisit(s.branch, { id: customer.userId, token: customer.token }, s.tech, s.service, localInstant(s.branch.timezone, s.tomorrow, "10:00"), { givePoints: 1000, redeemPoints: 200 });
+    const balance = (await one(`SELECT point_balance FROM user_accounts WHERE id = $1`, [customer.userId])).point_balance;
+    await openConsole(page, await ownerBrowserLogin(), "/admin/operations", { branch: s.branch, locale: L });
+    const card = refundCard(page);
+    await card.getByRole("button", { name }).click();
+    await card.getByRole("button", { name: "¥3.800" }).click();
+    await card.getByLabel(opsText("refund.amount")).fill("3800");
+    await card.getByLabel(opsText("refund.reason")).fill("CUSTOMER_REQUEST");
+    return { customer, name, visit, balance, card };
+  }
+  const refundsOf = (appointmentId: string) => sql(`SELECT amount FROM payments WHERE appointment_id = $1 AND kind = 'REFUND'`, [appointmentId]);
+  const restoresOf = (appointmentId: string) => sql(`SELECT points_signed FROM point_transactions WHERE appointment_id = $1 AND type = 'REDEEM_RESTORE'`, [appointmentId]);
+  const balanceOf = async (userId: string) => (await one(`SELECT point_balance FROM user_accounts WHERE id = $1`, [userId])).point_balance;
+
+  test("a double-clicked Refund records one refund and gives the points back once", async ({ page }) => {
+    const { customer, visit, card } = await refundTypedIn(page, "dbl");
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith(`/payments/${visit.paymentId}/refunds`)) sent.push(r.headers()["idempotency-key"] ?? "");
+    });
+    await card.getByRole("button", { name: opsText("refund.submit"), exact: true }).last().dblclick();
+    await expect(toast(page, opsText("refund.recorded"))).toBeVisible();
+    expect(await refundsOf(visit.id)).toEqual([{ amount: 3800 }]);
+    expect(await restoresOf(visit.id)).toEqual([{ points_signed: 200 }]);
+    expect(await balanceOf(customer.userId)).toBe(1000);
+    expect(sent.length, "refund requests sent").toBeGreaterThan(0);
+    test.info().annotations.push({ type: "requests", description: `${sent.length} refund POST(s), ${new Set(sent).size} idempotency key(s)` });
+    await expect(page.locator("[data-slot=toast]").filter({ hasText: apiErrorText(L, "REFUND_AMOUNT_INVALID") })).toHaveCount(0);
+  });
+
+  test("a reload half-way through the refund form refunds nothing and starts the form over", async ({ page }) => {
+    const { customer, name, visit, balance } = await refundTypedIn(page, "reload");
+    await page.reload();
+    const card = refundCard(page);
+    await expect(card.getByRole("button", { name })).toBeVisible();
+    await expect(card.getByText(opsText("refund.remaining", { amount: "¥3.800" }))).toHaveCount(0);
+    await card.getByRole("button", { name }).click();
+    await card.getByRole("button", { name: "¥3.800" }).click();
+    await expect(card.getByLabel(opsText("refund.amount"))).not.toHaveValue("3800");
+    expect(await refundsOf(visit.id)).toEqual([]);
+    expect(await restoresOf(visit.id)).toEqual([]);
+    expect(await balanceOf(customer.userId)).toBe(balance);
   });
 });
 

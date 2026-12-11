@@ -15,6 +15,7 @@ import {
   seedService,
   seedShift,
   seedTechnician,
+  sql,
   type Branch,
   type Technician,
 } from "./support/world";
@@ -256,6 +257,45 @@ test.describe("payroll", () => {
       await expect(page.locator("#main-content").getByRole("alert").filter({ hasText: adminText(locale, "admin.dashboard.overview.export.failedNoData") })).toBeVisible();
     });
   }
+});
+
+test.describe("money resilience", () => {
+  test("a double-clicked Pay confirm pays once: one PAID period and one PAYROLL_PAID audit row", async ({ page }) => {
+    const { branch, tech } = await team("paydbl");
+    const filed = await report(tech.id, 10000);
+    expect((await decide(filed.id, "APPROVE")).status).toBe(200);
+    await openConsole(page, await ownerBrowserLogin(), "/admin/payroll", { branch, locale: L });
+    const row = page.getByRole("row").filter({ hasText: tech.displayName });
+    await row.getByRole("button", { name: payText("actions.pay") }).click();
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().includes(`/payroll/${branch.id}/${tech.id}/`)) sent.push(r.headers()["idempotency-key"] ?? "");
+    });
+    await page.getByRole("dialog", { name: payText("confirm.pay.title") }).getByRole("button", { name: payText("confirm.pay.action") }).dblclick();
+    await expect(toast(page, payText("paid", { name: tech.displayName }))).toBeVisible();
+    await expect(row).toContainText(payText("status.PAID"));
+    const periods = await sql(`SELECT id::text AS id, status FROM payroll_periods WHERE staff_id = $1`, [tech.id]);
+    expect(periods.map((period: any) => period.status)).toEqual(["PAID"]);
+    expect(await one(`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'PAYROLL_PAID' AND resource_id::text = $1`, [periods[0].id])).toEqual({ n: 1 });
+    expect(sent.length, "pay requests sent").toBeGreaterThan(0);
+    test.info().annotations.push({ type: "requests", description: `${sent.length} pay POST(s), ${new Set(sent).size} idempotency key(s)` });
+    await expect(page.locator("[data-slot=toast]").filter({ hasText: apiErrorText(L, "PAYROLL_ALREADY_PAID") })).toHaveCount(0);
+  });
+
+  test("a branch with no data: sales reports and payroll show their empty text, not an error", async ({ page }) => {
+    const branch = await seedBranch("empty-money", TZ);
+    const token = await owner();
+    const listed = await ok("GET", "/admin/sales-reports", { token, query: { branchId: branch.id, from: `${thisMonth()}-01`, to: addDays(localDate(TZ), 1) } });
+    expect(listed.items).toEqual([]);
+    const sheet = await ok("GET", "/admin/payroll", { token, query: { branchId: branch.id, period: thisMonth() } });
+    expect(sheet.rows).toEqual([]);
+    await openConsole(page, await ownerBrowserLogin(), "/admin/sales-reports", { branch, locale: L });
+    await expect(page.getByText(srText("empty"))).toBeVisible();
+    await expect(page.getByText(srText("loadFailed"))).toHaveCount(0);
+    await page.goto("/admin/payroll");
+    await expect(page.getByText(payText("empty"))).toBeVisible();
+    await expect(page.getByText(payText("loadFailed"))).toHaveCount(0);
+  });
 });
 
 test.describe("overview and reports", () => {

@@ -1,3 +1,5 @@
+import type { Page, Route } from "@playwright/test";
+
 import { call, customerLogin, freshPhone, ok } from "./support/api";
 import { expect, knownFailure, plain, siteText, test, openAsCustomer } from "./support/fixtures";
 import {
@@ -75,7 +77,7 @@ async function bookingsOf(phone: string): Promise<any[]> {
   );
 }
 
-async function signedIn(page: import("@playwright/test").Page): Promise<string> {
+async function signedIn(page: Page): Promise<string> {
   const phone = freshPhone();
   await openAsCustomer(page, await customerLogin(phone));
   return phone;
@@ -286,6 +288,67 @@ test.describe("price guard (Q9, C7)", () => {
       expect(row).toMatchObject({ status: "CONFIRMED", total: 6000 });
     });
   }
+
+  /**
+   * The server's own QUOTE_EXPIRED (F1 of #77). The create request is held in flight while the
+   * salon raises the price, then goes on unchanged: timing control only, nothing is fulfilled or
+   * rewritten, and the API answers its real 409. The safety guard still sees every other request.
+   */
+  async function pressWhilePriceRises(page: Page, label: string) {
+    const locale = "vi" as const;
+    const s = await salon(label, 5000);
+    const phone = await signedIn(page);
+    await page.goto(bookingUrl(locale, s.branch.id, s.service.id));
+    const chosen = page.getByRole("region", { name: step2(locale, "chosenService") });
+    await expect(chosen).toContainText(yen(5000, locale));
+    await pickDate(page, locale, s.day);
+    await slotButton(page, locale, "10:00").click();
+    await fillContact(page, locale, "Khach gia server", phone);
+
+    const isCreate = (url: URL) => /\/api\/v1\/appointments$/.test(url.pathname);
+    let held = false;
+    const hold = async (route: Route) => {
+      if (held || route.request().method() !== "POST") return route.fallback();
+      held = true;
+      const { token } = await ownerLogin();
+      const { version } = await one(`SELECT version FROM services WHERE id = $1`, [s.service.id]);
+      await ok("PATCH", `/admin/services/${s.service.id}`, { token, body: { price: 6000 }, ifMatch: version });
+      await route.continue();
+    };
+    await page.route(isCreate, hold);
+    const answered = page.waitForResponse((r) => r.request().method() === "POST" && isCreate(new URL(r.url())));
+    await submitButton(page, locale).click();
+    const response = await answered;
+    await page.unroute(isCreate, hold);
+    return { s, phone, chosen, locale, response, sent: response.request().postDataJSON(), body: await response.json() };
+  }
+
+  test("vi: a price raised while the create is in flight gets the server's QUOTE_EXPIRED; the new price shows, nothing is booked, and the next press books at it", async ({ page }) => {
+    const { phone, chosen, locale, response, sent, body } = await pressWhilePriceRises(page, "price-server");
+    expect(sent).toMatchObject({ expectedTotal: 5000, quoteToken: expect.any(String) });
+    expect([response.status(), body.error.code]).toEqual([409, "QUOTE_EXPIRED"]);
+    test.info().annotations.push({ type: "api", description: `409 ${body.error.code}; details.total ${body.error.details?.total ?? "absent"}` });
+    await expect(page.getByRole("alert").filter({ hasText: siteText(locale, "booking", "errors.priceChanged") })).toBeVisible();
+    await expect(chosen).toContainText(yen(6000, locale));
+    expect(await bookingsOf(phone), "nothing is booked at an unseen price").toHaveLength(0);
+
+    // No dead end: one more press books at the price now on screen.
+    const create = waitForCreate(page);
+    await submitButton(page, locale).click();
+    expect((await create).postDataJSON().expectedTotal).toBe(6000);
+    await expect(page.getByText(/YN-[0-9A-F]{8}/)).toBeVisible();
+    const rows = await bookingsOf(phone);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "CONFIRMED", total: 6000 });
+  });
+
+  // FINDING E3-WEB-6: a quoted create refused for a moved price answers QUOTE_EXPIRED without details.total (C7).
+  test("the server's QUOTE_EXPIRED for a quoted create names the new total in details.total (C7)", async ({ page }) => {
+    knownFailure("FINDING E3-WEB-6: BookingQuoteService.verify throws QUOTE_EXPIRED without details, before the expectedTotal check that adds details.total");
+    const { response, body } = await pressWhilePriceRises(page, "price-server-c7");
+    expect([response.status(), body.error.code]).toEqual([409, "QUOTE_EXPIRED"]);
+    expect(body.error.details?.total).toBe(6000);
+  });
 
   test("a running sale shows on both booking steps and the booking is stored at the sale price (CLIENT-8)", async ({ page }) => {
     const s = await salon("sale", 5000);

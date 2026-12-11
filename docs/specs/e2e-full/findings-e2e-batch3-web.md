@@ -7,7 +7,7 @@
 
 ## Findings
 
-Areas done: customer site, console appointments, staff, operations, payments, money (sales reports, payroll, exports, overview count, Reports range, sale scope; no new findings there), localized error toasts (CLIENT-19) and phone masking (BR-46).
+Areas done: customer site, console appointments, staff, operations, payments, money (sales reports, payroll, exports, overview count, Reports range, sale scope; no new findings there), localized error toasts (CLIENT-19), phone masking (BR-46), the server QUOTE_EXPIRED path (lead review #1) and money-screen resilience (lead review #1). The per-bullet coverage matrix is at the end.
 
 ### E3-WEB-1 — medium — BUG — after a reassign the detail panel still names the previous technician
 
@@ -49,6 +49,15 @@ Areas done: customer site, console appointments, staff, operations, payments, mo
 - Cause (read in the code, not changed): `chat.service.ts` `listConversations` returns `customer: { …, phone: customer.phone }` for every reader, and the booking receipt is a snapshot message written with the phone at confirmation time (`booking.service.ts`, `customerPhone: row.contactPhone ?? customer.phone`). Neither goes through the role masking the appointment reads use. STAFF only sees customers they served (`assignedCustomerIds`), which limits but does not remove the exposure.
 - Related: for a MANAGER the conversation read is also in full. BR-46 (F3) allows that for the booking contact phone, so the known item "Messages call dials a masked number for non-OWNER" does not reproduce at 9642dd3 (see the table below).
 
+### E3-WEB-6 — medium — BUG (API) — a quoted create refused for a moved price answers QUOTE_EXPIRED without `details.total`
+
+- Test: `site-booking.spec.ts` › price guard (Q9, C7) › the server's QUOTE_EXPIRED for a quoted create names the new total in details.total (C7)
+- Steps (vi): a service at ¥5,000. Signed in by OTP, pick a slot, fill the contact, press Book. The site quotes (¥5,000) and sends the create. That one POST `/api/v1/appointments` is held in flight with `page.route` while the owner raises the price to ¥6,000 (`PATCH /admin/services/{id}`). Then it goes on unchanged (`route.continue()`, nothing fulfilled or rewritten). The create body carries `quoteToken` and `expectedTotal: 5000`.
+- Expected: 409 `QUOTE_EXPIRED` with `details.total` = 6000. Contract C7 and final-report-batch2 §5: "409 QUOTE_EXPIRED (details.total)". The site reads the new price from there (`public-booking-submit.ts` `reportedTotal`).
+- Actual: 409 `{ code: "QUOTE_EXPIRED" }` with no `details`. The test records it as its `api` annotation: "409 QUOTE_EXPIRED; details.total absent". Screenshot: `e2e/artifacts/findings/E3-WEB-6-server-quote-expired-no-total.png`.
+- Cause (read in the code, not changed): `create-appointment.handler.ts:52` verifies the quote token first. `booking-quote.service.ts:35` throws `QUOTE_EXPIRED` with no details when the quoted total differs. The handler's own `expectedTotal` check at `:54`, which adds `details: { total }`, is never reached when a `quoteToken` is sent. The web always sends one, and the app does as well.
+- Impact today: the web still recovers. `vi: a price raised while the create is in flight gets the server's QUOTE_EXPIRED; …` passes: the price-changed alert shows, nothing is booked, ¥6,000 is on screen and one more press books (`expectedTotal` 6000, CONFIRMED, total 6000). It recovers only because the site re-reads the menu after the refusal and the menu price equals the quote. If the server's line pricing differs from the menu, the next press is a client-side refusal first, so it takes one more press.
+
 ## Known follow-ups, confirmed (not new findings; final-report-batch2 section 4)
 
 | Known item | Test | What the suite saw |
@@ -60,3 +69,68 @@ Areas done: customer site, console appointments, staff, operations, payments, mo
 | (same cause) the booking panel masks the customer phone for MANAGER | `admin-errors-masking.spec.ts` › BR-46: phone masking › the booking panel shows a MANAGER the customer's full phone | The panel prints the customer phone from the detail read's `checkoutCustomer.phone`, masked for every role but the OWNER, so a MANAGER sees "08******02". The booking's `contactPhone` is full for a MANAGER, as F3 says. Tagged `KNOWN crm-list-masks-manager`. |
 
 Not reproduced: "Messages call dials a masked number for non-OWNER". Against API 9642dd3 the conversation read carries the full phone for every role, so a MANAGER sees and dials the whole number (`admin-errors-masking.spec.ts` › BR-46 › the Messages call button dials the full number for a MANAGER passes, API and UI). For STAFF that is now the opposite problem: E3-WEB-5.
+
+## Coverage matrix (per bullet of dev-qa-web.md "Coverage")
+
+Every test drives the real UI and checks the API or Postgres state it left. "FINDING"/"KNOWN" tests are `test.fail` and fail at their last assertion.
+
+### Customer site
+
+| Bullet | Test(s) |
+|---|---|
+| Site in vi + ja | `site-booking.spec.ts` › customer booking (vi) and (ja), price guard ja/vi, and the rest of the file in vi |
+| Booking flow in en, if it exists | not covered: there is no en site. The site ships ja and vi; `/en` answers 307 to `/ja/en`, so en is not a site locale. |
+| Any technician and a specific technician (Q12) | customer booking (vi/ja) › any technician, signed in by OTP: … (Q12, CLIENT-4..7); customer booking (vi/ja) › a specific technician is booked as SPECIFIC, … (Q12, CLIENT-52); any technician when the first option was just taken (Q12, C5) › the server moves the booking to the next eligible technician inside the create |
+| 15-minute grid in the branch time zone, browser elsewhere | slot times in the branch time zone, browser elsewhere (QC-13, C6) › a Los Angeles browser sees the Ho Chi Minh branch's 15-minute grid and books the time it picked |
+| 60-day window | the 60-day window (CLIENT-48, CLIENT-54) › the date picker stops at day +60, … ; › on day +60 every time shown can be booked: the last one books |
+| Price changed between quote and submit: QUOTE_EXPIRED shows the new total, no dead end, can confirm (Q9, F1 of #77) | Client-side re-quote: price guard (Q9, C7) › ja / vi: a price raised after the page loaded is shown, … . Server QUOTE_EXPIRED: price guard › vi: a price raised while the create is in flight gets the server's QUOTE_EXPIRED; … (one extra press books). FINDING E3-WEB-6: › the server's QUOTE_EXPIRED for a quoted create names the new total in details.total (C7) |
+| Reschedule hidden or refused inside 2h; cancel works | web is book-only; … (QC-14, BUG-STAFF-1, C6) › a web booking inside 2 hours can be neither rescheduled nor cancelled by the customer; one outside 2 hours cancels. Hidden: the confirmation has no buttons. Refused: the API gives 409 RESCHEDULE_NOT_ALLOWED, and cancel inside 2h gets 409. Cancel works outside 2h. |
+| CLIENT-4, 5, 6, 7 | customer booking (vi/ja) › any technician, signed in by OTP: the booking is CONFIRMED with the slot's first option (Q12, CLIENT-4..7) |
+| CLIENT-8 | price guard › a running sale shows on both booking steps and the booking is stored at the sale price (CLIENT-8) |
+| CLIENT-52 | customer booking (vi/ja) › a specific technician is booked as SPECIFIC, and changing the technician drops the chosen time (Q12, CLIENT-52) |
+| CLIENT-53 | session and errors › a stale customer token is refreshed once and the booking still goes through (CLIENT-53) |
+| CLIENT-54 | session and errors › a technician who can no longer take bookings shows the reason and a retry, an empty day says so (CLIENT-54); the 60-day window › the date picker stops at day +60, … |
+| QUESTION-CLIENT-13 | slot times in the branch time zone, browser elsewhere (QC-13, C6) › a Los Angeles browser … |
+| Resilience (site) | resilience › a reload mid-flow drops the pick and books nothing; a double-click books once; back returns to step 1. Empty day: CLIENT-54 test. |
+| Known: web step-2 Name, SMS confirm page | KNOWN: known follow-ups › the name typed on step 2 reaches the booking; › the SMS confirmation link opens a page |
+
+### Admin console
+
+| Bullet | Test(s) |
+|---|---|
+| Logged in as OWNER, MANAGER, STAFF; extra accounts through the UI where offered | Every admin spec logs in as OWNER. MANAGER: counter create form, Q4, CLIENT-19 (5), BR-46. STAFF: CLIENT-13, CLIENT-33, CLIENT-34, BR-46, E3-WEB-5. A STAFF login is created through the Accounts UI in `admin-staff.spec.ts` › CLIENT-23. Other MANAGER and STAFF accounts are seeded through `POST /admin/accounts`, the same API the Accounts UI calls. |
+| CLIENT-29 status buttons per status; CLIENT-28 EXPIRED shown as expired | `admin-appointments.spec.ts` › appointment status buttons (CLIENT-28, CLIENT-29) › each status offers only the actions the API takes, EXPIRED reads as expired, and the offered no-show works |
+| CLIENT-31 local conflict check vs the API | counter create form (CLIENT-31, CLIENT-35, CLIENT-37) › as MANAGER: a full phone finds a masked customer, the local turnaround check agrees with the API, … |
+| CLIENT-32 409/412 refetch | 412 refetch (CLIENT-32) › en / ja / vi: a booking changed elsewhere shows the localized reason, reloads, and the next action works |
+| CLIENT-30 assign-staff modal | reassign staff (CLIENT-30) › the modal lists only technicians who can take the slot, and the pick is saved. FINDING E3-WEB-1: › the detail panel names the new technician right after the reassign |
+| CLIENT-35 customer picker, full phone lookup | counter create form › as MANAGER: a full phone finds a masked customer, … |
+| CLIENT-37 60-day validation | counter create form › as MANAGER: … day +61 is refused; › a salon reschedule past day +60 is refused by the API and the console says why (CLIENT-37) |
+| CLIENT-13 STAFF sees real names on the selected visit | technician view (CLIENT-13) › a STAFF login sees the real customer and staff names on the selected visit. KNOWN: › a STAFF login sees real names on the rows it has not selected |
+| CLIENT-20 shift create / bulk create; edit / delete with If-Match | `admin-staff.spec.ts` › shifts › CLIENT-20: a bulk create skips a day taken meanwhile, …; › edit and delete send the shift's version; a stale one reloads the roster and changes nothing |
+| F1 SHIFT_HAS_APPOINTMENTS links | shifts › F1: SHIFT_HAS_APPOINTMENTS names each stranded booking with a link that opens it |
+| Skills with SKILL_IN_USE (and CLIENT-21) | skills (C3, CLIENT-21) › removing a skill a booking needs is refused with its link; another removal saves, and the next edit is not stale |
+| Leave approve / cancel with LEAVE_HAS_STARTED_APPOINTMENTS | leave approval (C4) › CANCEL is refused while a booking has started and names it; REASSIGN approves and moves every booking; › CANCEL approves the leave and cancels the bookings it overlaps |
+| CLIENT-22 phone shown and searchable | roster and accounts (C12, C13) › CLIENT-22: the roster shows a technician's phone and finds them by it |
+| CLIENT-23 STAFF account takes over a profile | roster and accounts › CLIENT-23: a login given from Accounts to an existing technician keeps one profile and its history |
+| CLIENT-43 working/off chip, no 20 cap | overview staff panel (CLIENT-43) › lists every technician past 20 and marks only those rostered today as working |
+| CLIENT-34 lookup permissions, 2-character minimum | `admin-operations.spec.ts` › customer lookup (CLIENT-34) › STAFF gets the card; 2 characters search by name; a phone fragment finds nobody, the full number does (BR-46) |
+| F2 / CLIENT-36 refund picker | refunds › picker window (F2, CLIENT-36) › opens 90 salon-local days back, newest first, and an older visit is reached by moving 'from'. FINDING E3-WEB-2: › a visit early on the 'from' day itself is listed (salon-local day) |
+| Refund end to end with points restore | refunds › Q6: a full refund picked in Operations gives the redeemed points back, and the customer's card shows them. FINDING E3-WEB-3: › the refund result line names the status in the reader's language |
+| CLIENT-33 STAFF invoice preview | receipt preview (CLIENT-33) › STAFF opens the invoice preview of their own paid visit, with the branch header |
+| Sales reports: platform report read-only | `admin-money.spec.ts` › sales reports › an APP report from a payment is read-only: no edit or delete, and the API refuses both |
+| Sales reports: NOT_PENDING refetch | sales reports › C11 / CLIENT-38: … a report decided elsewhere refetches on delete. The UI path answers 412 VERSION_CONFLICT, because the API checks If-Match before status. The list refetches. NOT_PENDING itself is proven through the API with the current version; it is not reachable from the UI. |
+| Sales reports: totals per status | sales reports › C11 / CLIENT-38: the header sums APPROVED only, per the API's totals; … |
+| Q4 manager self-approval refused, owner allowed | sales reports › Q4: a MANAGER cannot decide their own report (single or batch); the OWNER may decide their own |
+| Q5 reopened report after editing a decided one | sales reports › Q5: editing an approved report warns it goes back to pending, does so, and the console offers approval again; reopen from the row in the C11 test |
+| Payroll blocked while pending (pendingCount); CLIENT-55 amount guard; paidOn | payroll › Q3 + C10: Pay waits on pending reports, refuses a changed amount and shows the new one, then pays with paidOn |
+| CLIENT-41 export failure reason; en export | payroll › CLIENT-40/41 (en) and (ja): an export asks for the console's language, and a failed one names its reason. Only REPORT_NO_DATA is exercised; the storage-failure reason is not, because the local stack has no object storage by rule. |
+| CLIENT-44 Reports date range | overview and reports › CLIENT-44: the Reports range drives the request, and the API answers for that range |
+| CLIENT-42 overview pending count = linked page | overview and reports › CLIENT-42: the pending-reports tile counts this month, as the page it opens lists |
+| Q8 sale form branch scope | sale form (Q8) › the sale form offers no branch choice, and the API refuses a branch-scoped sale |
+| CLIENT-19 at least 5 codes, vi/ja/en, no raw message | `admin-errors-masking.spec.ts` › CLIENT-19 › vi / ja / en: five API refusals each read as the catalogue's sentence (VERSION_CONFLICT, RESOURCE_HAS_OPEN_APPOINTMENTS, STAFF_HAS_HISTORY, PAYROLL_HAS_PENDING_REPORTS, SELF_APPROVAL_FORBIDDEN). Also CLIENT-32 en/ja/vi. FINDING E3-WEB-4: catalogue text › the customer-credentials hint reads 3–60 in every console language |
+| BR-46 STAFF masked, MANAGER/OWNER full | BR-46 › STAFF reads a booking's phones masked; MANAGER and OWNER read its contact phone in full. FINDING E3-WEB-5: › Messages shows a STAFF login the customer's phone masked |
+| Known: CRM list masks for MANAGER | KNOWN: BR-46 › the customer list shows a MANAGER the full phone; › the booking panel shows a MANAGER the customer's full phone (same cause) |
+| Known: Messages "call" button | not reproduced: BR-46 › the Messages call button dials the full number for a MANAGER passes, API and UI |
+| Resilience: appointments | appointments resilience › a reload keeps the deep-linked visit, back returns to it, a double-clicked check-in checks in once, and an empty day says so |
+| Resilience: money screens | refund resilience › a double-clicked Refund records one refund and gives the points back once; › a reload half-way through the refund form refunds nothing and starts the form over. money resilience › a double-clicked Pay confirm pays once: one PAID period and one PAYROLL_PAID audit row; › a branch with no data: sales reports and payroll show their empty text, not an error. Each double-click sent exactly one request, recorded as a test annotation. |
+| Resilience: staff, lookup, invoice, reports, sale form | partly covered: stale If-Match reloads on shifts and skills, and the empty roster after a shift delete. Not covered: double-click, back and reload on the staff, lookup, invoice, Reports and sale-form screens. No money moves on these, so the time went to the money screens and the site. |
