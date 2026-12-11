@@ -1019,6 +1019,7 @@
       "refund": {
         "heading": "Refund",
         "paidAppointment": "Paid appointment",
+        "from": "Completed since",
         "pickAppointment": "Choose an appointment",
         "transaction": "Transaction",
         "loadingTransactions": "Loading transactions…",

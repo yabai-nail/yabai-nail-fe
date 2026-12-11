@@ -3,11 +3,12 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, Card, Chip } from "@heroui/react";
 import { useMemo, useRef, useState } from "react";
+import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
-import { SALON_TIME_ZONE } from "@/lib/salon-date";
+import { SALON_TIME_ZONE, todayAtSalon } from "@/lib/salon-date";
 import {
   ApiClientError,
   adminService,
@@ -20,6 +21,7 @@ import {
   useAdminPermission,
 } from "@/service";
 import {
+  defaultRefundFrom,
   formatMoney,
   parseMoney,
   refundableBalance,
@@ -125,7 +127,6 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const tStatus = useTranslations("admin.appointmentStatus");
   const tMethod = useTranslations("admin.paymentMethod");
   const tPayment = useTranslations("admin.payments");
-  const appointments = useAdminAppointments(branchId, refundPickerQuery(new Date()));
   const branch = useAdminBranchDetail(branchId);
   const branchTimeZone = branch.data?.timezone ?? SALON_TIME_ZONE;
   const customers = useAdminCustomers(branchId);
@@ -136,6 +137,11 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const [reason, setReason] = useState("");
   const [refundTarget, setRefundTarget] = useState<{ paymentId: string; refundId: string } | null>(null);
   const [page, setPage] = useState(1);
+  // CLIENT-36: null keeps the default start, the salon's day 90 days back. Refunds have no time
+  // limit, so the reader can pick an older day to reach an older visit.
+  const [chosenFrom, setChosenFrom] = useState<string | null>(null);
+  const completedFrom = chosenFrom ?? defaultRefundFrom(todayAtSalon(branchTimeZone));
+  const appointments = useAdminAppointments(branchId, refundPickerQuery(completedFrom));
   const { busy, message, error, run } = useAction();
   // Kept across failed attempts of one draft and dropped once a refund succeeds.
   const refundKey = useRef<RefundDraftKey | null>(null);
@@ -187,12 +193,24 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
     setPaymentId("");
   }
 
+  function pickFrom(day: string) {
+    setChosenFrom(day);
+    setPage(1);
+    pickAppointment("");
+  }
+
   return (
     <Card className="gap-3 rounded-lg border-admin-border bg-admin-surface p-5 shadow-none">
       <h2 className="text-sm font-bold text-admin-ink">{t("refund.heading")}</h2>
 
       <div className="grid gap-1">
-        <span className={labelClass}>{t("refund.paidAppointment")}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={labelClass}>{t("refund.paidAppointment")}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-admin-muted">{t("refund.from")}</span>
+            <AdminDateField id="refund-from" ariaLabel={t("refund.from")} className="w-40" value={completedFrom} onChange={pickFrom} />
+          </div>
+        </div>
         {appointments.isLoading ? (
           <p className="text-xs text-admin-muted">{t("refund.loadingAppointments")}</p>
         ) : paidAppointments.length === 0 ? (

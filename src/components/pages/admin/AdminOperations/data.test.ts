@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAppointmentPayment } from "@/service";
 import {
+  defaultRefundFrom,
   formatSalonClock,
   formatMoney,
   parseMoney,
@@ -12,12 +13,12 @@ import {
   summarizeMembership,
 } from "./data";
 
-describe("refundPickerQuery (CLIENT-36)", () => {
-  it("asks for completed visits, newest first, from 90 days back", () => {
-    expect(refundPickerQuery(new Date("2026-12-11T03:00:00Z"))).toEqual({ status: "COMPLETED", sort: "START_DESC", from: "2026-09-12" });
+describe("refund picker query (CLIENT-36)", () => {
+  it("starts by default on the salon's day 90 days back", () => {
+    expect(defaultRefundFrom("2026-12-11")).toBe("2026-09-12");
   });
-  it("keeps the same query all day, so the list is not refetched on every render", () => {
-    expect(refundPickerQuery(new Date("2026-12-11T00:00:01Z"))).toEqual(refundPickerQuery(new Date("2026-12-11T23:59:59Z")));
+  it("asks for completed visits, newest first, from the chosen day", () => {
+    expect(refundPickerQuery("2025-01-05")).toEqual({ status: "COMPLETED", sort: "START_DESC", from: "2025-01-05" });
   });
 });
 

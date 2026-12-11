@@ -1019,6 +1019,7 @@
       "refund": {
         "heading": "返金",
         "paidAppointment": "支払い済みの予約",
+        "from": "完了日（から）",
         "pickAppointment": "予約を選択",
         "transaction": "取引",
         "loadingTransactions": "取引を読み込み中…",

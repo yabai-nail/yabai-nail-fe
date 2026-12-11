@@ -1,5 +1,6 @@
 export { formatMoney } from "@/lib/admin-format";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
+import { shiftDateKey } from "../AdminReports/data";
 import type {
   AdminCheckInResolution,
   AdminAppointmentPayment,
@@ -8,16 +9,23 @@ import type {
   AdminResolvedCustomer,
 } from "@/service";
 
-/** How far back the refund picker looks; there is no refund time limit, but old visits are rarely refunded. */
+/**
+ * How far back the refund picker starts by default. Refunds have no time limit, so this is only
+ * where the list opens: the reader can move the start to reach an older visit.
+ */
 export const REFUND_LOOKBACK_DAYS = 90;
 
+/** The refund picker's default start: the salon's day REFUND_LOOKBACK_DAYS before its today. */
+export function defaultRefundFrom(salonToday: string): string {
+  return shiftDateKey(salonToday, -REFUND_LOOKBACK_DAYS);
+}
+
 /**
- * CLIENT-36: the refund picker asks the API for completed visits, newest first, from a bounded
- * start, instead of loading the branch's whole history oldest first and filtering here. `from` is a
- * date, so the query (and its cache key) only changes once a day.
+ * CLIENT-36: the refund picker asks the API for completed visits, newest first, from a chosen day,
+ * instead of loading the branch's whole history oldest first and filtering here. `from` is a date,
+ * so the query (and its cache key) only changes with the day or the reader's choice.
  */
-export function refundPickerQuery(now: Date): { status: string; sort: string; from: string } {
-  const from = new Date(now.getTime() - REFUND_LOOKBACK_DAYS * 86_400_000).toISOString().slice(0, 10);
+export function refundPickerQuery(from: string): { status: string; sort: string; from: string } {
   return { status: "COMPLETED", sort: "START_DESC", from };
 }
 

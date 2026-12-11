@@ -1019,6 +1019,7 @@
       "refund": {
         "heading": "Hoàn tiền",
         "paidAppointment": "Lịch hẹn đã thanh toán",
+        "from": "Lịch đã xong từ ngày",
         "pickAppointment": "Chọn lịch hẹn",
         "transaction": "Giao dịch",
         "loadingTransactions": "Đang tải giao dịch…",
