@@ -126,12 +126,26 @@ export async function seedShift(tech: Technician, date: string, start = "09:00",
 
 // ---------- accounts ----------
 
+export const OWNER_PHONE = "0900000003";
+
 let owner: AdminLogin | null = null;
-/** The seeded owner (0900000003), signed in once per worker. */
+/**
+ * The seeded owner (0900000003), signed in once per worker for API calls. Never
+ * hand this session to a browser: the app refreshes it at boot, which retires
+ * the access token held here (SESSION_EXPIRED). Use ownerBrowserLogin().
+ */
 export async function ownerLogin(): Promise<AdminLogin> {
-  owner ??= await adminLogin("0900000003");
+  owner ??= await adminLogin(OWNER_PHONE);
   return owner;
 }
+
+/** A separate owner session for a browser page. */
+export async function ownerBrowserLogin(): Promise<AdminLogin> {
+  return adminLogin(OWNER_PHONE);
+}
+
+/** A temporary password the account rules accept (8+ chars, upper, lower, digit). */
+export const TEMP_PASSWORD = "E2eTemp1234";
 
 /**
  * A console account created through the API as the owner, as the Accounts
@@ -149,7 +163,7 @@ export async function seedAdminAccount(
   const displayName = `${label} ${RUN}`;
   const account = await ok("POST", "/admin/accounts", {
     token,
-    body: { phone, displayName, role, branchIds: branch ? [branch.id] : [], ...extra },
+    body: { phone, displayName, role, branchIds: branch ? [branch.id] : [], temporaryPassword: TEMP_PASSWORD, ...extra },
   });
   return { id: account.id, phone, displayName, login: () => adminLogin(phone) };
 }
