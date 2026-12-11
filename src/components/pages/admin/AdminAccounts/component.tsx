@@ -163,11 +163,12 @@ export function AdminAccountsComponent() {
 
           <Card className="min-w-0 gap-0 overflow-hidden rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
             <Card.Content className="min-w-0 overflow-x-auto p-0">
-              <table className="w-full min-w-[880px] border-collapse text-sm">
+              <table className="w-full min-w-[1080px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-admin-border text-left text-xs font-semibold uppercase tracking-wide text-admin-muted">
+                  <tr className="whitespace-nowrap border-b border-admin-border text-left text-xs font-semibold uppercase tracking-wide text-admin-muted">
                     <th className="px-4 py-3">{t("columns.name")}</th>
                     <th className="px-4 py-3">{t("columns.phone")}</th>
+                    <th className="px-4 py-3">{t("columns.email")}</th>
                     <th className="px-4 py-3">{t("columns.role")}</th>
                     <th className="px-4 py-3">{t("columns.status")}</th>
                     <th className="px-4 py-3">{t("staffProfile.column")}</th>
@@ -176,7 +177,7 @@ export function AdminAccountsComponent() {
                 </thead>
                 <tbody>
                   {visible.length === 0 ? (
-                    <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
                   ) : (
                     visible.map((row) => {
                       const linked = profiles.get(row.id) ?? null;
@@ -189,10 +190,11 @@ export function AdminAccountsComponent() {
                               <span className="truncate">{row.displayName}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-3 font-mono text-admin-muted">{row.phone}</td>
-                          <td className="px-4 py-3 text-admin-ink">{roleLabel(row.role)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-admin-muted">{row.phone || "—"}</td>
+                          <td className="max-w-64 truncate px-4 py-3 text-admin-muted" title={row.email ?? undefined}>{row.email || "—"}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-admin-ink">{roleLabel(row.role)}</td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
+                            <span className="inline-flex whitespace-nowrap rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
                               {statusLabel(row.status)}
                             </span>
                           </td>

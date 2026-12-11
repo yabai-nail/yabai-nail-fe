@@ -1226,6 +1226,7 @@
       "columns": {
         "name": "Tên",
         "phone": "SĐT",
+        "email": "Email",
         "role": "Vai trò",
         "status": "Trạng thái",
         "actions": "Thao tác"

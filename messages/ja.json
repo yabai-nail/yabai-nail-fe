@@ -1226,6 +1226,7 @@
       "columns": {
         "name": "氏名",
         "phone": "電話番号",
+        "email": "メールアドレス",
         "role": "役割",
         "status": "ステータス",
         "actions": "操作"
