@@ -7,7 +7,7 @@ safety guard, which aborts any request to a non-local host and fails the test
 no API.
 
 Findings: `docs/specs/e2e-full/findings-e2e-batch3-web.md`. A known failure is a
-`knownFailure(...)` (`test.fail`) with a `// FINDING E3-WEB-n` or `// KNOWN ...`
+`knownFailure(...)` (`test.fail`) with a `// FINDING E3-WEB-n`, `// FINDING E3-CO-n` or `// KNOWN ...`
 comment. `E2E_EXPOSE=1` drops the marker so the real failure is printed.
 
 ## Bring the stack up
@@ -52,3 +52,6 @@ harmless. Logins: the seeded owner `0900000003` and manager `0900000002`, plus
 accounts the tests create; all sign in with the local `ADMIN_DEMO_PASSWORD`.
 Customers sign in through the phone-challenge door with the development OTP
 `123456` (one fresh phone per login: 5 challenges per phone per hour).
+`checkout-journey.spec.ts` books as the customer's mobile app does:
+`support/app.ts` replays the app's requests, each naming the mobile file and
+function it mirrors.
