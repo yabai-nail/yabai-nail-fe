@@ -35,6 +35,8 @@ export type AppointmentService = {
   readonly name: string;
   readonly durationMinutes: number;
   readonly unitPrice?: number;
+  readonly categoryId?: string;
+  readonly categoryName?: string;
 };
 
 export type AppointmentStaff = {
@@ -42,6 +44,7 @@ export type AppointmentStaff = {
   readonly name: string;
   readonly initials: string;
   readonly serviceIds?: ReadonlyArray<string>;
+  readonly avatarUrl?: string | null;
 };
 
 export type AppointmentDraft = {

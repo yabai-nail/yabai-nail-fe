@@ -1,0 +1,47 @@
+import { branchCustomer, openConsole, pickAdminDate } from "./support/admin";
+import { adminText, expect, test } from "./support/fixtures";
+import { addDays, localDate, one, ownerBrowserLogin, seedBranch, seedService, seedShift, seedTechnician } from "./support/world";
+import { closeDb } from "./support/db";
+import { mkdir } from "node:fs/promises";
+
+test.afterAll(closeDb);
+
+test("counter booking: full create modal, ANY assignment, estimate and responsive summary", async ({ page }) => {
+  const zone = "Asia/Tokyo";
+  const branch = await seedBranch("Booking modal", zone);
+  const service = await seedService("Manicure", 5500, 50);
+  const staff = await seedTechnician(branch, "Yuki", [service.id]);
+  const today = localDate(zone);
+  const tomorrow = addDays(today, 1);
+  await seedShift(staff, tomorrow, "09:00", "18:00");
+  const customer = await branchCustomer(branch, "Khách đặt lịch thử");
+  const text = (key: string) => adminText("vi", `admin.appointments.${key}`);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openConsole(page, await ownerBrowserLogin(), "/admin/appointments", { branch, locale: "vi" });
+  await page.getByRole("button", { name: text("toolbar.create"), exact: true }).click();
+  const modal = page.getByRole("dialog", { name: text("form.addTitle") });
+  await expect(modal.getByRole("radio", { name: service.name })).toBeVisible();
+  await expect(modal.getByRole("radio", { name: text("booking.anyStaff") })).toBeChecked();
+  await pickAdminDate(page, modal.getByRole("button", { name: text("form.date"), exact: true }), today, tomorrow);
+  await modal.getByRole("radio", { name: "09:00", exact: true }).check();
+  const summary = modal.getByRole("complementary", { name: text("booking.summary") });
+  await expect(summary).toContainText(staff.displayName);
+  await expect(summary).toContainText("09:00 – 09:50");
+  await expect(summary).toContainText("¥5.500");
+  await expect(summary).toContainText(customer.displayName);
+  await mkdir("docs/screenshots", { recursive: true });
+  await modal.locator(".modal__body").evaluate((element) => { element.scrollTop = 0; });
+  await page.screenshot({ path: "docs/screenshots/admin-booking-modal-desktop.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await summary.scrollIntoViewIfNeeded();
+  await expect(summary.getByRole("button", { name: text("form.create"), exact: true })).toBeVisible();
+  expect(await modal.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: "docs/screenshots/admin-booking-modal-mobile.png" });
+  const saved = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith(`/branches/${branch.id}/appointments`));
+  await summary.getByRole("button", { name: text("form.create"), exact: true }).click();
+  const response = await saved;
+  expect(response.status()).toBe(201);
+  await expect(modal).toHaveCount(0);
+  const row = await one("SELECT staff_id, service_ids, source, status FROM appointments WHERE customer_id = $1", [customer.id]);
+  expect(row).toMatchObject({ staff_id: staff.id, service_ids: [service.id], source: "COUNTER", status: "CONFIRMED" });
+});

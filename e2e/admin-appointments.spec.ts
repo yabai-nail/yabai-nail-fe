@@ -241,14 +241,14 @@ test.describe("counter create form (CLIENT-31, CLIENT-35, CLIENT-37)", () => {
     const manager = await seedAdminAccount("MANAGER", f.branch, "Manager counter");
     const walkIn = await branchCustomer(f.branch, "Walkin Counter");
     const regular = await branchCustomer(f.branch, "Regular Counter");
-    await counterBooking(f.branch, regular.id, tech, f.service, at(f.tomorrow, "10:00"));
+    const regularBooking = await counterBooking(f.branch, regular.id, tech, f.service, at(f.tomorrow, "10:00"));
     const expiredHold = await heldBooking(f.branch, await newCustomer(), tech, f.service, at(f.tomorrow, "14:00"));
     await expireHoldNow(f.branch, expiredHold.id);
 
     const L: AdminLocale = "en";
-    await openConsole(page, await manager.login(), "/admin/appointments", { branch: f.branch, locale: L });
-    // Show tomorrow so the local check sees tomorrow's bookings.
-    await page.getByRole("button", { name: apptText(L, "toolbar.next") }).click();
+    // Deep-link the booked day, independent of the browser and branch midnight boundary.
+    await openConsole(page, await manager.login(), `/admin/appointments?id=${regularBooking.id}`, { branch: f.branch, locale: L });
+    await expect(detailPanel(page, L)).toContainText(regular.displayName);
     await page.getByRole("button", { name: apptText(L, "toolbar.create") }).click();
     const form = page.getByRole("dialog", { name: apptText(L, "form.addTitle") });
 
@@ -259,6 +259,9 @@ test.describe("counter create form (CLIENT-31, CLIENT-35, CLIENT-37)", () => {
     await expect(match).not.toContainText(walkIn.phone);
     await match.click();
     await expect(form.getByRole("radiogroup").getByRole("radio")).toHaveCount(1);
+
+    await form.getByRole("checkbox", { name: apptText(L, "booking.otherTime") }).check();
+    await form.getByRole("radio", { name: tech.displayName, exact: true }).check();
 
     // CLIENT-31: 11:15 is inside the 30-minute turnaround after 10:00-11:00. The form refuses
     // it locally, and the API agrees.

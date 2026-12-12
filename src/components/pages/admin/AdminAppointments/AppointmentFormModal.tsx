@@ -23,6 +23,7 @@ import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
 import { useApiErrorText } from "@/lib/api-error-text";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
 import { AppointmentCustomerPicker } from "./AppointmentCustomerPicker";
+import { AppointmentCreateForm } from "./AppointmentCreateForm";
 
 /**
  * The people, services and staff this form may pick from. They come from the
@@ -152,7 +153,7 @@ export function AppointmentFormModal({
     <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
       <Modal.Backdrop>
         <Modal.Container size="lg" placement="center" scroll="inside">
-          <Modal.Dialog style={{ maxWidth: "64rem" }} className="w-full overflow-hidden rounded-xl border border-admin-border bg-admin-surface">
+          <Modal.Dialog style={{ maxWidth: appointment ? "64rem" : "72rem" }} className="w-full overflow-hidden rounded-xl border border-admin-border bg-admin-surface">
             <Modal.CloseTrigger className="rounded-lg" />
             <Modal.Header className="flex flex-row items-center gap-3 border-b border-admin-border px-5 py-4 pr-14">
               <span className="grid size-10 place-items-center rounded-lg bg-admin-soft text-admin-accent"><CalendarDaysIcon className="size-5" /></span>
@@ -172,6 +173,8 @@ export function AppointmentFormModal({
                   <Button type="button" variant="outline" className="rounded-lg border-admin-border" onPress={onClose}>{t("form.close")}</Button>
                 </Modal.Footer>
               </>
+            ) : !appointment ? (
+              <AppointmentCreateForm key={branchId} appointments={appointments} defaultDate={defaultDate} timeZone={timeZone} branchId={branchId} options={options} initialCustomerId={initialCustomerId} onClose={onClose} onSubmit={onSubmit} />
             ) : (
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
               {/* The dialog is a flex column that clips what overflows. A plain block

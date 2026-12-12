@@ -2763,6 +2763,24 @@
         "new": "Khách mới",
         "regular": "Khách lâu năm"
       },
+      "booking": {
+        "summary": "Thông tin lịch hẹn",
+        "anyStaff": "Tiệm chọn giúp",
+        "assignedStaff": "Tiệm chọn giúp → {name} sẽ được xếp",
+        "dateAndTime": "Ngày và giờ hẹn",
+        "minutes": "{count} phút",
+        "otherTime": "Giờ khác",
+        "otherTimeHint": "Dành cho khách đến trực tiếp hoặc giờ ngoài danh sách. Tiệm sẽ kiểm tra ca làm và lịch trống của kỹ thuật viên khi lưu.",
+        "otherTimeStaffRequired": "Vui lòng chọn kỹ thuật viên để đặt giờ khác.",
+        "loadingSlots": "Đang tải giờ trống…",
+        "slotsFailed": "Không tải được giờ trống.",
+        "retry": "Thử lại",
+        "emptySlots": "Không còn giờ trống, vui lòng chọn ngày khác.",
+        "fullSlot": "Đã kín",
+        "pickTime": "Chọn giờ hẹn",
+        "total": "Tổng tiền",
+        "estimated": "Tạm tính"
+      },
       "form": {
         "editTitle": "Chỉnh sửa lịch hẹn",
         "addTitle": "Thêm lịch hẹn",

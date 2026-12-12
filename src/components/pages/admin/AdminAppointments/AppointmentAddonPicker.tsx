@@ -20,6 +20,7 @@ export type AppointmentAddonSummary = Readonly<{
   addedMinutes: number;
   addedPrice: number;
   complete: boolean;
+  items?: ReadonlyArray<{ id: string; name: string; price: number; durationMinutes: number }>;
 }>;
 
 function branchConfig(item: AdminServiceAddonRuleItem, branchId: string | null) {
@@ -102,9 +103,13 @@ export function AppointmentAddonPicker({
       const requiredSkillIds = groups.flatMap((group) => group.items
         .filter((item) => ids.includes(item.addonServiceId) && !item.addon.representsNoSelection)
         .map((item) => item.addonServiceId));
-      return { ids, requiredSkillIds, addedMinutes, addedPrice, complete };
+      const items = groups.flatMap((group) => group.items.filter((item) => ids.includes(item.addonServiceId)).map((item) => ({
+        id: item.addonServiceId, name: (locale === "ja" ? item.addon.nameJa : item.addon.name) || item.addon.name,
+        price: itemPrice(item, branchId), durationMinutes: itemMinutes(item, branchId),
+      })));
+      return { ids, requiredSkillIds, addedMinutes, addedPrice, complete, items };
     },
-    [groups, branchId, data],
+    [groups, branchId, data, locale],
   );
 
   // Keep the form's duration/price/validity in step with the current choice. Choices are reset
