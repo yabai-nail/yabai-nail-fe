@@ -555,9 +555,6 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
 
   return (
     <AdminPageLayout>
-      <p className="mb-4 rounded-lg border border-admin-border bg-admin-soft px-4 py-3 text-xs leading-5 text-admin-muted">
-        {t("serverBackedNote")}
-      </p>
       {payments.data?.items.length ? (
         <div className="mb-4 rounded-lg border border-admin-border bg-admin-surface px-4 py-3">
           <p className="text-xs font-semibold text-admin-ink">{t("recorded")}</p>

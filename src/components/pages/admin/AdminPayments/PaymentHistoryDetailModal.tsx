@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { formatMoney } from "@/lib/admin-format";
 import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { useAdminPayment } from "@/service";
+import { paymentMethodLabel } from "./data";
 
 function MoneyRow({ label, value, strong = false }: { readonly label: string; readonly value: number; readonly strong?: boolean }) {
   return <div className={`flex items-center justify-between gap-4 ${strong ? "border-t border-admin-border pt-3 text-base font-bold" : "text-sm"}`}><dt className="text-admin-muted">{label}</dt><dd className="text-admin-ink">{formatMoney(value)}</dd></div>;
@@ -17,13 +18,14 @@ export function PaymentHistoryDetailModal({ branchId, paymentId, timeZone = SALO
   readonly onClose: () => void;
 }) {
   const t = useTranslations("admin.payments.history");
+  const tMethod = useTranslations("admin.paymentMethod");
   const format = useFormatter();
   const detail = useAdminPayment(branchId, paymentId);
   const payment = detail.data;
   const timestamp = payment ? format.dateTime(new Date(payment.paidAt), { timeZone, dateStyle: "medium", timeStyle: "short" }) : "";
   return <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
     <Modal.Backdrop><Modal.Container size="lg" placement="center" scroll="inside"><Modal.Dialog className="rounded-xl border border-admin-border bg-admin-surface">
-      <Modal.Header className="border-b border-admin-border px-5 py-4"><div><Modal.Heading className="text-base font-bold text-admin-ink">{t("detailTitle")}</Modal.Heading>{payment ? <p className="mt-1 text-xs text-admin-muted">{timestamp} · {payment.method}</p> : null}</div></Modal.Header>
+      <Modal.Header className="border-b border-admin-border px-5 py-4"><div><Modal.Heading className="text-base font-bold text-admin-ink">{t("detailTitle")}</Modal.Heading>{payment ? <p className="mt-1 text-xs text-admin-muted">{timestamp} · {paymentMethodLabel(payment.method, tMethod)}</p> : null}</div></Modal.Header>
       <Modal.Body className="space-y-5 px-5 py-4">
         {detail.isLoading ? <p aria-busy="true" className="py-8 text-center text-sm text-admin-muted">{t("loading")}</p> : detail.error ? <div role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger"><p>{t("loadFailed")}</p><Button size="sm" variant="secondary" className="mt-2" onPress={() => void detail.mutate()}>{t("retry")}</Button></div> : payment ? <>
           <section className="rounded-xl bg-admin-soft p-4"><div className="flex items-start justify-between gap-4"><div><p className="text-xs text-admin-muted">{t("columns.customer")}</p><strong className="mt-1 block text-admin-ink">{payment.customer.displayName || "—"}</strong><p className="text-sm text-admin-muted">{payment.customer.phone || "—"}</p></div><div className="text-right"><p className="text-xs text-admin-muted">{t("staff")}</p><strong className="mt-1 block text-admin-ink">{payment.staff.displayName || "—"}</strong></div></div></section>

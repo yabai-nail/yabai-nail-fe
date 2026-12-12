@@ -2931,7 +2931,6 @@
       "empty": "Mở một lịch hẹn rồi chọn thanh toán để tải hóa đơn thật.",
       "loadFailed": "Không tải được lịch hẹn. Không có giao dịch nào được tạo.",
       "loading": "Đang tải hóa đơn từ máy chủ…",
-      "serverBackedNote": "Kết nối với lịch hẹn thật — hệ thống gọi payment-quote trước khi ghi nhận thanh toán.",
       "recorded": "Giao dịch đã ghi nhận",
       "submitting": "Đang gọi quote và ghi giao dịch…",
       "paymentRecorded": "Đã ghi nhận thanh toán",

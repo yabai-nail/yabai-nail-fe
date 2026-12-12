@@ -62,6 +62,16 @@ const changed = (status: number) => Object.assign(new Error("Du lieu da thay doi
 
 beforeEach(() => { vi.clearAllMocks(); harness.slot = 0; harness.states = []; harness.setters = []; });
 
+it("E3-CO-7: checkout contains no developer banner", () => {
+  function text(node: ReactNode): string {
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(text).join(" ");
+    if (node && typeof node === "object" && "props" in node) return text((node as ReactElement<{ children?: ReactNode }>).props.children);
+    return "";
+  }
+  expect(text(checkout())).not.toContain("serverBackedNote");
+});
+
 describe("checkout writes refused because the appointment changed elsewhere (CLIENT-32)", () => {
   it.each([409, 412])("discount and note: reloads the appointment after a %s and explains it", async (status) => {
     harness.adjust.mockRejectedValueOnce(changed(status));

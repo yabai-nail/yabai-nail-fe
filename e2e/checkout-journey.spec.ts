@@ -600,7 +600,6 @@ test.describe("checkout variants", () => {
     });
   }
 
-  // FINDING E3-CO-4: Payment history prints the API's method enum.
   test("payment history names the method in the reader's language (ja)", async ({ page }) => {
     const s = await shop("cohistory");
     const manager = await seedAdminAccount("MANAGER", s.branch, "Manager cohistory");
@@ -610,11 +609,9 @@ test.describe("checkout variants", () => {
     const row = page.getByRole("row").filter({ hasText: name });
     await expect(row).toContainText(yen(6000));
     const methodCell = row.getByRole("cell").nth(3);
-    knownFailure("FINDING E3-CO-4: the history table, its method filter and the detail header print CASH/PAYPAY/VISA");
     await expect(methodCell).toHaveText(methodText("cash", "ja"), { timeout: 3_000 });
   });
 
-  // FINDING E3-CO-7: the checkout shows the cashier a developer note that names an API route.
   test("the checkout speaks to the cashier, not about API routes", async ({ page }) => {
     const s = await shop("cocopy");
     const manager = await seedAdminAccount("MANAGER", s.branch, "Manager cocopy");
@@ -623,7 +620,6 @@ test.describe("checkout variants", () => {
     await toAwaitingPayment(s.branch, booking.id);
     await openCheckout(page, await manager.login(), s.branch, booking.id);
     await expect(line(page, payText("summary.grandTotal"))).toHaveText(yen(6000));
-    knownFailure("FINDING E3-CO-7: admin.payments.serverBackedNote reads 'payment-quote is called before the payment is recorded' (vi, ja and en)");
     await expect(page.locator("#main-content")).not.toContainText("payment-quote", { timeout: 2_000 });
   });
 });

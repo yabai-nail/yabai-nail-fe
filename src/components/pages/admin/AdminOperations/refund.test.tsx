@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   appointmentQueries: [] as unknown[][],
+  branch: { timezone: "Asia/Tokyo" } as { timezone: string } | undefined,
   states: [] as unknown[],
   nextState: 0,
   refs: [] as Array<{ current: unknown }>,
@@ -42,7 +43,7 @@ vi.mock("@/service", () => ({
   adminService: { payment: harness.payment, refundPayment: harness.refund },
   useAdminBranch: () => ({ branchId: "branch" }),
   useAdminPermission: (permission: string) => permission === "refund.create.branch",
-  useAdminBranchDetail: () => ({ data: { timezone: "Asia/Tokyo" } }),
+  useAdminBranchDetail: () => ({ data: harness.branch, isLoading: !harness.branch }),
   useAdminAppointments: (...args: unknown[]) => {
     harness.appointmentQueries.push(args);
     return { data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } };
@@ -88,6 +89,7 @@ async function submit(tree = form()) {
 const sentKeys = () => harness.refund.mock.calls.map((call) => call[4]);
 
 beforeEach(() => {
+  harness.branch = { timezone: "Asia/Tokyo" };
   harness.refs = [];
   harness.writes = [];
   vi.resetAllMocks();
@@ -100,13 +102,30 @@ describe("refund picker (CLIENT-36)", () => {
     vi.useRealTimers();
   });
 
+  it("E3-WEB-2: waits for the branch timezone before querying the refund window", () => {
+    // Tokyo has reached the next day, while the branch in Ho Chi Minh has not.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T15:30:00Z"));
+    harness.branch = undefined;
+    harness.appointmentQueries = [];
+    const pending = form();
+    expect(harness.appointmentQueries.at(-1)?.[0]).toBeNull();
+    expect(find(pending, (element) => element.props.children === "refund.loadingAppointments")).toBeDefined();
+
+    harness.branch = { timezone: "Asia/Ho_Chi_Minh" };
+    form();
+    expect(harness.appointmentQueries.at(-1)).toEqual(["branch", {
+      status: "COMPLETED", sort: "START_DESC", from: "2026-09-10T17:00:00.000Z",
+    }]);
+  });
+
   it("opens on completed visits from the salon's day 90 days back, newest first", () => {
     // 00:30 on 11/12 in Tokyo, while UTC is still on 10/12.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-10T15:30:00Z"));
     harness.appointmentQueries = [];
     form();
-    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2026-09-12" }]);
+    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2026-09-11T15:00:00.000Z" }]);
   });
 
   it("reaches an older visit from a start day the reader picks, dropping the visit picked before", () => {
@@ -119,7 +138,7 @@ describe("refund picker (CLIENT-36)", () => {
     ]));
     harness.appointmentQueries = [];
     form("3000", "Khách đổi ý", "2025-01-05");
-    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2025-01-05" }]);
+    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2025-01-04T15:00:00.000Z" }]);
   });
 });
 

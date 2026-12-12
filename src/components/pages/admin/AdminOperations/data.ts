@@ -1,5 +1,5 @@
 export { formatMoney } from "@/lib/admin-format";
-import { SALON_TIME_ZONE } from "@/lib/salon-date";
+import { SALON_TIME_ZONE, zonedIso } from "@/lib/salon-date";
 import { shiftDateKey } from "../AdminReports/data";
 import type {
   AdminCheckInResolution,
@@ -22,11 +22,10 @@ export function defaultRefundFrom(salonToday: string): string {
 
 /**
  * CLIENT-36: the refund picker asks the API for completed visits, newest first, from a chosen day,
- * instead of loading the branch's whole history oldest first and filtering here. `from` is a date,
- * so the query (and its cache key) only changes with the day or the reader's choice.
+ * starting at midnight in the salon's zone. The API expects an instant, not a bare date.
  */
-export function refundPickerQuery(from: string): { status: string; sort: string; from: string } {
-  return { status: "COMPLETED", sort: "START_DESC", from };
+export function refundPickerQuery(from: string, timeZone: string): { status: string; sort: string; from: string } {
+  return { status: "COMPLETED", sort: "START_DESC", from: new Date(zonedIso(from, "00:00", timeZone)).toISOString() };
 }
 
 export type CustomerHit = {

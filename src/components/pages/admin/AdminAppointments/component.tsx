@@ -354,6 +354,7 @@ export function AdminAppointmentsComponent({
         if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
         throw thrown;
       });
+      await selectedPhotoDetail.mutate();
       setSelectedDate(draft.date);
     } else if (formMode === "create") {
       const created = await adminService.createAppointment(branchId, {
@@ -427,6 +428,7 @@ export function AdminAppointmentsComponent({
         note ? { staffId, note } : { staffId },
         selectedAppointment.version,
       );
+      await selectedPhotoDetail.mutate();
       notifySuccess(tc("staffAssigned"));
       setIsAssignOpen(false);
       void mutateAppointments();
