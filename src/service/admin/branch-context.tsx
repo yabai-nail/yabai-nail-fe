@@ -42,8 +42,8 @@ const STORAGE_KEY = ADMIN_BRANCH_STORAGE_KEY;
  * The branches an admin may act on, by the same rule the API applies.
  *
  * An owner may act anywhere in the chain and is stored with an empty `branchIds` on purpose,
- * so for them the scope is the branch list itself; while that list is still loading, the
- * stored ids keep the console usable rather than blank. A manager's scope is exactly their
+ * so for them the scope is the branch list itself. Until it loads, branch actions wait.
+ * A manager's scope is exactly their
  * stored ids, however much of the chain the list happens to know.
  */
 export function scopedBranchIds({
@@ -55,7 +55,7 @@ export function scopedBranchIds({
   readonly ownBranchIds: ReadonlyArray<string>;
   readonly allBranchIds: ReadonlyArray<string>;
 }): ReadonlyArray<string> {
-  if (isOwner && allBranchIds.length > 0) return allBranchIds;
+  if (isOwner) return allBranchIds;
   return ownBranchIds;
 }
 
@@ -120,8 +120,10 @@ export function AdminBranchProvider({ children }: Readonly<{ children: ReactNode
   // Storage follows the effective branchId — a fall-back due to lost access
   // gets persisted so the next reload doesn't try the stale id again.
   useEffect(() => {
+    // Loading is not loss of access. Preserve the saved choice until scope is known.
+    if (!user || (isOwner && !branchList.data)) return;
     writeStoredBranchId(branchId);
-  }, [branchId]);
+  }, [branchId, user, isOwner, branchList.data]);
 
   const setBranchId = useCallback(
     (next: string) => {

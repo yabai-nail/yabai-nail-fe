@@ -428,6 +428,19 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
     setIsConfirmOpen(true);
     return null;
   };
+  const reloadCheckout = async () => {
+    const fresh = await mutateAppointment();
+    setOverride(fresh ? {
+      ...buildInvoiceFromServer(fresh, lookups, t,
+        (value, timeZone) => format.dateTime(value, { timeZone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }),
+        (value, timeZone) => format.dateTime(value, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }), branch.data?.timezone),
+      paymentMethod: paymentInvoice?.paymentMethod ?? null,
+    } : null);
+    setDraftDiscount(null);
+    setDraftPoints(null);
+    paymentIdempotencyKey.current = null;
+  };
+
   const handleConfirm = (receivedAmount: number | null) => {
     if (!paymentInvoice || !totals) return;
     const paymentMethod = paymentInvoice.paymentMethod;
@@ -474,6 +487,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
               server: formatMoney(quote.amountDue),
             }),
           );
+          await reloadCheckout();
           return;
         }
         paymentIdempotencyKey.current ??= crypto.randomUUID();
@@ -504,6 +518,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         if (canCreateReview) setIsReviewOpen(true);
       } catch (thrown) {
         setConfirmError(explain(thrown, t("error.record")));
+        if (isStaleAppointmentRefusal(thrown)) await reloadCheckout().catch(() => undefined);
       } finally {
         setConfirmPending(false);
       }

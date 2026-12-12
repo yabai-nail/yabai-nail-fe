@@ -36,8 +36,8 @@ describe("scopedBranchIds", () => {
       .toEqual(["b1", "b2", "b3"]);
   });
 
-  it("falls back to the stored ids while the owner's branch list is still loading", () => {
-    expect(scopedBranchIds({ isOwner: true, ownBranchIds: ["b2"], allBranchIds: [] })).toEqual(["b2"]);
+  it("E3-WEB-8: waits for the owner branch list instead of operating on the home branch", () => {
+    expect(scopedBranchIds({ isOwner: true, ownBranchIds: ["b2"], allBranchIds: [] })).toEqual([]);
   });
 
   it("keeps a manager inside their own branches even when the whole list is known", () => {

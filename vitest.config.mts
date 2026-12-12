@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -8,6 +8,8 @@ export default defineConfig({
     },
   },
   test: {
+    // e2e/ holds the Playwright full-stack suite (pnpm e2e:local), not unit tests.
+    exclude: [...configDefaults.exclude, "e2e/**"],
     server: {
       deps: {
         // next-intl's navigation build imports `next/navigation` without an

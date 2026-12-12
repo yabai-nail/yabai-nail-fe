@@ -398,6 +398,8 @@ export function AdminAppointmentsComponent({
       } else {
         await adminService.markAppointmentNoShow(branchId, appointmentId, version);
       }
+      // Checkout shares this detail cache; refresh it before enabling Take payment.
+      await selectedPhotoDetail.mutate();
       notifySuccess(tc(lifecycleSuccessKeys[action]));
       void mutateAppointments();
     } catch (thrown) {

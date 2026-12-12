@@ -45,23 +45,25 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/**
- * The in-flight boot refresh, shared across every mount of the provider.
- *
- * Refresh tokens rotate, and the backend treats a second use of a spent token
- * as theft: it revokes the whole token family. React StrictMode mounts effects
- * twice in development, and a remount can happen in production too, so two
- * mounts reading the same stored token would each POST it — the second call
- * killing the session the first had just established. A module-level promise
- * makes the exchange happen once and lets every caller await the same result;
- * a mount-scoped ref cannot, because each mount gets its own ref.
- */
+// One exchange per document, and one per origin across tabs. Read storage only
+// after acquiring the lock: another tab may have rotated while we waited.
 let bootRefresh: Promise<AdminSession> | null = null;
 
-function refreshOnce(refreshToken: string): Promise<AdminSession> {
-  bootRefresh ??= authService.refreshAdminSession(refreshToken).finally(() => {
-    bootRefresh = null;
-  });
+export function refreshOnce(): Promise<AdminSession> {
+  const exchange = async () => {
+    const stored = readAdminSession();
+    if (!stored) throw new Error("NO_STORED_SESSION");
+    // Persist the intent BEFORE sending: a new document can replay the API's
+    // committed response when navigation discards this document's response.
+    const refreshKey = stored.refreshKey ?? crypto.randomUUID();
+    writeAdminSession({ ...stored, refreshKey });
+    const session = await authService.refreshAdminSession(stored.refreshToken, refreshKey);
+    writeAdminSession({ sessionId: session.sessionId, refreshToken: session.refreshToken });
+    return session;
+  };
+  bootRefresh ??= (typeof navigator !== "undefined" && navigator.locks
+    ? Promise.resolve(navigator.locks.request("yabai.admin.refresh", exchange))
+    : exchange()).finally(() => { bootRefresh = null; });
   return bootRefresh;
 }
 
@@ -90,10 +92,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const adoptSession = useCallback((session: AdminSession, adoption: SessionAdoption) => {
     refreshTokenRef.current = session.refreshToken;
-    writeAdminSession({
-      sessionId: session.sessionId,
-      refreshToken: session.refreshToken,
-    });
     setUser(session.user);
     setSessionId(session.sessionId);
     setStatus("authenticated");
@@ -104,6 +102,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const login = useCallback(
     async (input: AdminLoginInput) => {
       const session = await authService.loginAdmin(input);
+      writeAdminSession({ sessionId: session.sessionId, refreshToken: session.refreshToken });
       adoptSession(session, "signed-in");
       // Ask the backend which branch this session is pinned to instead of
       // guessing from branchIds; a manager may be scoped to one of several.
@@ -146,7 +145,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       try {
         const stored = readAdminSession();
         if (!stored) throw new Error("NO_STORED_SESSION");
-        const session = await refreshOnce(stored.refreshToken);
+        const session = await refreshOnce();
         if (cancelled) return;
         adoptSession(session, "signed-in");
         const summary = await authService.adminSession();
@@ -173,7 +172,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         // Same single-flight guard as boot: a page with several panels can
         // have three requests 401 at once, and three refreshes of one token
         // is exactly the reuse pattern the backend punishes by revoking.
-        const session = await refreshOnce(token);
+        const session = await refreshOnce();
         adoptSession(session, "rotated");
         // A rotation is also when a role/permission change made by an owner
         // first reaches this tab (the old token failed its version check), so

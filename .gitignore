@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Chi muc cua cong cu codegraph, 7.5MB nhi phan sinh lai duoc.
 .codegraph/
+
+# Playwright e2e output (screenshots, traces, reports)
+/e2e/artifacts/

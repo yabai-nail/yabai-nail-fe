@@ -6,6 +6,8 @@ const harness = vi.hoisted(() => ({
   nextState: 0,
   row: null as Record<string, unknown> | null,
   reload: vi.fn(),
+  reloadDetail: vi.fn(),
+  complete: vi.fn(),
   checkIn: vi.fn(),
   noShow: vi.fn(),
   cancel: vi.fn(),
@@ -33,12 +35,13 @@ vi.mock("@/service", () => ({
   },
   adminService: {
     checkInAppointment: harness.checkIn,
+    completeAppointmentService: harness.complete,
     markAppointmentNoShow: harness.noShow,
     cancelAppointment: harness.cancel,
     assignAppointment: harness.assign,
     rescheduleAppointment: harness.reschedule,
   },
-  useAdminAppointment: () => ({ data: undefined }),
+  useAdminAppointment: () => ({ data: undefined, mutate: harness.reloadDetail }),
   useAdminCalendar: () => ({ data: { appointments: harness.row ? [harness.row] : [] }, isLoading: false, error: null, mutate: harness.reload }),
   useAdminBranch: () => ({ branchId: "hiro" }),
   useAdminCustomers: () => ({ data: { items: [] } }),
@@ -159,4 +162,13 @@ describe("a write refused because the appointment changed elsewhere reloads it (
     await expect(submit({ date: "2026-12-10", startTime: "11:00", endTime: "12:00", staff: { id: "s1" } })).rejects.toMatchObject({ status: 409 });
     expect(harness.reload).toHaveBeenCalled();
   });
+});
+
+it("E3-CO-5: completing service refreshes the checkout detail before the calendar offers payment", async () => {
+  harness.complete.mockResolvedValueOnce({ status: "AWAITING_PAYMENT" });
+  (panel("IN_SERVICE").onLifecycle as (action: string) => Promise<void>)("service-complete");
+  await settle();
+  expect(harness.complete).toHaveBeenCalledWith("hiro", "a1", {}, 4);
+  expect(harness.reloadDetail).toHaveBeenCalled();
+  expect(harness.reloadDetail.mock.invocationCallOrder[0]).toBeLessThan(harness.reload.mock.invocationCallOrder[0]);
 });

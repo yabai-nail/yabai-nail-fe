@@ -1,11 +1,16 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({ reload: vi.fn(), adjust: vi.fn(), services: vi.fn() }));
+const harness = vi.hoisted(() => ({ reload: vi.fn(), adjust: vi.fn(), services: vi.fn(), quote: vi.fn(), record: vi.fn(), states: [] as unknown[], slot: 0, setters: [] as ReturnType<typeof vi.fn>[] }));
 
 vi.mock("react", async (load) => ({
   ...await load<typeof import("react")>(),
-  useState: (initial: unknown) => [typeof initial === "function" ? (initial as () => unknown)() : initial, vi.fn()],
+  useState: (initial: unknown) => {
+    const slot = harness.slot++;
+    const setter = vi.fn();
+    harness.setters[slot] = setter;
+    return [slot in harness.states ? harness.states[slot] : typeof initial === "function" ? (initial as () => unknown)() : initial, setter];
+  },
   useMemo: (compute: () => unknown) => compute(),
   useRef: (initial: unknown) => ({ current: initial }),
 }));
@@ -16,7 +21,7 @@ vi.mock("next-intl", () => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: () => "a1" }) }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
 vi.mock("@/service", () => ({
-  adminService: { updateAppointmentCheckoutAdjustments: harness.adjust, setAppointmentActualServices: harness.services },
+  adminService: { requestAppointmentPaymentQuote: harness.quote, recordAppointmentPayment: harness.record, updateAppointmentCheckoutAdjustments: harness.adjust, setAppointmentActualServices: harness.services },
   useAdminAppointment: () => ({
     data: { id: "a1", customerId: "c1", branchId: "hiro", staffId: "s1", serviceIds: ["svc"], startsAt: "2026-12-10T01:00:00.000Z", endsAt: "2026-12-10T02:00:00.000Z", status: "AWAITING_PAYMENT", total: 8000, discount: 0, version: 5 },
     error: undefined,
@@ -34,6 +39,7 @@ vi.mock("@/service", () => ({
 }));
 
 import { AdminPaymentsComponent } from "./component";
+import { initialCheckoutInvoice } from "./data";
 
 type Props = Record<string, unknown>;
 
@@ -54,7 +60,7 @@ function checkout() {
 
 const changed = (status: number) => Object.assign(new Error("Du lieu da thay doi."), { code: status === 412 ? "PRECONDITION_FAILED" : "VERSION_CONFLICT", status });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); harness.slot = 0; harness.states = []; harness.setters = []; });
 
 describe("checkout writes refused because the appointment changed elsewhere (CLIENT-32)", () => {
   it.each([409, 412])("discount and note: reloads the appointment after a %s and explains it", async (status) => {
@@ -79,4 +85,20 @@ describe("checkout writes refused because the appointment changed elsewhere (CLI
     await save(500, "Regular", "");
     expect(harness.reload).not.toHaveBeenCalled();
   });
+});
+
+it.each(["amount", "409", "412"])("E3-CO-2: reloads and discards stale working amounts after %s refusal", async (kind) => {
+  harness.states[1] = { ...initialCheckoutInvoice, status: "draft", paymentMethod: "cash", pointsRequested: 0 };
+  harness.states[2] = true;
+  const dialog = find(checkout(), "PaymentConfirmationDialog")!.props;
+  const total = (dialog.totals as { grandTotal: number }).grandTotal;
+  harness.quote.mockResolvedValueOnce({ amountDue: kind === "amount" ? total - 500 : total, version: 5 });
+  if (kind !== "amount") harness.record.mockRejectedValueOnce(changed(Number(kind)));
+  (dialog.onConfirm as (amount: number) => void)(total);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(harness.quote).toHaveBeenCalled();
+  if (kind === "amount") expect(harness.record).not.toHaveBeenCalled();
+  else expect(harness.record).toHaveBeenCalled();
+  expect(harness.reload).toHaveBeenCalledWith();
+  expect(harness.setters[1]).toHaveBeenCalledWith(null);
 });

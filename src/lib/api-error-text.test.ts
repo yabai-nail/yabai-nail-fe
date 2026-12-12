@@ -42,3 +42,14 @@ describe("apiErrorText (CLIENT-19)", () => {
     }
   });
 });
+
+it.each(["POINT_BALANCE_INSUFFICIENT", "POINT_REDEMPTION_LIMIT_EXCEEDED", "POINT_REDEMPTION_INCREMENT_INVALID", "POINT_REDEMPTION_INVALID", "COUPON_NOT_APPLICABLE"])("E3-CO-3: localizes %s in all console languages", (code) => {
+  for (const catalogue of [vi, ja, en]) {
+    const lines = catalogue.admin.apiErrors as Record<string, string>;
+    const error = new ApiClientError({ message: "raw server text", code, status: 409 });
+    const text = apiErrorText(error, (key) => lines[key]);
+    expect(text).toBeTruthy();
+    expect(text).not.toContain("{code}");
+    expect(text).toBe(lines[code]);
+  }
+});
