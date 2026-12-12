@@ -264,7 +264,6 @@ test.describe("payroll", () => {
     });
   }
 
-  // FINDING E3-WEB-8: until the owner's branch list has loaded, the console acts on the owner's home branch.
   test("an export pressed before the owner's branch list has loaded is for the branch the owner selected", async ({ page }) => {
     const branch = await seedBranch("export-early", TZ);
     // The branch list answers 3 s late, as on a slow line or in a chain with many branches
@@ -286,7 +285,6 @@ test.describe("payroll", () => {
     await exportButton.click();
     const body = JSON.parse((await queued).postData() ?? "{}");
     test.info().annotations.push({ type: "api", description: `export filters.branchId ${body.filters?.branchId === branch.id ? "is the selected branch" : `is ${body.filters?.branchId}, not the selected ${branch.id}`}` });
-    knownFailure("FINDING E3-WEB-8: while the list loads, the owner's scope is their own branchIds, so the stored branch falls back to the home branch and the export is queued for it");
     expect(body.filters?.branchId).toBe(branch.id);
   });
 });
