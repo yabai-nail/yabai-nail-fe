@@ -17,8 +17,11 @@ describe("refund picker query (CLIENT-36)", () => {
   it("starts by default on the salon's day 90 days back", () => {
     expect(defaultRefundFrom("2026-12-11")).toBe("2026-09-12");
   });
-  it("asks for completed visits, newest first, from the chosen day", () => {
-    expect(refundPickerQuery("2025-01-05")).toEqual({ status: "COMPLETED", sort: "START_DESC", from: "2025-01-05" });
+  it.each([
+    ["Asia/Tokyo", "2025-01-04T15:00:00.000Z"],
+    ["Asia/Ho_Chi_Minh", "2025-01-04T17:00:00.000Z"],
+  ])("E3-WEB-2: includes early visits on the chosen salon day in %s", (timeZone, from) => {
+    expect(refundPickerQuery("2025-01-05", timeZone)).toEqual({ status: "COMPLETED", sort: "START_DESC", from });
   });
 });
 

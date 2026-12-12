@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { customerLogin, freshPhone, ok } from "./support/api";
 import { apiErrorText, branchCustomer, moveStart, openConsole, paidVisit, pickAdminDate, toast } from "./support/admin";
-import { adminText, expect, knownFailure, test } from "./support/fixtures";
+import { adminText, expect, test } from "./support/fixtures";
 import {
   addDays,
   localDate,
@@ -84,9 +84,7 @@ test.describe("refunds", () => {
     await expect(points).toHaveText(["1.000", "1.000"]);
   });
 
-  // FINDING E3-WEB-3: the refund result line prints the API's status enum.
   test("the refund result line names the status in the reader's language", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-3: refund.result is filled with the raw status (SUCCEEDED)");
     const s = await shop("refundenum");
     const customer = await branchCustomer(s.branch, "Refund Enum");
     const visit = await paidVisit(s.branch, customer, s.tech, s.service, localInstant(s.branch.timezone, s.tomorrow, "10:00"));
@@ -119,12 +117,12 @@ test.describe("refunds", () => {
       const firstQuery = page.waitForRequest((r) => r.url().includes(`/branches/${s.branch.id}/appointments?`) && r.url().includes("status=COMPLETED"));
       await openConsole(page, await ownerBrowserLogin(), "/admin/operations", { branch: s.branch, locale: L });
       const query = new URL((await firstQuery).url()).searchParams;
-      expect({ status: query.get("status"), sort: query.get("sort"), from: query.get("from") }).toEqual({ status: "COMPLETED", sort: "START_DESC", from: defaultFrom });
+      expect({ status: query.get("status"), sort: query.get("sort"), from: query.get("from") }).toEqual({ status: "COMPLETED", sort: "START_DESC", from: localInstant(s.branch.timezone, defaultFrom, "00:00").toISOString() });
       const card = refundCard(page);
       await expect(card.getByRole("button", { name: recent.displayName })).toBeVisible();
       await expect(card.getByRole("button", { name: older.displayName })).toHaveCount(0);
 
-      const moved = page.waitForRequest((r) => r.url().includes(`/branches/${s.branch.id}/appointments?`) && r.url().includes(`from=${addDays(s.today, -130)}`));
+      const moved = page.waitForRequest((r) => r.url().includes(`/branches/${s.branch.id}/appointments?`) && new URL(r.url()).searchParams.get("from") === localInstant(s.branch.timezone, addDays(s.today, -130), "00:00").toISOString());
       await pickAdminDate(page, card.getByRole("button", { name: opsText("refund.from") }), defaultFrom, addDays(s.today, -130));
       await moved;
       const rows = card.getByRole("table").first().getByRole("row");
@@ -135,9 +133,7 @@ test.describe("refunds", () => {
       expect(api.items.map((item: any) => item.id)).toEqual([recentVisit.id, olderVisit.id]);
     });
 
-    // FINDING E3-WEB-2: 'from' goes out as a bare date, which the API reads as UTC midnight, not the salon's.
     test("a visit early on the 'from' day itself is listed (salon-local day)", async ({ page }) => {
-      knownFailure("FINDING E3-WEB-2: the picker's from=YYYY-MM-DD is read as 00:00 UTC (09:00 in Tokyo)");
       const s = await shop("pickerday", "Asia/Tokyo");
       const early = await branchCustomer(s.branch, "Picker Early");
       const visit = await paidVisit(s.branch, early, s.tech, s.service, localInstant(s.branch.timezone, s.tomorrow, "10:00"));

@@ -13,12 +13,14 @@ import { SALON_TIME_ZONE, zonedIso } from "@/lib/salon-date";
 import { useAdminBranch, useAdminBranchDetail, useAdminPayments, useAdminPermission } from "@/service";
 import { PaymentHistoryDetailModal } from "./PaymentHistoryDetailModal";
 import { PaymentHistoryTable } from "./PaymentHistoryTable";
+import { paymentMethodLabel } from "./data";
 
 const PAGE_SIZE = 10;
 function nextDate(date: string): string { const value = new Date(`${date}T00:00:00Z`); value.setUTCDate(value.getUTCDate() + 1); return value.toISOString().slice(0, 10); }
 
 export function PaymentHistoryScreen() {
   const t = useTranslations("admin.payments.history");
+  const tMethod = useTranslations("admin.paymentMethod");
   const { branchId } = useAdminBranch();
   const canRead = useAdminPermission("payment.read.branch");
   const branch = useAdminBranchDetail(branchId);
@@ -46,7 +48,7 @@ export function PaymentHistoryScreen() {
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{summary.map(([label, value, Icon]) => <Card key={label} className="flex-row items-center gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-soft text-admin-accent"><Icon className="size-5" /></span><div><p className="text-xs font-medium text-admin-muted">{label}</p><strong className="mt-1 block text-lg text-admin-ink">{value}</strong></div></Card>)}</div>
       <Card className="mb-4 gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1fr)_12rem_10rem_10rem_auto] xl:items-end">
         <AdminSearchField fullWidth label={t("searchLabel")} placeholder={t("searchPlaceholder")} value={search} onChange={(value) => setFilter(() => setSearch(value))} />
-        <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("methodLabel")}<AdminSelectField label={t("methodLabel")} value={method} onChange={(value) => setFilter(() => setMethod(value))} options={[{ value: "ALL", label: t("allMethods") }, { value: "CASH", label: "CASH" }, { value: "PAYPAY", label: "PayPay" }, { value: "VISA", label: "VISA" }]} /></label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("methodLabel")}<AdminSelectField label={t("methodLabel")} value={method} onChange={(value) => setFilter(() => setMethod(value))} options={[{ value: "ALL", label: t("allMethods") }, ...["CASH", "PAYPAY", "VISA"].map((value) => ({ value, label: paymentMethodLabel(value, tMethod) }))]} /></label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("fromDate")}<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFilter(() => setFromDate(event.target.value))} className="h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink outline-none focus:border-admin-accent" /></label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("toDate")}<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setFilter(() => setToDate(event.target.value))} className="h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink outline-none focus:border-admin-accent" /></label>
         <Button variant="secondary" className="rounded-lg" onPress={clear}>{t("clearFilters")}</Button>

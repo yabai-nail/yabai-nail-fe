@@ -87,6 +87,26 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => vi.clearAllMocks());
 
+describe("E3-WEB-1: refresh the selected technician after a successful change", () => {
+  it("reassigns and refreshes the detail names before the calendar", async () => {
+    harness.assign.mockResolvedValueOnce({ staffId: "s2" });
+    const confirm = find(render("CONFIRMED", { [SLOT.assignOpen]: true }), "AssignStaffModal")!.props.onConfirm as (staffId: string, note: string) => Promise<void>;
+    await confirm("s2", "");
+    expect(harness.assign).toHaveBeenCalledWith("hiro", "a1", { staffId: "s2" }, 4);
+    expect(harness.reloadDetail).toHaveBeenCalled();
+    expect(harness.reloadDetail.mock.invocationCallOrder[0]).toBeLessThan(harness.reload.mock.invocationCallOrder[0]);
+  });
+
+  it("refreshes the detail names when editing the visit changes its technician", async () => {
+    harness.reschedule.mockResolvedValueOnce({ staffId: "s2" });
+    const submit = find(render("CONFIRMED", { [SLOT.formMode]: "edit" }), "AppointmentFormModal")!.props.onSubmit as (draft: unknown) => Promise<void>;
+    await submit({ date: "2026-12-10", startTime: "11:00", endTime: "12:00", staff: { id: "s2" } });
+    expect(harness.reschedule).toHaveBeenCalledWith("hiro", "a1", { startsAt: "2026-12-10T11:00:00+09:00", staffId: "s2" }, 4);
+    expect(harness.reloadDetail).toHaveBeenCalled();
+    expect(harness.reloadDetail.mock.invocationCallOrder[0]).toBeLessThan(harness.reload.mock.invocationCallOrder[0]);
+  });
+});
+
 describe("detail actions follow what the API allows (CLIENT-29)", () => {
   afterEach(() => vi.useRealTimers());
   const at = (iso: string) => { vi.useFakeTimers(); vi.setSystemTime(new Date(iso)); };

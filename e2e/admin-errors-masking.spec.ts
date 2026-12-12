@@ -249,9 +249,7 @@ test.describe("BR-46: phone masking", () => {
 });
 
 test.describe("catalogue text", () => {
-  // FINDING E3-WEB-4: en admin.accounts.modal.customerCredentialsInvalid reads "3â€“60" (mojibake).
   test("the customer-credentials hint reads 3–60 in every console language", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-4: the en catalogue's dash is mojibake (3â€“60)");
     for (const locale of ["ja", "vi", "en"] as const) {
       await openConsole(page, await ownerBrowserLogin(), "/admin/accounts", { locale });
       await page.getByRole("button", { name: adminText(locale, "admin.accounts.add"), exact: true }).click();

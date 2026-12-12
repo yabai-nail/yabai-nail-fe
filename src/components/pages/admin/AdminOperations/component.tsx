@@ -141,7 +141,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   // limit, so the reader can pick an older day to reach an older visit.
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const completedFrom = chosenFrom ?? defaultRefundFrom(todayAtSalon(branchTimeZone));
-  const appointments = useAdminAppointments(branchId, refundPickerQuery(completedFrom));
+  const appointments = useAdminAppointments(branchId, refundPickerQuery(completedFrom, branchTimeZone));
   const { busy, message, error, run } = useAction();
   // Kept across failed attempts of one draft and dropped once a refund succeeds.
   const refundKey = useRef<RefundDraftKey | null>(null);
@@ -343,7 +343,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
       <Feedback message={message} error={error} />
       {refund.data ? (
         <p className="text-xs text-admin-muted">
-          {t("refund.result", { amount: formatMoney(refund.data.amount), status: refund.data.status })}
+          {t("refund.result", { amount: formatMoney(refund.data.amount), status: paymentStatusLabel(refund.data.status) })}
         </p>
       ) : null}
       <div>

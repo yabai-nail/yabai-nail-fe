@@ -226,9 +226,7 @@ test.describe("reassign staff (CLIENT-30)", () => {
     await expect(detailPanel(page, "en")).toContainText(free.displayName);
   });
 
-  // FINDING E3-WEB-1: the panel keeps the previous technician's name after a reassign until a reload.
   test("the detail panel names the new technician right after the reassign", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-1: the selected visit's detail read is not refetched after a reassign");
     const { free, booking, modal } = await reassignFloor(page, "assignname");
     await assignTo(page, modal, booking.id, free.displayName);
     expect((await one(`SELECT staff_id FROM appointments WHERE id = $1`, [booking.id])).staff_id).toBe(free.id);

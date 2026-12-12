@@ -106,7 +106,7 @@ describe("refund picker (CLIENT-36)", () => {
     vi.setSystemTime(new Date("2026-12-10T15:30:00Z"));
     harness.appointmentQueries = [];
     form();
-    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2026-09-12" }]);
+    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2026-09-11T15:00:00.000Z" }]);
   });
 
   it("reaches an older visit from a start day the reader picks, dropping the visit picked before", () => {
@@ -119,7 +119,7 @@ describe("refund picker (CLIENT-36)", () => {
     ]));
     harness.appointmentQueries = [];
     form("3000", "Khách đổi ý", "2025-01-05");
-    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2025-01-05" }]);
+    expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2025-01-04T15:00:00.000Z" }]);
   });
 });
 
