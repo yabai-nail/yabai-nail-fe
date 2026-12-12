@@ -274,7 +274,7 @@ export function AdminAppointmentsComponent({
   const formOptions = useMemo(() => {
     const staff = (staffData?.items ?? [])
       .filter((s) => s.active && s.branchId === branchId)
-      .map((s) => ({ ...resolveStaff(s.id, lookups.staff, t), serviceIds: s.serviceIds }));
+      .map((s) => ({ ...resolveStaff(s.id, lookups.staff, t), serviceIds: s.serviceIds, avatarUrl: s.avatarUrl }));
     const categoryIds = new Set((categoriesData?.items ?? [])
       .filter((c) => {
         const branches = c.branchIds ?? c.branchScope ?? [];
@@ -285,7 +285,7 @@ export function AdminAppointmentsComponent({
       customers: customers.map((c) => resolveCustomer(c.id, lookups.customers, t)),
       services: (servicesData?.items ?? [])
         .filter((s) => s.active && s.serviceType === "BASE" && s.categoryId && categoryIds.has(s.categoryId) && eligibleStaffForServices(staff, [s.id]).length)
-        .map((s) => resolveService([s.id], lookups.services, t)),
+        .map((s) => ({ ...resolveService([s.id], lookups.services, t), unitPrice: s.sale?.price ?? s.price, categoryId: s.categoryId ?? undefined, categoryName: s.categoryName ?? categoriesData?.items.find((category) => category.id === s.categoryId)?.name })),
       staff,
     };
   }, [branchId, customers, servicesData, staffData, categoriesData, lookups, t]);

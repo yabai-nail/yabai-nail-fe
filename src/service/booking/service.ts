@@ -1,4 +1,4 @@
-import { executeApiOperation } from "../api";
+import { executeApiOperation, type ExecuteApiOperationOptions } from "../api";
 import type { BackendList } from "../admin/types";
 import type {
   Appointment,
@@ -20,12 +20,13 @@ import type {
 } from "./types";
 
 export const bookingService = {
-  availability: (query: Readonly<Record<string, string | number | undefined>>) =>
-    executeApiOperation<AvailabilityResponse>("GET /api/v1/availability", { query }),
-  quote: (input: BookingQuoteInput, idempotencyKey?: string) =>
+  availability: (query: Readonly<Record<string, string | number | undefined>>, options?: Pick<ExecuteApiOperationOptions, "authScope">) =>
+    executeApiOperation<AvailabilityResponse>("GET /api/v1/availability", { query, ...options }),
+  quote: (input: BookingQuoteInput, idempotencyKey?: string, options?: Pick<ExecuteApiOperationOptions, "authScope" | "quietErrorCodes">) =>
     executeApiOperation<BookingQuote>("POST /api/v1/pricing/quotes", {
       body: input,
       idempotencyKey,
+      ...options,
     }),
   createAppointment: (input: CreateAppointmentInput, idempotencyKey?: string) =>
     executeApiOperation<CreateAppointmentResult>("POST /api/v1/appointments", {
