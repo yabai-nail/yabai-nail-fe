@@ -59,6 +59,11 @@
       "PAYROLL_HAS_PENDING_REPORTS": "There are still pending reports. Approve or reject them before paying.",
       "PAYROLL_AMOUNT_CHANGED": "The amount to pay has changed. Check the new figure, then pay again.",
       "PAYMENT_NOT_REFUNDABLE": "This payment cannot be refunded.",
+      "POINT_BALANCE_INSUFFICIENT": "The points balance is insufficient. Please check the customer balance.",
+      "POINT_REDEMPTION_LIMIT_EXCEEDED": "The requested points exceed the limit for this bill.",
+      "POINT_REDEMPTION_INCREMENT_INVALID": "The requested points do not match the redemption increment. Please select again.",
+      "POINT_REDEMPTION_INVALID": "The requested points are invalid. Please check them again.",
+      "COUPON_NOT_APPLICABLE": "This coupon cannot be applied to this bill.",
       "PAYMENT_AMOUNT_MISMATCH": "The amount does not match the appointment total. Reload and try again.",
       "REFUND_AMOUNT_INVALID": "The refund amount is not valid. It must be between ¥1 and the amount still refundable.",
       "REPORT_RANGE_TOO_LARGE": "A report can cover at most 12 months. Choose a shorter range."

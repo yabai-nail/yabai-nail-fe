@@ -824,7 +824,6 @@ test.describe("checkout refusals", () => {
     expect(await status(booking.id)).toBe("AWAITING_PAYMENT");
   });
 
-  // FINDING E3-CO-3: the API's point refusals reach the checkout as the generic "could not be completed (CODE)".
   test("points spent elsewhere mid-checkout: the API refuses, nothing is charged, and the reason is named in the reader's language", async ({ page }) => {
     const { s, booking, customer } = await atTheTill(page, "coowned", { give: 2000, points: 2000, tender: 4000 });
     await expect(page.locator("#points-requested")).toHaveValue("2000");
@@ -848,7 +847,6 @@ test.describe("checkout refusals", () => {
     expect(await paymentsOf(booking.id)).toEqual([]);
     expect(await balanceOf(customer.userId)).toBe(500);
     expect(await status(booking.id)).toBe("AWAITING_PAYMENT");
-    knownFailure("FINDING E3-CO-3: POINT_BALANCE_INSUFFICIENT is not in LOCALIZED_API_ERROR_CODES; the till reads 'could not be completed (POINT_BALANCE_INSUFFICIENT)'");
     await expect(alert).not.toContainText("POINT_BALANCE_INSUFFICIENT", { timeout: 2_000 });
   });
 });

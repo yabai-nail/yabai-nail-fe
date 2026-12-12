@@ -59,6 +59,11 @@
       "PAYROLL_HAS_PENDING_REPORTS": "Nhân viên còn báo cáo chờ duyệt. Duyệt hoặc từ chối các báo cáo đó trước khi chi lương.",
       "PAYROLL_AMOUNT_CHANGED": "Số tiền phải trả vừa thay đổi. Kiểm tra số mới rồi chi lại.",
       "PAYMENT_NOT_REFUNDABLE": "Giao dịch này không hoàn tiền được.",
+      "POINT_BALANCE_INSUFFICIENT": "Số dư điểm không đủ. Vui lòng kiểm tra lại điểm của khách.",
+      "POINT_REDEMPTION_LIMIT_EXCEEDED": "Số điểm sử dụng vượt quá giới hạn cho phép của hóa đơn.",
+      "POINT_REDEMPTION_INCREMENT_INVALID": "Số điểm sử dụng không đúng bước quy đổi. Vui lòng chọn lại.",
+      "POINT_REDEMPTION_INVALID": "Số điểm sử dụng không hợp lệ. Vui lòng kiểm tra lại.",
+      "COUPON_NOT_APPLICABLE": "Phiếu ưu đãi không áp dụng được cho hóa đơn này.",
       "PAYMENT_AMOUNT_MISMATCH": "Số tiền không khớp với tổng của lịch hẹn. Tải lại rồi thử lại.",
       "REFUND_AMOUNT_INVALID": "Số tiền hoàn không hợp lệ: phải từ ¥1 đến số còn có thể hoàn.",
       "REPORT_RANGE_TOO_LARGE": "Khoảng báo cáo tối đa 12 tháng. Hãy chọn khoảng ngắn hơn."
