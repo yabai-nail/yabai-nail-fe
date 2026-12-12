@@ -49,7 +49,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // after acquiring the lock: another tab may have rotated while we waited.
 let bootRefresh: Promise<AdminSession> | null = null;
 
-export function refreshOnce(_refreshToken: string): Promise<AdminSession> {
+export function refreshOnce(): Promise<AdminSession> {
   const exchange = async () => {
     const stored = readAdminSession();
     if (!stored) throw new Error("NO_STORED_SESSION");
@@ -62,7 +62,7 @@ export function refreshOnce(_refreshToken: string): Promise<AdminSession> {
     return session;
   };
   bootRefresh ??= (typeof navigator !== "undefined" && navigator.locks
-    ? navigator.locks.request("yabai.admin.refresh", exchange)
+    ? Promise.resolve(navigator.locks.request("yabai.admin.refresh", exchange))
     : exchange()).finally(() => { bootRefresh = null; });
   return bootRefresh;
 }
@@ -145,7 +145,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       try {
         const stored = readAdminSession();
         if (!stored) throw new Error("NO_STORED_SESSION");
-        const session = await refreshOnce(stored.refreshToken);
+        const session = await refreshOnce();
         if (cancelled) return;
         adoptSession(session, "signed-in");
         const summary = await authService.adminSession();
@@ -172,7 +172,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         // Same single-flight guard as boot: a page with several panels can
         // have three requests 401 at once, and three refreshes of one token
         // is exactly the reuse pattern the backend punishes by revoking.
-        const session = await refreshOnce(token);
+        const session = await refreshOnce();
         adoptSession(session, "rotated");
         // A rotation is also when a role/permission change made by an owner
         // first reaches this tab (the old token failed its version check), so

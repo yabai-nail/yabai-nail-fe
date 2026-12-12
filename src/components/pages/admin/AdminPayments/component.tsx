@@ -429,8 +429,13 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
     return null;
   };
   const reloadCheckout = async () => {
-    await mutateAppointment();
-    setOverride(null);
+    const fresh = await mutateAppointment();
+    setOverride(fresh ? {
+      ...buildInvoiceFromServer(fresh, lookups, t,
+        (value, timeZone) => format.dateTime(value, { timeZone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }),
+        (value, timeZone) => format.dateTime(value, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }), branch.data?.timezone),
+      paymentMethod: paymentInvoice?.paymentMethod ?? null,
+    } : null);
     setDraftDiscount(null);
     setDraftPoints(null);
     paymentIdempotencyKey.current = null;
@@ -513,7 +518,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         if (canCreateReview) setIsReviewOpen(true);
       } catch (thrown) {
         setConfirmError(explain(thrown, t("error.record")));
-        if (isStaleAppointmentRefusal(thrown)) await reloadCheckout();
+        if (isStaleAppointmentRefusal(thrown)) await reloadCheckout().catch(() => undefined);
       } finally {
         setConfirmPending(false);
       }

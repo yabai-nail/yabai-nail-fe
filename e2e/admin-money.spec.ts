@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { call, ok, type AdminLogin } from "./support/api";
 import { apiErrorText, branchCustomer, openConsole, paidVisit, pickAdminDate, toast } from "./support/admin";
-import { adminText, expect, knownFailure, test } from "./support/fixtures";
+import { adminText, expect, test } from "./support/fixtures";
 import {
   addDays,
   localDate,
