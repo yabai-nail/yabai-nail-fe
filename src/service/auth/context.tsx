@@ -45,23 +45,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/**
- * The in-flight boot refresh, shared across every mount of the provider.
- *
- * Refresh tokens rotate, and the backend treats a second use of a spent token
- * as theft: it revokes the whole token family. React StrictMode mounts effects
- * twice in development, and a remount can happen in production too, so two
- * mounts reading the same stored token would each POST it — the second call
- * killing the session the first had just established. A module-level promise
- * makes the exchange happen once and lets every caller await the same result;
- * a mount-scoped ref cannot, because each mount gets its own ref.
- */
+// One exchange per document, and one per origin across tabs. Read storage only
+// after acquiring the lock: another tab may have rotated while we waited.
 let bootRefresh: Promise<AdminSession> | null = null;
 
-function refreshOnce(refreshToken: string): Promise<AdminSession> {
-  bootRefresh ??= authService.refreshAdminSession(refreshToken).finally(() => {
-    bootRefresh = null;
-  });
+export function refreshOnce(_refreshToken: string): Promise<AdminSession> {
+  const exchange = async () => {
+    const stored = readAdminSession();
+    if (!stored) throw new Error("NO_STORED_SESSION");
+    const session = await authService.refreshAdminSession(stored.refreshToken);
+    writeAdminSession({ sessionId: session.sessionId, refreshToken: session.refreshToken });
+    return session;
+  };
+  bootRefresh ??= (typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request("yabai.admin.refresh", exchange)
+    : exchange()).finally(() => { bootRefresh = null; });
   return bootRefresh;
 }
 
@@ -90,10 +88,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const adoptSession = useCallback((session: AdminSession, adoption: SessionAdoption) => {
     refreshTokenRef.current = session.refreshToken;
-    writeAdminSession({
-      sessionId: session.sessionId,
-      refreshToken: session.refreshToken,
-    });
     setUser(session.user);
     setSessionId(session.sessionId);
     setStatus("authenticated");
@@ -104,6 +98,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const login = useCallback(
     async (input: AdminLoginInput) => {
       const session = await authService.loginAdmin(input);
+      writeAdminSession({ sessionId: session.sessionId, refreshToken: session.refreshToken });
       adoptSession(session, "signed-in");
       // Ask the backend which branch this session is pinned to instead of
       // guessing from branchIds; a manager may be scoped to one of several.

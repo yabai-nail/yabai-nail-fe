@@ -695,7 +695,6 @@ test.describe("checkout refusals", () => {
     expect(violations, "the other device called a non-local host").toEqual([]);
   });
 
-  // FINDING E3-CO-6: a second console tab signs the first one out at its next request, and then both.
   test("a second tab of the same console: the first tab still takes the payment", async ({ page, context }) => {
     const { booking } = await atTheTill(page, "cotab");
     const second = await context.newPage();
@@ -704,9 +703,6 @@ test.describe("checkout refusals", () => {
     expect(await paymentsOf(booking.id)).toEqual([]);
     await confirmButton(page).click();
     await confirmDialog(page).getByRole("button", { name: payText("confirm.submit"), exact: true }).click();
-    knownFailure(
-      "FINDING E3-CO-6: the second tab's boot refresh rotates the session; the first tab's quote gets 401 SESSION_EXPIRED, its in-memory refresh token is refused as SESSION_REUSE_DETECTED, the API revokes the token family, and both tabs land on Admin sign-in",
-    );
     await expect(toast(page, payText("paymentRecorded"))).toBeVisible({ timeout: 5_000 });
   });
 
