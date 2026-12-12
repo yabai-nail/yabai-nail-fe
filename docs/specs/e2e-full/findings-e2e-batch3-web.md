@@ -60,6 +60,8 @@ Areas done: customer site, console appointments, staff, operations, payments, mo
 
 ### E3-WEB-7 — medium — BUG — leaving a console page while it is still signing in signs the login out
 
+- FIXED in 15e2a2f
+
 - Found as a flake: `admin-appointments.spec.ts` › appointments resilience › a reload keeps the deep-linked visit, … failed once in three full runs. Its trace shows the cause below. That test now waits for the overview's boot refresh before pressing back, which keeps its intent. The finding has its own test.
 - Test: `admin-appointments.spec.ts` › appointments resilience › back pressed while the next page is still signing in keeps the login
 - Steps: as OWNER, open a visit (`/admin/appointments?id=<id>`), then go to `/admin`. While the overview's boot refresh (`POST /auth/sessions/refresh`) is in flight, press back. The test lets that refresh reach the API and be answered for real, and holds only the answer until back is pressed, as a slow line would. In the flaky run, a quick back did the same with no hold: that refresh shows as aborted (status -1) in the trace.
@@ -69,6 +71,8 @@ Areas done: customer site, console appointments, staff, operations, payments, mo
 - Impact: a back press, a click, or closing the tab within the boot refresh (about 100 ms on localhost, longer on a slow line) signs the login out and leaves a false security audit row.
 
 ### E3-WEB-8 — medium — BUG — until the owner's branch list has loaded, the console acts on the owner's home branch
+
+- FIXED in 1349dbb
 
 - Found as a flake: `admin-money.spec.ts` › payroll › CLIENT-40/41 (en) and (ja) failed in one full run. They queued the export for "YABAI NAIL Thao Dien" instead of the test's branch, once the local database held 501 branches from repeated runs. Those tests now wait until the console reads payroll for their branch. The finding has its own test.
 - Test: `admin-money.spec.ts` › payroll › an export pressed before the owner's branch list has loaded is for the branch the owner selected
@@ -117,6 +121,8 @@ The main journey also asserts the order (4 → 5 → 6 → 7), the exact key set
 
 ### E3-CO-2 — medium — BUG — after a change made elsewhere, the checkout does not reload the visit (CLIENT-32)
 
+- FIXED in 9992124
+
 - Tests: `checkout-journey.spec.ts` › checkout refusals › a discount saved elsewhere mid-checkout: the confirm names the reason, nothing is charged, and the screen reloads the new amount; › changed elsewhere between the quote and the record (412): the checkout reloads the visit (CLIENT-32)
 - Steps A (amount): an app booking for ¥6,000, awaiting payment. The MANAGER is on its checkout with cash typed in. Another device (the owner, API `PUT …/checkout-adjustments`) saves a ¥500 manual discount. Press "Confirm the payment", then confirm.
 - Steps B (412): the same till. The other device saves only a checkout note, while the till's record request is between its quote and its record. The request is held with `page.route` until the other write lands, then goes on unchanged.
@@ -126,6 +132,8 @@ The main journey also asserts the order (4 → 5 → 6 → 7), the exact key set
 - Cause (read in the code, not changed): the confirm handler in `AdminPayments/component.tsx` does not reload in either case. The mismatch branch (`error.amountMismatch`, about line 470) returns, and the `catch` (about line 507) only sets the message. Neither calls `mutateAppointment()`. The save-adjustments path does call it (`isStaleAppointmentRefusal` → `mutateAppointment()`, lines 376 and 415).
 
 ### E3-CO-3 — medium — BUG — the till names a point refusal by its raw code (CLIENT-19)
+
+- FIXED in 1ed6e5d
 
 - Test: `checkout-journey.spec.ts` › checkout refusals › points spent elsewhere mid-checkout: the API refuses, nothing is charged, and the reason is named in the reader's language
 - Steps: the customer has 2,000 points and chose in the app to redeem all 2,000 on a ¥6,000 visit, now awaiting payment. The MANAGER is on the checkout (¥4,000 due, cash ¥4,000). Meanwhile, the owner's console point adjustment takes 1,500 points, leaving 500. Press confirm.
@@ -143,6 +151,8 @@ The main journey also asserts the order (4 → 5 → 6 → 7), the exact key set
 
 ### E3-CO-5 — medium — BUG — "Take payment" pressed right after "Complete service" opens a checkout that cannot take the payment
 
+- FIXED in 6f3c33e
+
 - Test: `checkout-journey.spec.ts` › app-booked visit → console → paid (main journey) › Take payment pressed right after Complete service opens a checkout that can take the payment
 - Steps: an app booking, checked in and started. As MANAGER on `/admin/appointments?id=<id>`, press "Complete service". The panel shows "Awaiting payment", and Postgres has AWAITING_PAYMENT. Press "Take payment" at once.
 - Expected: the checkout of a visit awaiting payment, ready to take the money.
@@ -151,6 +161,8 @@ The main journey also asserts the order (4 → 5 → 6 → 7), the exact key set
 - The main-journey test reloads the Appointments page before pressing "Take payment", as a cashier coming back to the visit would. With the reload, the flow works.
 
 ### E3-CO-6 — high — BUG — a second console tab signs the first tab out at its next request, and then signs out both
+
+- FIXED in 4102f6a
 
 - Test: `checkout-journey.spec.ts` › checkout refusals › a second tab of the same console: the first tab still takes the payment
 - Steps: a MANAGER is on a visit's checkout in tab 1, with cash typed in. Open the same checkout in a second tab of the same browser (tab 2). Back in tab 1, press "Confirm the payment", then confirm.

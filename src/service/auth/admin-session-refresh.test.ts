@@ -35,3 +35,22 @@ it("E3-WEB-7: retries a lost refresh response with the same replay key", async (
   expect(refreshAdminSession.mock.calls[1][1]).toBe(firstKey);
   expect(readAdminSession()?.refreshToken).toBe("rotated-token");
 });
+it("E3-CO-6: serializes two documents and reads the token inside the origin lock", async () => {
+  let queue = Promise.resolve();
+  vi.stubGlobal("navigator", { locks: { request: (_name: string, work: () => Promise<unknown>) => {
+    const next = queue.then(work);
+    queue = next.then(() => undefined);
+    return next;
+  } } });
+  writeAdminSession({ sessionId: "original", refreshToken: "original-token" });
+  refreshAdminSession.mockResolvedValueOnce({ sessionId: "first", refreshToken: "first-token" });
+  refreshAdminSession.mockResolvedValueOnce({ sessionId: "second", refreshToken: "second-token" });
+  vi.resetModules();
+  const firstDocument = await import("./context");
+  vi.resetModules();
+  const secondDocument = await import("./context");
+  await Promise.all([firstDocument.refreshOnce(), secondDocument.refreshOnce()]);
+  expect(refreshAdminSession.mock.calls.map(([token]) => token)).toEqual(["original-token", "first-token"]);
+  expect(readAdminSession()?.refreshToken).toBe("second-token");
+  vi.unstubAllGlobals();
+});

@@ -238,7 +238,7 @@ test.describe("app-booked visit → console → paid (main journey)", () => {
 
     // ---- checkout: points prefilled from the app's intent, cash tendered, change ----
     // The cashier comes back to the visit to take the money: the screen is opened again
-    // (pressing Take payment straight after Complete service is FINDING E3-CO-5, below).
+    // (pressing Take payment straight after Complete service is tested below).
     await page.reload();
     await expect(panel.getByText(statusText("AWAITING_PAYMENT"), { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: apptText(L, "detail.pay") }).click();

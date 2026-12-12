@@ -400,7 +400,7 @@ test.describe("appointments resilience", () => {
     const reachedApi = new Promise<void>((resolve) => (answered = resolve));
     let release!: () => void;
     const leftThePage = new Promise<void>((resolve) => (release = resolve));
-    await page.route(
+    await page.context().route(
       "**/auth/sessions/refresh",
       async (route) => {
         const response = await route.fetch();

@@ -242,7 +242,7 @@ test.describe("payroll", () => {
     test(`CLIENT-40/41 (${locale}): an export asks for the console's language, and a failed one names its reason`, async ({ page }) => {
       const branch = await seedBranch(`export-${locale}`, TZ);
       // Pressed once the console reads payroll for this branch: earlier, it still acts on the owner's
-      // home branch (FINDING E3-WEB-8, below).
+      // home branch (the early-export regression below).
       const sheetRead = page.waitForResponse(
         (r) => r.request().method() === "GET" && new URL(r.url()).pathname.endsWith("/admin/payroll") && new URL(r.url()).searchParams.get("branchId") === branch.id,
       );
