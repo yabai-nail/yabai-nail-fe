@@ -53,7 +53,11 @@ export function refreshOnce(_refreshToken: string): Promise<AdminSession> {
   const exchange = async () => {
     const stored = readAdminSession();
     if (!stored) throw new Error("NO_STORED_SESSION");
-    const session = await authService.refreshAdminSession(stored.refreshToken);
+    // Persist the intent BEFORE sending: a new document can replay the API's
+    // committed response when navigation discards this document's response.
+    const refreshKey = stored.refreshKey ?? crypto.randomUUID();
+    writeAdminSession({ ...stored, refreshKey });
+    const session = await authService.refreshAdminSession(stored.refreshToken, refreshKey);
     writeAdminSession({ sessionId: session.sessionId, refreshToken: session.refreshToken });
     return session;
   };

@@ -12,6 +12,8 @@ export const ADMIN_SESSION_STORAGE_KEY = "yabai.admin.session";
 export interface StoredAdminSession {
   readonly sessionId: string;
   readonly refreshToken: string;
+  /** Durable intent key so a lost refresh response can be replayed after navigation. */
+  readonly refreshKey?: string;
 }
 
 /** Parses whatever is in storage, returning null for anything unusable. */
@@ -20,10 +22,10 @@ export function parseStoredAdminSession(raw: string | null): StoredAdminSession 
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return null;
-    const { sessionId, refreshToken } = parsed as Record<string, unknown>;
+    const { sessionId, refreshToken, refreshKey } = parsed as Record<string, unknown>;
     if (typeof sessionId !== "string" || sessionId === "") return null;
     if (typeof refreshToken !== "string" || refreshToken === "") return null;
-    return { sessionId, refreshToken };
+    return { sessionId, refreshToken, ...(typeof refreshKey === "string" && refreshKey.length >= 16 ? { refreshKey } : {}) };
   } catch {
     return null;
   }
