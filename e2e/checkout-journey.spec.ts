@@ -741,7 +741,6 @@ test.describe("checkout refusals", () => {
     expect((await appointmentRow(booking.id)).checkout_note).toBe("Written elsewhere");
   });
 
-  // FINDING E3-CO-2: after a 412 at the record the checkout does not reload the visit (CLIENT-32).
   test("changed elsewhere between the quote and the record (412): the checkout reloads the visit (CLIENT-32)", async ({ page }) => {
     // Every read of one appointment's detail (GET …/appointments/{id}), from the first page load on.
     const reads: Array<{ id: string; at: number }> = [];
@@ -772,11 +771,9 @@ test.describe("checkout refusals", () => {
     const refused = await refusedAnswer;
     expect(refused.status()).toBe(412);
     await expect(page.locator("#main-content").getByRole("alert").filter({ hasText: apiErrorText(L, "VERSION_CONFLICT") })).toBeVisible();
-    knownFailure("FINDING E3-CO-2: the capture's catch only names the reason; it never revalidates the appointment read, so the screen keeps what it read before the change");
     await expect.poll(() => reads.filter((read) => read.id === booking.id && read.at >= recordSentAt).length, { timeout: 5_000 }).toBeGreaterThan(0);
   });
 
-  // FINDING E3-CO-2: after the amount changed elsewhere the checkout keeps its stale total.
   test("a discount saved elsewhere mid-checkout: the confirm names the reason, nothing is charged, and the screen reloads the new amount", async ({ page }) => {
     const { s, booking } = await atTheTill(page, "costale");
     const { token: ownerToken } = await ownerLogin();
@@ -792,7 +789,6 @@ test.describe("checkout refusals", () => {
     await expect(page.locator("#main-content").getByRole("alert").filter({ hasText: payText("error.amountMismatch", { screen: yen(6000), server: yen(5500) }) })).toBeVisible();
     expect(await paymentsOf(booking.id)).toEqual([]);
     expect(await status(booking.id)).toBe("AWAITING_PAYMENT");
-    knownFailure("FINDING E3-CO-2: the checkout does not refetch after the amount changed elsewhere; it keeps ¥6.000 and every retry fails the same way");
     await expect(line(page, payText("summary.grandTotal"))).toHaveText(yen(5500), { timeout: 5_000 });
   });
 

@@ -428,6 +428,14 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
     setIsConfirmOpen(true);
     return null;
   };
+  const reloadCheckout = async () => {
+    await mutateAppointment();
+    setOverride(null);
+    setDraftDiscount(null);
+    setDraftPoints(null);
+    paymentIdempotencyKey.current = null;
+  };
+
   const handleConfirm = (receivedAmount: number | null) => {
     if (!paymentInvoice || !totals) return;
     const paymentMethod = paymentInvoice.paymentMethod;
@@ -474,6 +482,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
               server: formatMoney(quote.amountDue),
             }),
           );
+          await reloadCheckout();
           return;
         }
         paymentIdempotencyKey.current ??= crypto.randomUUID();
@@ -504,6 +513,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         if (canCreateReview) setIsReviewOpen(true);
       } catch (thrown) {
         setConfirmError(explain(thrown, t("error.record")));
+        if (isStaleAppointmentRefusal(thrown)) await reloadCheckout();
       } finally {
         setConfirmPending(false);
       }
