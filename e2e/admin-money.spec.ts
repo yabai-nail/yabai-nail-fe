@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { call, ok, type AdminLogin } from "./support/api";
 import { apiErrorText, branchCustomer, openConsole, paidVisit, pickAdminDate, toast } from "./support/admin";
-import { adminText, expect, test } from "./support/fixtures";
+import { adminText, expect, knownFailure, test } from "./support/fixtures";
 import {
   addDays,
   localDate,
@@ -241,7 +241,13 @@ test.describe("payroll", () => {
   for (const locale of ["en", "ja"] as const) {
     test(`CLIENT-40/41 (${locale}): an export asks for the console's language, and a failed one names its reason`, async ({ page }) => {
       const branch = await seedBranch(`export-${locale}`, TZ);
+      // Pressed once the console reads payroll for this branch: earlier, it still acts on the owner's
+      // home branch (FINDING E3-WEB-8, below).
+      const sheetRead = page.waitForResponse(
+        (r) => r.request().method() === "GET" && new URL(r.url()).pathname.endsWith("/admin/payroll") && new URL(r.url()).searchParams.get("branchId") === branch.id,
+      );
       await openConsole(page, await ownerBrowserLogin(), "/admin/payroll", { branch, locale });
+      await sheetRead;
       const queued = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/admin/report-exports"));
       // A branch with no reports this month: the details export has nothing to write (REPORT_NO_DATA is
       // decided before the file store, which this local stack deliberately has none of).
@@ -257,6 +263,32 @@ test.describe("payroll", () => {
       await expect(page.locator("#main-content").getByRole("alert").filter({ hasText: adminText(locale, "admin.dashboard.overview.export.failedNoData") })).toBeVisible();
     });
   }
+
+  // FINDING E3-WEB-8: until the owner's branch list has loaded, the console acts on the owner's home branch.
+  test("an export pressed before the owner's branch list has loaded is for the branch the owner selected", async ({ page }) => {
+    const branch = await seedBranch("export-early", TZ);
+    // The branch list answers 3 s late, as on a slow line or in a chain with many branches
+    // (the console reads every page of it). The requests go on unchanged.
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname === "/api/v1/admin/branches",
+      async (route) => {
+        await late;
+        await route.continue();
+      },
+    );
+    await openConsole(page, await ownerBrowserLogin(), "/admin/payroll", { branch, locale: L });
+    const exportButton = page.getByRole("button", { name: adminText(L, "admin.payroll.exportDetails") });
+    await expect(exportButton).toBeVisible();
+    setTimeout(release, 3_000);
+    const queued = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/admin/report-exports"));
+    await exportButton.click();
+    const body = JSON.parse((await queued).postData() ?? "{}");
+    test.info().annotations.push({ type: "api", description: `export filters.branchId ${body.filters?.branchId === branch.id ? "is the selected branch" : `is ${body.filters?.branchId}, not the selected ${branch.id}`}` });
+    knownFailure("FINDING E3-WEB-8: while the list loads, the owner's scope is their own branchIds, so the stored branch falls back to the home branch and the export is queued for it");
+    expect(body.filters?.branchId).toBe(branch.id);
+  });
 });
 
 test.describe("money resilience", () => {

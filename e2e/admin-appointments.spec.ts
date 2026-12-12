@@ -377,13 +377,46 @@ test.describe("appointments resilience", () => {
     expect(checkIns.filter((code) => code < 300), "one successful check-in").toHaveLength(1);
     expect(await version(booking.id)).toBe(booking.version + 1);
 
+    // The overview is left once it has signed in: back pressed during its boot refresh is FINDING E3-WEB-7 (below).
+    const signedIn = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/auth/sessions/refresh"));
     await page.goto("/admin");
+    expect((await signedIn).status()).toBe(200);
     await page.goBack();
     await expect(detailPanel(page, "en").getByText(statusLabel("en", "CHECKED_IN"), { exact: true })).toBeVisible();
 
     // The branch has nothing today: the list says so.
     await openConsole(page, await ownerBrowserLogin(), "/admin/appointments", { branch: f.branch, locale: "en" });
     await expect(page.getByRole("status").filter({ hasText: apptText("en", "list.empty") })).toBeVisible();
+  });
+
+  // FINDING E3-WEB-7: leaving a console page while its boot refresh is in flight signs the login out.
+  test("back pressed while the next page is still signing in keeps the login", async ({ page }) => {
+    const f = await floor("apback", 1);
+    const booking = await counterBooking(f.branch, (await branchCustomer(f.branch, "Khach back")).id, f.techs[0], f.service, at(f.tomorrow, "10:00"));
+    await openAppointment(page, f.branch, booking.id, "en");
+    await expect(detailPanel(page, "en").getByText(statusLabel("en", "CONFIRMED"), { exact: true })).toBeVisible();
+    // The overview's boot refresh reaches the API and is answered for real; the answer is only held
+    // until back has been pressed, as on a slow line (the run that found this lost it to a quick back).
+    let answered!: () => void;
+    const reachedApi = new Promise<void>((resolve) => (answered = resolve));
+    let release!: () => void;
+    const leftThePage = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      "**/auth/sessions/refresh",
+      async (route) => {
+        const response = await route.fetch();
+        answered();
+        await leftThePage;
+        await route.fulfill({ response }).catch(() => undefined);
+      },
+      { times: 1 },
+    );
+    await page.goto("/admin");
+    await reachedApi;
+    await page.goBack();
+    release();
+    knownFailure("FINDING E3-WEB-7: the API rotated the refresh token but the page that asked was left; the next page refreshes with the old token, gets 401 SESSION_REUSE_DETECTED and lands on Admin sign-in");
+    await expect(detailPanel(page, "en").getByText(statusLabel("en", "CONFIRMED"), { exact: true })).toBeVisible({ timeout: 5_000 });
   });
 });
 
