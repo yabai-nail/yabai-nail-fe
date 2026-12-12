@@ -277,16 +277,20 @@ test.describe("counter create form (CLIENT-31, CLIENT-35, CLIENT-37)", () => {
 
     // CLIENT-37: past day +60 the form refuses before calling the API.
     const beyond = addDays(f.today, 61);
-    await pickAdminDate(page, form.getByRole("button", { name: apptText(L, "form.date") }), f.tomorrow, beyond);
-    await form.getByRole("button", { name: apptText(L, "form.create") }).click();
-    await expect(form.getByText(apptText(L, "validation.dateBeyondWindow", { days: 60 }))).toBeVisible();
+    const calendar = form.getByRole("application", { name: new RegExp(apptText(L, "form.date")) });
+    const fromMonth = new Date(`${f.tomorrow}T12:00:00Z`);
+    const endMonth = new Date(`${beyond}T12:00:00Z`);
+    const months = (endMonth.getUTCFullYear() - fromMonth.getUTCFullYear()) * 12 + endMonth.getUTCMonth() - fromMonth.getUTCMonth();
+    for (let index = 0; index < months; index++) await calendar.locator('button[slot="next"]').click();
+    const beyondLabel = new Intl.DateTimeFormat("en", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(endMonth);
+    await expect(calendar.getByRole("button", { name: beyondLabel, exact: true })).toBeDisabled();
     expect((await call("POST", `/admin/branches/${f.branch.id}/appointments`, {
       token,
       body: { customerId: walkIn.id, staffId: tech.id, serviceIds: [f.service.id], startsAt: at(beyond, "10:00").toISOString() },
     })).error?.code).toBe("OUTSIDE_BOOKING_WINDOW");
 
     // An EXPIRED hold keeps nobody: 14:00 is free for the console and for the API.
-    await pickAdminDate(page, form.getByRole("button", { name: apptText(L, "form.date") }), beyond, f.tomorrow);
+    await form.getByRole("button", { name: apptText(L, "booking.tomorrow"), exact: true }).click();
     await pickAdminTime(page, form.getByRole("button", { name: apptText(L, "form.startTime") }), "14:00");
     const created = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/branches/${f.branch.id}/appointments`));
     await form.getByRole("button", { name: apptText(L, "form.create") }).click();
