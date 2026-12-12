@@ -421,7 +421,6 @@ test.describe("app-booked visit → console → paid (main journey)", () => {
     expect(await one(`SELECT platform, staff_id, course_price FROM sales_reports WHERE appointment_id = $1`, [booking.id])).toEqual({ platform: "APP", staff_id: me.id, course_price: 5000 });
   });
 
-  // FINDING E3-CO-5: Take payment pressed right after Complete service opens a checkout that still reads the visit as before.
   test("Take payment pressed right after Complete service opens a checkout that can take the payment", async ({ page }) => {
     const s = await shop("coquick");
     const manager = await seedAdminAccount("MANAGER", s.branch, "Manager coquick");
@@ -437,7 +436,6 @@ test.describe("app-booked visit → console → paid (main journey)", () => {
     expect(await status(booking.id)).toBe("AWAITING_PAYMENT");
     await panel.getByRole("button", { name: apptText(L, "detail.pay") }).click();
     await expect(page.getByRole("heading", { name: payText("summary.heading"), exact: true })).toBeVisible();
-    knownFailure("FINDING E3-CO-5: the checkout reuses the appointment read before Complete service (SWR dedupe), so it shows the old status and every payment control is disabled until a reload");
     await expect(page.getByRole("radiogroup", { name: payText("methodPicker.label") }).getByRole("radio", { name: methodText("cash") })).toBeEnabled({ timeout: 5_000 });
   });
 
