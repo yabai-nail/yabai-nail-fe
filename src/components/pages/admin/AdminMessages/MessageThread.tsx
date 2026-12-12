@@ -222,15 +222,16 @@ export function MessageThread({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="outline"
-            className="rounded-lg border-admin-border"
-            isDisabled={!customer.phone}
-            onPress={() => { window.location.href = `tel:${customer.phone}`; }}
-          >
-            <PhoneIcon className="size-4" />{t("call")}
-          </Button>
+          {customer.phone.trim() && !customer.phone.includes("*") ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-lg border-admin-border"
+              onPress={() => { window.location.href = `tel:${customer.phone}`; }}
+            >
+              <PhoneIcon className="size-4" />{t("call")}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
