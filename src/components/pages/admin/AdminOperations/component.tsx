@@ -141,7 +141,8 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   // limit, so the reader can pick an older day to reach an older visit.
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const completedFrom = chosenFrom ?? defaultRefundFrom(todayAtSalon(branchTimeZone));
-  const appointments = useAdminAppointments(branchId, refundPickerQuery(completedFrom, branchTimeZone));
+  // Wait for the branch's time zone before choosing the first refund window.
+  const appointments = useAdminAppointments(branch.data ? branchId : null, refundPickerQuery(completedFrom, branchTimeZone));
   const { busy, message, error, run } = useAction();
   // Kept across failed attempts of one draft and dropped once a refund succeeds.
   const refundKey = useRef<RefundDraftKey | null>(null);
@@ -211,7 +212,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
             <AdminDateField id="refund-from" ariaLabel={t("refund.from")} className="w-40" value={completedFrom} onChange={pickFrom} />
           </div>
         </div>
-        {appointments.isLoading ? (
+        {branch.isLoading || appointments.isLoading ? (
           <p className="text-xs text-admin-muted">{t("refund.loadingAppointments")}</p>
         ) : paidAppointments.length === 0 ? (
           <p className="text-xs text-admin-muted">{t("refund.noAppointments")}</p>
