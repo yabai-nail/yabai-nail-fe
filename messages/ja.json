@@ -2339,6 +2339,20 @@
       }
     },
     "staff": {
+      "drawer": {
+        "tabs": {
+          "overview": "概要",
+          "compensation": "給与・歩合",
+          "skills": "施術メニュー",
+          "shifts": "シフト",
+          "performance": "実績",
+          "orders": "最近の注文"
+        },
+        "previous": "前のスタッフ",
+        "next": "次のスタッフ",
+        "close": "閉じる",
+        "tabsLabel": "スタッフ情報"
+      },
       "add": "スタッフを追加",
       "editAction": "編集",
       "unnamed": "名称未設定のスタッフ",

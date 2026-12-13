@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { BanknotesIcon, BuildingStorefrontIcon, PlusIcon, UserGroupIcon, WalletIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Modal, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
-import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelection";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
 import { AdminSearchField } from "@/components/blocks/admin/AdminSearchField";
@@ -12,7 +11,6 @@ import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
 import type { AdminTableSort } from "@/lib/admin-table-sort";
 import { AdminTabLabel } from "@/components/blocks/admin/AdminTabLabel";
 import { formatMoney } from "@/lib/admin-format";
-import { resolveVisibleSelection } from "@/lib/admin-selection";
 import { notifySuccess } from "@/lib/app-toast";
 import {
   averageCommissionRate,
@@ -32,10 +30,9 @@ import {
   useAuth,
   type AdminStaffMember as ServerStaff,
 } from "@/service";
-import { RecentOrdersTable } from "./RecentOrdersTable";
 import { StaffCreateModal } from "./StaffCreateModal";
 import { StaffDeleteModal } from "./StaffDeleteModal";
-import { StaffDetailPanel } from "./StaffDetailPanel";
+import { StaffDetailDrawer } from "./StaffDetailDrawer";
 import { StaffEditModal } from "./StaffEditModal";
 import { StaffTable } from "./StaffTable";
 import { paginate, searchStaff, sortStaff, staffPhone, type StaffSortKey } from "./data";
@@ -150,10 +147,18 @@ export function AdminStaffComponent({
     () => sortStaff(searchStaff(source.filter((member) => filter === "all" || member.status === filter), query), sort),
     [source, filter, query, sort],
   );
-  const { items: pagedStaff, page: currentPage, pageCount } = paginate(visibleStaff, page, 10);
-  const selected = resolveVisibleSelection(visibleStaff, selectedId || visibleStaff[0]?.id || "");
+  const selectedIndex = visibleStaff.findIndex((member) => member.id === selectedId);
+  const selected = visibleStaff[selectedIndex] ?? null;
+  const selectedPage = selected ? Math.floor(selectedIndex / 10) + 1 : null;
+  // Keep a deep link or a re-sorted selection visible behind the drawer. Adjust local state
+  // before rendering children so navigation never commits a table showing the wrong page.
+  if (selectedPage !== null && page !== selectedPage) setPage(selectedPage);
+  // A loaded roster can invalidate an open selection after an edit or filter change.
+  // Forget it permanently; an initial deep link must survive the first loading state.
+  if (selectedId && data && !isLoading && !selected) setSelectedId("");
+  const { items: pagedStaff, page: currentPage, pageCount } = paginate(visibleStaff, selectedPage ?? page, 10);
   const staffDetail = useAdminStaffMember(selected?.id ?? null);
-  const detailedStaff = staffDetail.data
+  const detailedStaff = selected && staffDetail.data?.id === selected.id
     ? toStaffMember(staffDetail.data, performanceById.get(staffDetail.data.id), t("unnamed"), branchNameById.get(staffDetail.data.branchId) ?? null)
     : selected;
 
@@ -317,30 +322,21 @@ export function AdminStaffComponent({
             <div className="flex justify-end">
               <AdminPagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
             </div>
-            {detailedStaff ? (
-              // The member's own branch, not the console's active one. Shifts and leave are
-              // written against whichever branch this panel is handed, so on an org-level
-              // roster the active branch would book a technician a shift at a salon they do
-              // not work at.
-              <StaffDetailPanel
-                member={detailedStaff}
-                branchId={detailedStaff.branchId}
-                period={period}
-                onEdit={canWriteStaff ? () => setEditingId(detailedStaff.id) : undefined}
-                onSkillsSaved={() => { void mutateStaff(); void staffDetail.mutate(); }}
-              />
-            ) : (
-              <AdminEmptySelection
-                title={t("noSelectionTitle")}
-                description={t("noSelectionDescription")}
-              />
-            )}
-            {detailedStaff ? (
-              <RecentOrdersTable branchId={detailedStaff.branchId} staffId={detailedStaff.id} staffName={detailedStaff.name} />
-            ) : null}
           </div>
         )}
       </div>
+      {detailedStaff ? (
+        <StaffDetailDrawer
+          member={detailedStaff}
+          branchId={detailedStaff.branchId}
+          period={period}
+          members={visibleStaff}
+          onSelect={setSelectedId}
+          onClose={() => setSelectedId("")}
+          onEdit={canWriteStaff ? () => setEditingId(detailedStaff.id) : undefined}
+          onSkillsSaved={() => { void mutateStaff(); void staffDetail.mutate(); }}
+        />
+      ) : null}
       {canWriteStaff && isCreateOpen && (branchFilter || branchId) ? (
         <StaffCreateModal
           branchId={branchFilter || branchId!}

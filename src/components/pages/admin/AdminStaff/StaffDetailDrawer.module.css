@@ -1,0 +1,190 @@
+.backdrop {
+  transition-duration: 200ms;
+}
+
+.dialog[data-placement="right"] {
+  --drawer-enter-duration: 240ms;
+  --drawer-exit-duration: 200ms;
+  width: min(900px, 100vw);
+  max-width: 100vw;
+  padding: 0;
+  overflow: hidden;
+  color: var(--admin-ink);
+  background: var(--admin-surface);
+  border-left: 1px solid var(--admin-border);
+}
+
+.header {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabs {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 0;
+}
+
+.tabStrip {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.tabTrack {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
+.tabList {
+  padding: 4px 0;
+}
+
+.tab {
+  flex: none;
+  width: auto;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--admin-muted);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--admin-accent);
+}
+
+.indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  pointer-events: none;
+  background: var(--admin-accent);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.body {
+  margin: 0;
+  padding: 24px;
+  overflow: auto;
+  color: var(--admin-ink);
+}
+
+.panel {
+  margin: 0;
+  padding: 0;
+}
+
+.panel:not([hidden]) {
+  animation: staff-panel-in 160ms ease-out;
+}
+
+.dialog :where(button, a, input, select, textarea, [tabindex]):focus-visible,
+.dialog [data-focus-visible="true"] {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+.dialog button {
+  transform: none;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dialog button:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
+  }
+
+  .dialog button:not(:disabled):not([aria-disabled="true"]):active,
+  .dialog button[data-pressed="true"] {
+    transform: translateY(1px) scale(.985);
+    transition-duration: 90ms;
+  }
+}
+
+@media (width < 768px) {
+  .dialog[data-placement="right"] {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .actions > :first-child {
+    margin-right: auto;
+  }
+
+  .tabStrip {
+    padding: 0 12px;
+  }
+
+  .body {
+    padding: 16px;
+  }
+}
+
+@keyframes staff-panel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .dialog,
+  .indicator {
+    transition: none;
+  }
+
+  .backdrop [data-slot="drawer-dialog"] {
+    translate: 0 0;
+  }
+
+  .panel {
+    animation: none;
+  }
+
+  .dialog button:not(:disabled):not([aria-disabled="true"]):hover,
+  .dialog button:not(:disabled):not([aria-disabled="true"]):active,
+  .dialog button[data-pressed="true"] {
+    transform: none;
+  }
+}
+
+.row:focus-visible,
+.row :focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: -2px;
+}

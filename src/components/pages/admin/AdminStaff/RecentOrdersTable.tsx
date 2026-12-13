@@ -2,7 +2,7 @@
 
 import type { Translator } from "@/i18n/config";
 import { useTranslations } from "next-intl";
-import { Card, Chip } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 import { formatMoney } from "@/lib/admin-format";
 import {
@@ -112,11 +112,11 @@ export function RecentOrdersTable({
   }, [appointments.data, customersData, servicesData, staffId, t]);
 
   return (
-    <Card className="mt-4 min-w-0 gap-0 overflow-hidden rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
-      <Card.Header className="px-4 pt-4">
-        <h2 className="font-bold">{t("orders.heading", { name: staffName })}</h2>
-      </Card.Header>
-      <Card.Content className="min-w-0 overflow-x-auto p-0 pt-2">
+    <section className="min-w-0">
+      <div>
+        <h3 className="font-bold">{t("orders.heading", { name: staffName })}</h3>
+      </div>
+      <div className="min-w-0 overflow-x-auto pt-2">
         {appointments.isLoading ? (
           <p className="px-4 pb-4 text-xs text-admin-muted">{t("orders.loading")}</p>
         ) : appointments.error ? (
@@ -156,7 +156,7 @@ export function RecentOrdersTable({
             </tbody>
           </table>
         )}
-      </Card.Content>
-    </Card>
+      </div>
+    </section>
   );
 }

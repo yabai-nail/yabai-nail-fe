@@ -6,6 +6,7 @@ import { AdminSortableHeader } from "@/components/blocks/admin/AdminSortableHead
 import { formatMoney } from "@/lib/admin-format";
 import type { AdminTableSort } from "@/lib/admin-table-sort";
 import type { StaffMember, StaffSortKey } from "./data";
+import styles from "./StaffDetailDrawer.module.css";
 
 type StaffTableProps = {
   readonly staff: ReadonlyArray<StaffMember>;
@@ -51,15 +52,16 @@ export function StaffTable({ staff, selectedId, onSelect, canWrite, busyId, onEd
           {staff.map((member) => (
             <tr
               key={member.id}
-              className={`cursor-pointer transition-colors hover:bg-admin-soft/60 ${
+              tabIndex={-1}
+              className={`${styles.row} cursor-pointer transition-colors hover:bg-admin-soft/60 ${
                 selectedId === member.id ? "bg-admin-soft" : ""
               }`}
-              onClick={() => onSelect(member.id)}
+              onClick={(event) => { event.currentTarget.focus(); onSelect(member.id); }}
             >
               <td className="px-3 py-2">
                 <div className="flex items-center gap-2">
                   <AdminAvatarZoom src={member.avatarUrl} name={member.name} size="sm" />
-                  <Button variant="ghost" className="h-auto min-h-11 justify-start rounded-lg px-1" onPress={() => onSelect(member.id)}>
+                  <Button variant="ghost" className="h-auto min-h-11 justify-start rounded-lg px-1" onPress={(event) => { if (event.target instanceof HTMLElement) event.target.focus(); onSelect(member.id); }}>
                     <span className="flex flex-col items-start leading-tight">
                       <strong>{member.name}</strong>
                       {member.phone ? <span className="text-xs font-normal tabular-nums text-admin-muted">{member.phone}</span> : null}

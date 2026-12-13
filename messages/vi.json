@@ -2348,6 +2348,20 @@
       }
     },
     "staff": {
+      "drawer": {
+        "tabs": {
+          "overview": "Tổng quan",
+          "compensation": "Lương & hoa hồng",
+          "skills": "Dịch vụ",
+          "shifts": "Ca làm",
+          "performance": "Hiệu suất",
+          "orders": "Đơn gần đây"
+        },
+        "previous": "Nhân viên trước",
+        "next": "Nhân viên sau",
+        "close": "Đóng",
+        "tabsLabel": "Thông tin nhân viên"
+      },
       "add": "Thêm nhân viên",
       "editAction": "Chỉnh sửa",
       "unnamed": "Nhân viên chưa có tên",

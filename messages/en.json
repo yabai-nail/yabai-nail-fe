@@ -2340,6 +2340,20 @@
       }
     },
     "staff": {
+      "drawer": {
+        "tabs": {
+          "overview": "Overview",
+          "compensation": "Pay & commission",
+          "skills": "Services",
+          "shifts": "Shifts",
+          "performance": "Performance",
+          "orders": "Recent orders"
+        },
+        "previous": "Previous staff member",
+        "next": "Next staff member",
+        "close": "Close",
+        "tabsLabel": "Staff information"
+      },
       "add": "Add staff member",
       "editAction": "Edit",
       "unnamed": "Unnamed staff member",
