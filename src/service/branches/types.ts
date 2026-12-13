@@ -1,4 +1,6 @@
 export interface Branch {
+  readonly opensAt?: string;
+  readonly closesAt?: string;
   readonly id: string;
   readonly name: string;
   readonly address: string;

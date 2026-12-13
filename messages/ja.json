@@ -26,6 +26,7 @@
       "APPOINTMENT_NOT_FOUND": "予約が見つかりません。削除された可能性があります。ページを再読み込みしてください。",
       "INVALID_APPOINTMENT_TRANSITION": "この予約の現在の状態では、この操作はできません。再読み込みして最新の状態を確認してください。",
       "NO_SHOW_NOT_ALLOWED": "無断キャンセルにできるのは、予約時刻の20分後からです。",
+      "OUTSIDE_OPENING_HOURS": "予約が店舗の営業時間外です。開店時間以降に開始し、閉店時間までに終了する時間を選んでください。",
       "SLOT_NO_LONGER_AVAILABLE": "この時間にはすでに別の予約が入りました。別の時間を選んでください。",
       "STAFF_UNAVAILABLE": "このスタッフはこの時間に対応できません（シフトなし、休暇中、予約あり、またはスキル不足）。別のスタッフか時間を選んでください。",
       "BOOKING_WINDOW_EXCEEDED": "予約日時は60日以内で指定してください。",
@@ -853,6 +854,7 @@
       }
     },
     "branches": {
+      "openingHours": "営業時間",
       "status": {
         "ACTIVE": "営業中",
         "INACTIVE": "休止中"
@@ -888,6 +890,10 @@
         "totalAppointments": "予約の総数"
       },
       "modal": {
+        "opensAt": "開店時間",
+        "closesAt": "閉店時間",
+        "hoursInvalid": "開店時間と閉店時間は24時間表記のHH:MM（00:00～23:45）で、15分刻みで指定してください。",
+        "hoursOrderInvalid": "開店時間は同じ日の閉店時間より前にしてください。日付をまたぐ営業時間には対応していません。",
         "editTitle": "店舗を編集",
         "addTitle": "店舗を追加",
         "name": "店舗名",
@@ -2754,6 +2760,7 @@
         "dateAndTime": "予約日時",
         "minutes": "{count}分",
         "otherTime": "別の時間",
+        "openingHours": "店舗の営業時間：{opensAt} – {closesAt}。施術は閉店時間までに終了する必要があります。",
         "otherTimeHint": "当日来店や一覧にない時間の予約にご利用ください。保存時にスタッフのシフトと空き状況を確認します。",
         "otherTimeStaffRequired": "別の時間を予約するにはスタッフを選択してください。",
         "loadingSlots": "空き時間を読み込み中…",

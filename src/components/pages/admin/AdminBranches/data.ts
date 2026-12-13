@@ -1,7 +1,8 @@
 import type { AdminBranch } from "@/service";
 import { matchesSearch } from "@/lib/admin-search";
+import { branchOpeningHours, type BranchOpeningHours } from "@/lib/branch-opening-hours";
 
-export type BranchRow = {
+export type BranchRow = BranchOpeningHours & {
   readonly id: string;
   readonly name: string;
   readonly address?: string;
@@ -33,6 +34,7 @@ export function adaptBranch(branch: AdminBranch): BranchRow {
     accessNote: branch.accessNote ?? null,
     imageUrl: branch.imageUrl ?? null,
     version: branch.version,
+    ...branchOpeningHours(branch),
   };
 }
 

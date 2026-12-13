@@ -26,6 +26,7 @@
       "APPOINTMENT_NOT_FOUND": "Không tìm thấy lịch hẹn, có thể đã bị xoá. Tải lại trang.",
       "INVALID_APPOINTMENT_TRANSITION": "Trạng thái lịch hẹn không cho phép thao tác này. Tải lại để xem trạng thái mới.",
       "NO_SHOW_NOT_ALLOWED": "Chỉ đánh dấu khách không đến được từ 20 phút sau giờ hẹn.",
+      "OUTSIDE_OPENING_HOURS": "Lịch hẹn nằm ngoài giờ mở cửa của chi nhánh. Chọn giờ bắt đầu từ giờ mở cửa và kết thúc trước hoặc đúng giờ đóng cửa.",
       "SLOT_NO_LONGER_AVAILABLE": "Khung giờ này vừa có lịch khác. Chọn giờ khác.",
       "STAFF_UNAVAILABLE": "Nhân viên không nhận được khung giờ này (không có ca, đang nghỉ, đang bận hoặc thiếu kỹ năng). Chọn người hoặc giờ khác.",
       "BOOKING_WINDOW_EXCEEDED": "Giờ hẹn phải nằm trong 60 ngày tới.",
@@ -853,6 +854,7 @@
       }
     },
     "branches": {
+      "openingHours": "Giờ mở cửa",
       "status": {
         "ACTIVE": "Hoạt động",
         "INACTIVE": "Tạm ngưng"
@@ -888,6 +890,10 @@
         "totalAppointments": "Tổng lịch hẹn"
       },
       "modal": {
+        "opensAt": "Giờ mở cửa",
+        "closesAt": "Giờ đóng cửa",
+        "hoursInvalid": "Giờ mở cửa và giờ đóng cửa phải có định dạng HH:MM (00:00–23:45), theo bước 15 phút.",
+        "hoursOrderInvalid": "Giờ mở cửa phải trước giờ đóng cửa trong cùng ngày. Không hỗ trợ mở cửa qua đêm.",
         "editTitle": "Sửa chi nhánh",
         "addTitle": "Thêm chi nhánh",
         "name": "Tên chi nhánh",
@@ -2770,6 +2776,7 @@
         "dateAndTime": "Ngày và giờ hẹn",
         "minutes": "{count} phút",
         "otherTime": "Giờ khác",
+        "openingHours": "Giờ mở cửa chi nhánh: {opensAt} – {closesAt}. Lịch hẹn phải kết thúc trước hoặc đúng giờ đóng cửa.",
         "otherTimeHint": "Dành cho khách đến trực tiếp hoặc giờ ngoài danh sách. Tiệm sẽ kiểm tra ca làm và lịch trống của kỹ thuật viên khi lưu.",
         "otherTimeStaffRequired": "Vui lòng chọn kỹ thuật viên để đặt giờ khác.",
         "loadingSlots": "Đang tải giờ trống…",

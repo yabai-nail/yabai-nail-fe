@@ -26,6 +26,7 @@
       "APPOINTMENT_NOT_FOUND": "Appointment not found. It may have been deleted. Reload the page.",
       "INVALID_APPOINTMENT_TRANSITION": "The appointment status does not allow this action. Reload to see its current status.",
       "NO_SHOW_NOT_ALLOWED": "An appointment can be marked as a no-show only from 20 minutes after its start.",
+      "OUTSIDE_OPENING_HOURS": "The appointment is outside the opening hours of this branch. Choose a time that starts at or after opening and finishes by closing.",
       "SLOT_NO_LONGER_AVAILABLE": "That time was just taken. Pick another time.",
       "STAFF_UNAVAILABLE": "This technician cannot take that time (no shift, on leave, busy or missing the skill). Pick someone else or another time.",
       "BOOKING_WINDOW_EXCEEDED": "The time must be within the next 60 days.",
@@ -853,6 +854,7 @@
       }
     },
     "branches": {
+      "openingHours": "Opening hours",
       "status": {
         "ACTIVE": "Active",
         "INACTIVE": "Inactive"
@@ -888,6 +890,10 @@
         "totalAppointments": "Total appointments"
       },
       "modal": {
+        "opensAt": "Opening time",
+        "closesAt": "Closing time",
+        "hoursInvalid": "Opening and closing times must use HH:MM (00:00–23:45) in 15-minute steps.",
+        "hoursOrderInvalid": "Opening time must be before closing time on the same day. Overnight hours are not supported.",
         "editTitle": "Edit branch",
         "addTitle": "Add branch",
         "name": "Branch name",
@@ -2762,6 +2768,7 @@
         "dateAndTime": "Date and time",
         "minutes": "{count} min",
         "otherTime": "Other time",
+        "openingHours": "Branch opening hours: {opensAt} – {closesAt}. The visit must finish by closing time.",
         "otherTimeHint": "For walk-ins or a time outside the list. The salon will check the technician's shift and availability when saving.",
         "otherTimeStaffRequired": "Choose a technician to book another time.",
         "loadingSlots": "Loading available times…",

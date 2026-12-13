@@ -50,7 +50,7 @@ vi.mock("@/service", () => ({
   useAdminServiceCategories: () => ({ data: { items: [] } }),
   useAdminStaff: () => ({ data: { items: [] } }),
   useAdminPermission: () => true,
-  useBranch: () => ({ data: { timezone: "Asia/Tokyo" } }),
+  useBranch: () => ({ data: { timezone: "Asia/Tokyo", opensAt: "10:00", closesAt: "18:00" } }),
 }));
 
 import { ApiClientError } from "@/service";
@@ -191,4 +191,9 @@ it("E3-CO-5: completing service refreshes the checkout detail before the calenda
   expect(harness.complete).toHaveBeenCalledWith("hiro", "a1", {}, 4);
   expect(harness.reloadDetail).toHaveBeenCalled();
   expect(harness.reloadDetail.mock.invocationCallOrder[0]).toBeLessThan(harness.reload.mock.invocationCallOrder[0]);
+});
+
+it("passes the active branch hours into the booking modal", () => {
+  const form = find(render("CONFIRMED", { [SLOT.formMode]: "create" }), "AppointmentFormModal")!;
+  expect(form.props.openingHours).toMatchObject({ opensAt: "10:00", closesAt: "18:00" });
 });

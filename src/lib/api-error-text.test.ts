@@ -53,3 +53,14 @@ it.each(["POINT_BALANCE_INSUFFICIENT", "POINT_REDEMPTION_LIMIT_EXCEEDED", "POINT
     expect(text).toBe(lines[code]);
   }
 });
+it.each([["vi", vi], ["ja", ja], ["en", en]] as const)("localizes opening hours validation and refusals in %s", (_locale, catalogue) => {
+  const lines = catalogue.admin.apiErrors as Record<string, string>;
+  const error = new ApiClientError({ message: "Outside hours", code: "OUTSIDE_OPENING_HOURS", status: 422 });
+  expect(apiErrorText(error, (key) => lines[key])).toBeTruthy();
+  expect(apiErrorText(error, (key) => lines[key])).toBe(lines.OUTSIDE_OPENING_HOURS);
+  const modal = catalogue.admin.branches.modal as Record<string, string>;
+  for (const key of ["opensAt", "closesAt", "hoursInvalid", "hoursOrderInvalid"]) expect(modal[key]).toBeTruthy();
+  expect((catalogue.admin.branches as unknown as Record<string, string>).openingHours).toBeTruthy();
+  expect((catalogue.admin.appointments.booking as Record<string, string>).openingHours).toContain("{opensAt}");
+  expect((catalogue.admin.appointments.booking as Record<string, string>).openingHours).toContain("{closesAt}");
+});
