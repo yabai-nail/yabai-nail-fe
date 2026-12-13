@@ -53,7 +53,7 @@ export function StaffTable({ staff, selectedId, onSelect, canWrite, busyId, onEd
             <tr
               key={member.id}
               tabIndex={-1}
-              className={`${styles.row} cursor-pointer transition-colors hover:bg-admin-soft/60 ${
+              className={`${styles.row} cursor-pointer transition-colors ${
                 selectedId === member.id ? "bg-admin-soft" : ""
               }`}
               onClick={(event) => { event.currentTarget.focus(); onSelect(member.id); }}

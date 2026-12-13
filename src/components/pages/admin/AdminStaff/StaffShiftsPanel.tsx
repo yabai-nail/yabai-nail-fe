@@ -107,48 +107,50 @@ export function StaffShiftsPanel({
   }
 
   return (
-    <section aria-labelledby="staff-shifts-heading" className="space-y-2">
+    <section aria-labelledby="staff-shifts-heading" className="space-y-4">
       {/* Wraps rather than squeezes: the title is four words and carries two text buttons, so on
           a half-width card they used to collide and break the heading over two lines. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h3 id="staff-shifts-heading" className="min-w-0 text-sm font-bold text-admin-ink">{t("shifts.heading")}</h3>
-        <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" isDisabled={!canWriteSchedule} onPress={() => setOpenMode("shift")}>
-            <PlusIcon className="size-3.5" />{t("shifts.addShift")}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h3 id="staff-shifts-heading" className="min-w-0 text-base font-bold text-admin-ink">{t("shifts.heading")}</h3>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canWriteSchedule} onPress={() => setOpenMode("shift")}>
+            <PlusIcon className="size-4" />{t("shifts.addShift")}
           </Button>
-          <Button size="sm" variant="ghost" isDisabled={!canRequestLeave} onPress={() => setOpenMode("leave")}>
-            <CalendarDaysIcon className="size-3.5" />{t("shifts.requestLeave")}
+          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canRequestLeave} onPress={() => setOpenMode("leave")}>
+            <CalendarDaysIcon className="size-4" />{t("shifts.requestLeave")}
           </Button>
         </div>
       </div>
 
+      {/* The drawer body is the only scroller: the roster grows with its rows instead of sitting
+          in a short inner scroll box. */}
       {shifts.isLoading ? (
-        <p className="text-xs text-admin-muted">{t("shifts.loading")}</p>
+        <p className="text-sm text-admin-muted">{t("shifts.loading")}</p>
       ) : shifts.error ? (
-        <p role="alert" className="text-xs text-admin-danger">{t("shifts.loadFailed")}</p>
+        <p role="alert" className="text-sm text-admin-danger">{t("shifts.loadFailed")}</p>
       ) : staffShifts.length === 0 ? (
-        <p className="text-xs text-admin-muted">{t("shifts.empty")}</p>
+        <p className="text-sm text-admin-muted">{t("shifts.empty")}</p>
       ) : (
-        <ul className="max-h-48 divide-y divide-admin-border overflow-y-auto rounded-lg border border-admin-border">
+        <ul className="divide-y divide-admin-border rounded-lg border border-admin-border">
           {staffShifts.slice(0, 20).map((shift) => {
             const { weekday, day, month } = shiftDay(shift.localDate, locale);
             return (
-              <li key={shift.id} className="flex items-center gap-3 px-2 py-2">
+              <li key={shift.id} className="flex min-h-14 items-center gap-4 px-4 py-2">
                 {/* A roster is scanned by date, so the date becomes a block on the left rather than
                     the head of a run-on string. Weekday and day only: the month sits beside it and
                     the full date is announced once, below, so nothing is said twice. */}
                 <span
                   aria-hidden="true"
-                  className="flex size-9 shrink-0 flex-col items-center justify-center rounded-lg bg-admin-soft leading-none"
+                  className="flex size-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-admin-soft leading-none"
                 >
-                  <span className="text-[0.6875rem] text-admin-muted">{weekday}</span>
-                  <span className="text-xs font-bold text-admin-ink">{day}</span>
+                  <span className="text-xs text-admin-muted">{weekday}</span>
+                  <span className="text-sm font-bold text-admin-ink">{day}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold tabular-nums text-admin-ink">
+                  <span className="block text-sm font-semibold tabular-nums text-admin-ink">
                     {shift.startLocalTime.slice(0, 5)} → {shift.endLocalTime.slice(0, 5)}
                   </span>
-                  <span className="block text-[0.6875rem] text-admin-muted">{month}</span>
+                  <span className="block text-xs text-admin-muted">{month}</span>
                   <span className="sr-only">{shift.localDate.split("-").reverse().join("/")}</span>
                 </span>
                 <Chip
@@ -159,24 +161,26 @@ export function StaffShiftsPanel({
                   <Chip.Label>{approvalLabel(shift.approvalStatus ?? "")}</Chip.Label>
                 </Chip>
                 {canWriteSchedule && shift.type !== "LEAVE" ? (
-                  <span className="flex shrink-0">
+                  <span className="flex shrink-0 gap-1">
                     <Button
                       isIconOnly
                       size="sm"
                       variant="ghost"
+                      className="max-md:size-11"
                       aria-label={t("shifts.editShift", { date: shift.localDate.split("-").reverse().join("/") })}
                       onPress={() => setEditing({ shift, mode: "edit" })}
                     >
-                      <PencilSquareIcon className="size-3.5" />
+                      <PencilSquareIcon className="size-4" />
                     </Button>
                     <Button
                       isIconOnly
                       size="sm"
                       variant="ghost"
+                      className="max-md:size-11"
                       aria-label={t("shifts.deleteShift", { date: shift.localDate.split("-").reverse().join("/") })}
                       onPress={() => setEditing({ shift, mode: "delete" })}
                     >
-                      <TrashIcon className="size-3.5" />
+                      <TrashIcon className="size-4" />
                     </Button>
                   </span>
                 ) : null}
@@ -188,8 +192,8 @@ export function StaffShiftsPanel({
 
       {/* Two different jobs share this card — a roster, and decisions waiting on the manager — so
           a rule separates them, and the count says whether the second one needs attention. */}
-      <div className="space-y-2 border-t border-admin-border pt-3">
-        <h4 className="flex items-center gap-2 text-xs font-semibold text-admin-ink">
+      <div className="space-y-3 border-t border-admin-border pt-4">
+        <h4 className="flex items-center gap-2 text-sm font-semibold text-admin-ink">
           {t("shifts.requestsHeading")}
           {pendingCount !== 0 ? (
             <Chip size="sm" variant="soft" color="warning">
@@ -198,27 +202,29 @@ export function StaffShiftsPanel({
           ) : null}
         </h4>
         {staffLeaveRequests.length === 0 ? (
-          <p className="text-xs text-admin-muted">{t("shifts.noRequests")}</p>
+          <p className="text-sm text-admin-muted">{t("shifts.noRequests")}</p>
         ) : (
           <ul className="space-y-2">
             {staffLeaveRequests.map((request) => (
               <li
                 key={request.id}
-                className={`rounded-lg border p-2 text-xs ${request.status === "PENDING" ? "border-admin-accent/40 bg-admin-soft" : "border-admin-border"}`}
+                className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm ${request.status === "PENDING" ? "border-admin-accent/40 bg-admin-soft" : "border-admin-border"}`}
               >
-                <p className="font-semibold tabular-nums text-admin-ink">{request.from?.split("-").reverse().join("/")} → {request.to?.split("-").reverse().join("/")}</p>
-                <p className="mt-0.5 text-admin-muted">{request.reason || t("shifts.noReason")} · {requestStatusLabel(request.status)}</p>
+                <div className="min-w-0">
+                  <p className="font-semibold tabular-nums text-admin-ink">{request.from?.split("-").reverse().join("/")} → {request.to?.split("-").reverse().join("/")}</p>
+                  <p className="mt-0.5 text-admin-muted">{request.reason || t("shifts.noReason")} · {requestStatusLabel(request.status)}</p>
+                </div>
                 {canApproveLeave && request.status === "PENDING" ? (
-                  <div className="mt-2 flex gap-2">
-                    <Button size="sm" variant="primary" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "APPROVE")}>{t("shifts.approve")}</Button>
-                    <Button size="sm" variant="outline" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "REJECT")}>{t("shifts.reject")}</Button>
+                  <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="primary" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "APPROVE")}>{t("shifts.approve")}</Button>
+                    <Button size="sm" variant="outline" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "REJECT")}>{t("shifts.reject")}</Button>
                   </div>
                 ) : null}
               </li>
             ))}
           </ul>
         )}
-        {decisionError ? <p role="alert" className="text-xs text-admin-danger">{decisionError}</p> : null}
+        {decisionError ? <p role="alert" className="text-sm text-admin-danger">{decisionError}</p> : null}
       </div>
 
       {openMode && ((openMode === "shift" && canWriteSchedule) || (openMode === "leave" && canRequestLeave)) ? (

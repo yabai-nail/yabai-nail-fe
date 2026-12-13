@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
+import { formatMoney } from "@/lib/admin-format";
 import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
@@ -94,14 +95,14 @@ export function StaffSkillsPanel({
   }
 
   return (
-    <section aria-labelledby="staff-skills-heading" className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+    <section aria-labelledby="staff-skills-heading" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="staff-skills-heading" className="text-sm font-bold text-admin-ink">{t("skills.heading")}</h3>
         {canWrite && allServiceIds.length > 0 ? (
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-lg"
+            className="min-h-11 rounded-lg px-4 text-sm"
             isDisabled={busy}
             onPress={() => setSelected(allChecked ? new Set() : new Set(allServiceIds))}
           >
@@ -111,49 +112,56 @@ export function StaffSkillsPanel({
       </div>
 
       {services.isLoading || skills.isLoading ? (
-        <p className="text-xs text-admin-muted">{t("compensation.loading")}</p>
+        <p className="text-sm text-admin-muted">{t("compensation.loading")}</p>
       ) : services.error ? (
-        <p role="alert" className="text-xs text-admin-danger">{t("skills.loadFailed")}</p>
+        <p role="alert" className="text-sm text-admin-danger">{t("skills.loadFailed")}</p>
       ) : (
-        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-admin-border p-2 text-xs">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
           {(services.data?.items ?? []).map((service) => (
-            <li key={service.id}>
-              <label className={`flex items-center gap-2 ${service.active ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}>
+            <li key={service.id} className="min-w-0 border-b border-admin-border">
+              <label className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 ${service.active ? "cursor-pointer hover:bg-admin-soft" : "cursor-not-allowed opacity-60"}`}>
                 <input
-                  type="checkbox" className="accent-admin-accent"
+                  type="checkbox" className="size-5 scroll-mb-24 accent-admin-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
                   checked={currentSet.has(service.id)}
                   disabled={!canWrite || !service.active}
                   onChange={() => toggle(service.id)}
                 />
-                <span className="flex-1 truncate text-admin-ink">{service.name}</span>
-                <span
-                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[0.6rem] font-semibold ${
-                    service.active ? "bg-admin-success/15 text-admin-success" : "bg-admin-soft text-admin-muted"
-                  }`}
-                >
-                  {service.active ? t("skills.active") : t("skills.inactive")}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words text-admin-ink">{service.name}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      service.active ? "bg-admin-success/15 text-admin-success" : "bg-admin-soft text-admin-muted"
+                    }`}
+                  >
+                    {service.active ? t("skills.active") : t("skills.inactive")}
+                  </span>
                 </span>
-                {typeof service.durationMinutes === "number" ? (
-                  <span className="text-[0.65rem] text-admin-muted">{service.durationMinutes}p</span>
-                ) : null}
+                <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-right tabular-nums text-admin-muted">
+                  {typeof service.durationMinutes === "number" ? (
+                    <span className="min-w-8">{service.durationMinutes}p</span>
+                  ) : null}
+                  {typeof service.price === "number" ? (
+                    <span className="min-w-16">{formatMoney(service.price)}</span>
+                  ) : null}
+                </span>
               </label>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="flex justify-end">
+      <div className="sticky bottom-0 z-10 flex justify-end border-t border-admin-border bg-admin-surface py-3">
         <Button
           size="sm"
           variant="primary"
-          className="rounded-lg"
+          className="min-h-11 w-full rounded-lg px-4 text-sm md:w-auto"
           onPress={() => void submit()}
           isDisabled={!canWrite || !dirty || busy}
         >
           {busy ? t("compensation.saving") : t("skills.submit")}
         </Button>
       </div>
-      {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-admin-danger">{error}</p> : null}
       {error ? <RefusedBookingLinks ids={needed} /> : null}
     </section>
   );

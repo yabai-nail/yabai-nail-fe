@@ -312,7 +312,7 @@ export function AdminStaffComponent({
                 onSelect={setSelectedId}
                 canWrite={canWriteStaff}
                 busyId={busyId}
-                onEdit={(member) => setEditingId(member.id)}
+                onEdit={(member) => setSelectedId(member.id)}
                 onToggleActive={handleToggleActive}
                 onDelete={canDeleteStaff ? setDeleting : undefined}
                 sort={sort}

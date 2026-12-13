@@ -55,11 +55,11 @@ export function ShiftDayCalendar({
   return (
     <div className="rounded-xl border border-admin-border p-3">
       <div className="mb-2 flex items-center justify-between">
-        <Button isIconOnly size="sm" variant="ghost" className="rounded-lg" aria-label={titleFormat.format(monthAt(-1))} onPress={() => step(-1)}>
+        <Button isIconOnly size="sm" variant="ghost" className="rounded-lg max-md:size-11" aria-label={titleFormat.format(monthAt(-1))} onPress={() => step(-1)}>
           <ChevronLeftIcon className="size-4" />
         </Button>
         <span className="text-sm font-bold capitalize text-admin-ink">{titleFormat.format(monthAt(0))}</span>
-        <Button isIconOnly size="sm" variant="ghost" className="rounded-lg" aria-label={titleFormat.format(monthAt(1))} onPress={() => step(1)}>
+        <Button isIconOnly size="sm" variant="ghost" className="rounded-lg max-md:size-11" aria-label={titleFormat.format(monthAt(1))} onPress={() => step(1)}>
           <ChevronRightIcon className="size-4" />
         </Button>
       </div>
@@ -70,7 +70,7 @@ export function ShiftDayCalendar({
             type="button"
             title={t("shifts.pickColumn")}
             onClick={() => onSelectedChange(toggleWeekdayColumn(selected, cells, weekday, isPickable))}
-            className="h-7 rounded-md text-xs font-semibold capitalize text-admin-muted transition-colors hover:bg-admin-soft hover:text-admin-ink"
+            className="h-11 rounded-md text-xs font-semibold md:h-8 capitalize text-admin-muted transition-colors hover:bg-admin-soft hover:text-admin-ink"
           >
             {weekdayFormat.format(weekdayReference(weekday))}
           </button>
@@ -90,9 +90,9 @@ export function ShiftDayCalendar({
               aria-label={taken ? t("shifts.takenDay", { date: label }) : label}
               onClick={() => toggleDay(date)}
               className={[
-                "relative flex h-10 items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
+                "relative flex h-11 items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
                 on
-                  ? "bg-admin-accent font-bold text-white"
+                  ? "bg-admin-accent font-bold text-admin-on-accent"
                   : taken
                     ? "cursor-not-allowed bg-admin-soft font-semibold text-admin-muted"
                     : past

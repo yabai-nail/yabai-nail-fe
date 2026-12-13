@@ -195,6 +195,38 @@ describe("AdminStaff drawer selection", () => {
     expect(row.classList.contains("bg-admin-soft")).toBe(true);
   });
 
+  it.each(["pointer", "keyboard"])("opens overview from the row edit action with %s without opening the edit modal", async (input) => {
+    const user = userEvent.setup();
+    mountPage();
+    const row = screen.getByRole("row", { name: /Yuki/ });
+    const edit = within(row).getByRole("button", { name: messages.admin.staff.editAction });
+    if (input === "keyboard") {
+      edit.focus();
+      await user.keyboard("{Enter}");
+    } else {
+      await user.click(edit);
+    }
+    expect(screen.getByRole("dialog", { name: member.name })).toBeDefined();
+    expect(screen.getByRole("tab", { name: messages.admin.staff.drawer.tabs.overview }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByText("Close edit")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: messages.admin.staff.drawer.tabs.skills }));
+    await user.click(screen.getByRole("button", { name: messages.admin.staff.drawer.close }));
+    await user.click(edit);
+    expect(screen.getByRole("tab", { name: messages.admin.staff.drawer.tabs.overview }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByText("Close edit")).toBeNull();
+  });
+
+  it("opens the existing edit modal from the drawer header", async () => {
+    const user = userEvent.setup();
+    mountPage();
+    await user.click(screen.getByRole("row", { name: /Yuki/ }));
+    const dialog = screen.getByRole("dialog", { name: member.name });
+    await user.click(within(dialog).getByRole("button", { name: messages.admin.staff.editAction }));
+    expect(screen.getByText("Close edit")).toBeDefined();
+    expect(screen.getByRole("dialog", { name: member.name })).toBeDefined();
+  });
+
   it("opens the member selected by a deep link", () => {
     mountPage(member.id);
     expect(screen.getByRole("dialog", { name: member.name })).toBeDefined();

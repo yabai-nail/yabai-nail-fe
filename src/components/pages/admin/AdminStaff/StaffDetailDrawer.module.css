@@ -110,6 +110,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background-color: var(--admin-soft);
+  }
+
   .dialog button:not(:disabled):not([aria-disabled="true"]):hover {
     transform: translateY(-1px);
   }
