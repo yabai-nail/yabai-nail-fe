@@ -88,7 +88,6 @@ export function StaffShiftsPanel({
   const today = todayAtSalon();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [initialDate, setInitialDate] = useState<string | undefined>();
-  const [selectedShift, setSelectedShift] = useState<AdminStaffShift | null>(null);
   const staffLeaveRequests = (leaveRequests.data?.items ?? []).filter((request) => request.staffId === staffId);
   // Only requests still awaiting a decision are worth counting in the heading: a badge that
   // also counts settled ones stops meaning "there is something to do here".
@@ -187,8 +186,8 @@ export function StaffShiftsPanel({
           onMonthChange={setMonth}
           today={today}
           canWrite={canWriteSchedule}
-          onDayWithShift={setSelectedShift}
-          onEmptyDay={(date) => { if (canWriteSchedule) { setInitialDate(date); setOpenMode("shift"); } }}
+          onDayWithShift={(shift) => setEditing({ shift, mode: "edit" })}
+          onEmptyDay={(date) => { if (canWriteSchedule && date >= today && !takenDates.has(date)) { setInitialDate(date); setOpenMode("shift"); } }}
           locale={locale}
         />
       ) : staffShifts.length === 0 ? (
@@ -265,47 +264,12 @@ export function StaffShiftsPanel({
         />
       ) : null}
 
-      {selectedShift ? (
-        <Modal isOpen onOpenChange={(open) => { if (!open) setSelectedShift(null); }}>
-          <Modal.Backdrop>
-            <Modal.Container size="sm" placement="center" scroll="inside">
-              <Modal.Dialog>
-                <Modal.Header className="border-b border-admin-border px-5 py-4">
-                  <Modal.Heading className="text-base font-bold text-admin-ink">
-                    {t("shifts.calendar.dayDetails", { date: selectedShift.localDate.split("-").reverse().join("/") })}
-                  </Modal.Heading>
-                </Modal.Header>
-                <Modal.Body className="space-y-2 px-5 py-4 text-sm text-admin-ink">
-                  <p className="font-semibold tabular-nums">
-                    {selectedShift.type === "LEAVE" ? t("shifts.calendar.leave") : `${selectedShift.startLocalTime.slice(0, 5)}–${selectedShift.endLocalTime.slice(0, 5)}`}
-                  </p>
-                  {selectedShift.approvalStatus ? <p className="text-admin-muted">{approvalLabel(selectedShift.approvalStatus)}</p> : null}
-                  {selectedShift.reason ? <p>{selectedShift.reason}</p> : null}
-                  {canWriteSchedule && selectedShift.type !== "LEAVE" ? (
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      <Button variant="primary" onPress={() => { setEditing({ shift: selectedShift, mode: "edit" }); setSelectedShift(null); }}>
-                        <PencilSquareIcon className="size-4" />{t("shifts.editShift", { date: selectedShift.localDate.split("-").reverse().join("/") })}
-                      </Button>
-                      <Button variant="outline" onPress={() => { setEditing({ shift: selectedShift, mode: "delete" }); setSelectedShift(null); }}>
-                        <TrashIcon className="size-4" />{t("shifts.deleteShift", { date: selectedShift.localDate.split("-").reverse().join("/") })}
-                      </Button>
-                    </div>
-                  ) : null}
-                </Modal.Body>
-                <Modal.Footer className="border-t border-admin-border px-5 py-3">
-                  <Button variant="ghost" onPress={() => setSelectedShift(null)}>{t("drawer.close")}</Button>
-                </Modal.Footer>
-              </Modal.Dialog>
-            </Modal.Container>
-          </Modal.Backdrop>
-        </Modal>
-      ) : null}
-
-      {editing && canWriteSchedule ? (
+      {editing ? (
         <ShiftEditDialog
           branchId={branchId}
           shift={editing.shift}
           mode={editing.mode}
+          canWrite={canWriteSchedule}
           onClose={() => setEditing(null)}
           onSaved={() => void shifts.mutate()}
         />
@@ -346,9 +310,10 @@ function ShiftOrLeaveDialog({
   const tc = useTranslations("admin.common");
   const explain = useApiErrorText();
   const today = todayAtSalon();
-  const firstDate = initialDate ?? today;
+  const validInitialDate = initialDate && initialDate >= today && !takenDates.has(initialDate) ? initialDate : undefined;
+  const firstDate = validInitialDate ?? today;
   const [date, setDate] = useState(firstDate);
-  const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set(initialDate ? [initialDate] : []));
+  const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set(validInitialDate ? [validInitialDate] : []));
   const [visibleMonth, setVisibleMonth] = useState(() => ({
     year: Number(firstDate.slice(0, 4)),
     month: Number(firstDate.slice(5, 7)) - 1,
@@ -362,13 +327,14 @@ function ShiftOrLeaveDialog({
 
   const shiftDates = [...selectedDays].sort();
   const tooManyDays = shiftDates.length > MAX_SHIFT_DAYS;
+  const datesValid = shiftDates.every((day) => day >= today && !takenDates.has(day));
   // Quarter-hour and ordering are backend rules; check them here so the admin
   // is told before submitting rather than after a 422.
   const timesValid = isQuarterHour(start) && isQuarterHour(end) && end > start;
   const canSubmit =
     !busy &&
     (mode === "shift"
-      ? timesValid && shiftDates.length > 0 && !tooManyDays
+      ? timesValid && datesValid && shiftDates.length > 0 && !tooManyDays
       : Boolean(date) && reason.trim().length > 0);
 
   const quickRanges = [
@@ -379,7 +345,7 @@ function ShiftOrLeaveDialog({
 
   function pickRange(range: { from: string; to: string }) {
     const every = [0, 1, 2, 3, 4, 5, 6];
-    setSelectedDays(new Set(expandShiftDates(range.from, range.to, every).filter((day) => !takenDates.has(day))));
+    setSelectedDays(new Set(expandShiftDates(range.from, range.to, every).filter((day) => day >= today && !takenDates.has(day))));
     setVisibleMonth({ year: Number(range.from.slice(0, 4)), month: Number(range.from.slice(5, 7)) - 1 });
   }
 
@@ -556,12 +522,14 @@ function ShiftEditDialog({
   branchId,
   shift,
   mode,
+  canWrite,
   onClose,
   onSaved,
 }: Readonly<{
   branchId: string;
   shift: AdminStaffShift;
   mode: "edit" | "delete";
+  canWrite: boolean;
   onClose: () => void;
   onSaved: () => void;
 }>) {
@@ -573,15 +541,24 @@ function ShiftEditDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stranded, setStranded] = useState<ReadonlyArray<string>>([]);
+  const [dialogMode, setDialogMode] = useState(mode);
+  const canEdit = canWrite && shift.type !== "LEAVE";
   const timesValid = isQuarterHour(start) && isQuarterHour(end) && end > start;
-  const canSubmit = !busy && (mode === "delete" || timesValid);
+  const canSubmit = canEdit && !busy && (dialogMode === "delete" || timesValid);
+  const dateLabel = shift.localDate.split("-").reverse().join("/");
+
+  function changeMode(next: "edit" | "delete") {
+    setDialogMode(next);
+    setError(null);
+    setStranded([]);
+  }
 
   async function submit() {
     if (!canSubmit) return;
     setBusy(true);
     setError(null);
     try {
-      if (mode === "delete") {
+      if (dialogMode === "delete") {
         await adminService.deleteStaffShift(branchId, shift.id, shift.version, [SHIFT_HAS_APPOINTMENTS_CODE]);
       } else {
         await adminService.updateStaffShift(
@@ -592,7 +569,7 @@ function ShiftEditDialog({
           [SHIFT_HAS_APPOINTMENTS_CODE],
         );
       }
-      notifySuccess(mode === "delete" ? tc("shiftDeleted") : tc("shiftUpdated"));
+      notifySuccess(dialogMode === "delete" ? tc("shiftDeleted") : tc("shiftUpdated"));
       onSaved();
       onClose();
     } catch (thrown) {
@@ -612,54 +589,71 @@ function ShiftEditDialog({
   }
 
   return (
-    <Modal isOpen onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-      <Modal.Backdrop>
-        <Modal.Container size="sm" placement="center" scroll="inside">
-          <Modal.Dialog>
-            <Modal.Header className="border-b border-admin-border px-5 py-4">
-              <Modal.Heading className="text-base font-bold text-admin-ink">
-                {mode === "delete" ? t("shifts.deleteTitle") : t("shifts.editTitle")}
-              </Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="grid gap-3 px-5 py-4 text-sm">
-              {mode === "delete" ? (
-                <p className="text-admin-ink">
-                  {t("shifts.deleteConfirm", {
-                    date: shift.localDate.split("-").reverse().join("/"),
-                    start: shift.startLocalTime.slice(0, 5),
-                    end: shift.endLocalTime.slice(0, 5),
-                  })}
+    <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+      <Modal.Container size="sm" placement="center" scroll="inside">
+        <Modal.Dialog>
+          <Modal.Header className="border-b border-admin-border px-5 py-4">
+            <Modal.Heading className="text-base font-bold text-admin-ink">
+              {!canEdit ? t("shifts.calendar.dayDetails", { date: dateLabel }) : dialogMode === "delete" ? t("shifts.deleteTitle") : t("shifts.editTitle")}
+            </Modal.Heading>
+          </Modal.Header>
+          <Modal.Body className="grid gap-3 px-5 py-4 text-sm">
+            {!canEdit ? (
+              <div className="space-y-2 text-admin-ink">
+                <p className="font-semibold tabular-nums">
+                  {shift.type === "LEAVE" ? t("shifts.calendar.leave") : shift.startLocalTime.slice(0, 5) + "–" + shift.endLocalTime.slice(0, 5)}
                 </p>
-              ) : (
-                <section className="grid gap-2">
-                  <h4 className="text-sm font-bold text-admin-ink">
-                    {t("shifts.hours")} · {shift.localDate.split("-").reverse().join("/")}
-                  </h4>
-                  <div className="flex items-center gap-2">
-                    <AdminTimeField ariaLabel={t("shifts.start")} value={start} onChange={setStart} />
-                    <span aria-hidden="true" className="text-admin-muted">→</span>
-                    <AdminTimeField ariaLabel={t("shifts.end")} value={end} onChange={setEnd} />
-                  </div>
-                  {timesValid ? null : <p className="text-xs text-admin-danger">{t("shifts.timeValidation")}</p>}
-                </section>
-              )}
-              {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
-              {error ? <RefusedBookingLinks ids={stranded} /> : null}
-            </Modal.Body>
-            <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
-              <Button variant="ghost" className="rounded-lg" isDisabled={busy} onPress={onClose}>{t("shifts.cancel")}</Button>
-              <Button
-                variant={mode === "delete" ? "danger" : "primary"}
-                className="rounded-lg"
-                isDisabled={!canSubmit}
-                onPress={() => void submit()}
-              >
-                {busy ? t("shifts.saving") : mode === "delete" ? t("shifts.delete") : t("shifts.save")}
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal>
+                {shift.approvalStatus ? <p className="text-admin-muted">{t.has(`shifts.approval.${shift.approvalStatus}`) ? t(`shifts.approval.${shift.approvalStatus}`) : shift.approvalStatus}</p> : null}
+                {shift.reason ? <p>{shift.reason}</p> : null}
+              </div>
+            ) : dialogMode === "delete" ? (
+              <p className="text-admin-ink">
+                {t("shifts.deleteConfirm", {
+                  date: dateLabel,
+                  start: shift.startLocalTime.slice(0, 5),
+                  end: shift.endLocalTime.slice(0, 5),
+                })}
+              </p>
+            ) : (
+              <section className="grid gap-2">
+                <h4 className="text-sm font-bold text-admin-ink">{t("shifts.hours")} · {dateLabel}</h4>
+                <div className="flex items-center gap-2">
+                  <AdminTimeField ariaLabel={t("shifts.start")} value={start} onChange={setStart} className="max-md:min-h-11" />
+                  <span aria-hidden="true" className="text-admin-muted">→</span>
+                  <AdminTimeField ariaLabel={t("shifts.end")} value={end} onChange={setEnd} className="max-md:min-h-11" />
+                </div>
+                {timesValid ? null : <p className="text-xs text-admin-danger">{t("shifts.timeValidation")}</p>}
+              </section>
+            )}
+            {error ? <p role="alert" className="text-xs text-admin-danger">{error}</p> : null}
+            {error ? <RefusedBookingLinks ids={stranded} /> : null}
+          </Modal.Body>
+          <Modal.Footer className="flex flex-wrap items-center justify-end gap-2 border-t border-admin-border px-5 py-3">
+            {!canEdit ? (
+              <Button variant="ghost" className="rounded-lg max-md:min-h-11" onPress={onClose}>{t("drawer.close")}</Button>
+            ) : (
+              <>
+                {dialogMode === "edit" ? (
+                  <Button variant="danger" className="mr-auto rounded-lg max-md:min-h-11" isDisabled={busy} onPress={() => changeMode("delete")}>
+                    {t("shifts.delete")}
+                  </Button>
+                ) : null}
+                <Button variant="ghost" className="rounded-lg max-md:min-h-11" isDisabled={busy} onPress={dialogMode === "delete" ? () => changeMode("edit") : onClose}>
+                  {dialogMode === "delete" ? t("shifts.backToEdit") : t("shifts.cancel")}
+                </Button>
+                <Button
+                  variant={dialogMode === "delete" ? "danger" : "primary"}
+                  className="rounded-lg max-md:min-h-11"
+                  isDisabled={!canSubmit}
+                  onPress={() => void submit()}
+                >
+                  {busy ? t("shifts.saving") : dialogMode === "delete" ? t("shifts.confirmDelete") : t("shifts.save")}
+                </Button>
+              </>
+            )}
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }

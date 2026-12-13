@@ -2528,6 +2528,8 @@
         "deleteShift": "{date}のシフトを削除",
         "editTitle": "シフト時間の編集",
         "deleteTitle": "シフトの削除",
+        "confirmDelete": "削除する",
+        "backToEdit": "戻る",
         "deleteConfirm": "{date} {start} → {end} のシフトを削除しますか？このシフト内の予約は先に別の担当者へ変更してください。",
         "delete": "シフトを削除",
         "hasAppointments": "このシフトには担当者がいなくなる予約が{count}件あります。先に別の担当者へ変更してください。",

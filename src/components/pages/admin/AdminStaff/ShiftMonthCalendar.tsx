@@ -109,7 +109,7 @@ export function ShiftMonthCalendar({
                   {dayShifts.length === 0 ? (
                     <button
                       type="button"
-                      disabled={!canWrite}
+                      disabled={!canWrite || date < today}
                       aria-label={t("addOn", { date: shortDate })}
                       onClick={() => onEmptyDay(date)}
                       className={`flex min-h-20 w-full flex-col items-start rounded-lg p-1 text-left enabled:hover:bg-admin-soft disabled:cursor-default md:p-2 ${DAY_FOCUS}`}

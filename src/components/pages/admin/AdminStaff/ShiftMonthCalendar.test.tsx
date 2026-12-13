@@ -100,3 +100,16 @@ describe("ShiftMonthCalendar (staff drawer revision 2)", () => {
     expect(props.onEmptyDay).not.toHaveBeenCalled();
   });
 });
+
+it("disables past empty days while allowing today", async () => {
+  const user = userEvent.setup();
+  const { props } = mount({ today: "2026-12-15" });
+  const past = screen.getByRole("button", { name: "Thêm ca ngày 13/12" }) as HTMLButtonElement;
+  const today = screen.getByRole("button", { name: "Thêm ca ngày 15/12" }) as HTMLButtonElement;
+  expect(past.disabled).toBe(true);
+  await user.click(past);
+  expect(props.onEmptyDay).not.toHaveBeenCalled();
+  expect(today.disabled).toBe(false);
+  await user.click(today);
+  expect(props.onEmptyDay).toHaveBeenCalledExactlyOnceWith("2026-12-15");
+});

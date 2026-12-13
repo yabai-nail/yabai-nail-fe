@@ -2535,6 +2535,8 @@
         "deleteShift": "Delete the shift on {date}",
         "editTitle": "Change shift hours",
         "deleteTitle": "Delete shift",
+        "confirmDelete": "Confirm deletion",
+        "backToEdit": "Back",
         "deleteConfirm": "Delete the shift on {date}, {start} → {end}? Bookings in it must be reassigned first.",
         "delete": "Delete shift",
         "hasAppointments": "{count, plural, one {# booking in this shift} other {# bookings in this shift}} would be left without a technician. Reassign them first.",

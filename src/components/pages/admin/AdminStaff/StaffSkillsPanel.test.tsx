@@ -94,14 +94,16 @@ describe("saving skills (C3, CLIENT-21, CLIENT-25)", () => {
     harness.preset = { 0: selected, 1: busy };
     harness.canWrite = canWrite;
     const tree = StaffSkillsPanel({ staffId: "s1" });
-    const children = tree.props.children as ReactElement<{ children?: ReactNode }>[];
+    const children = tree.props.children as ReactElement<{ children?: ReactNode; className?: string }>[];
     const listIndex = children.findIndex((child) => child?.type === "ul");
     expect(listIndex).toBeGreaterThanOrEqual(0);
     const list = children[listIndex];
     expect((list.props.children as ReactElement[]).map((row) => row.key)).toEqual(["gel", "old"]);
     const label = busy ? "compensation.saving" : "skills.submit";
     expect(findButton(list, label)).toBeUndefined();
-    expect(children.slice(listIndex + 1).some((child) => findButton(child, label) !== undefined)).toBe(true);
+    const saveBar = children.slice(listIndex + 1).find((child) => findButton(child, label) !== undefined);
+    expect(saveBar).toBeDefined();
+    expect(saveBar?.props.className?.split(/\s+/)).not.toContain("sticky");
   });
 
   it("sends active grants only, under the newest staff version, and reloads the staff reads after", async () => {

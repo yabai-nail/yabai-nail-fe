@@ -33,6 +33,7 @@ vi.mock("next-intl", () => ({
     { has: () => false },
   ),
 }));
+vi.mock("@/lib/salon-date", () => ({ todayAtSalon: () => "2026-12-13" }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
 vi.mock("@/service", () => ({
   ApiClientError: class extends Error {
@@ -63,7 +64,7 @@ import { StaffShiftsPanel } from "./StaffShiftsPanel";
 const SHIFT = { id: "sh1", staffId: "s1", branchId: "b1", localDate: "2026-12-20", startLocalTime: "09:00:00", endLocalTime: "17:00:00", type: "WORK", approvalStatus: "APPROVED", version: 3 };
 const LEAVE = { id: "r1", staffId: "s1", branchId: "b1", from: "2026-12-21", to: "2026-12-21", status: "PENDING" };
 // useState order. Panel: 0 openMode, 1 decisionPending, 2 decisionError, 3 editing, 4 resolving.
-// Edit dialog: 0 start, 1 end, 2 busy, 3 error, 4 stranded. Resolution dialog: 0 action, 1 replacement, 2 started, 3 busy, 4 error.
+// Edit dialog: 0 start, 1 end, 2 busy, 3 error, 4 stranded, 5 dialogMode. Resolution dialog: 0 action, 1 replacement, 2 started, 3 busy, 4 error.
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 type Element = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
@@ -207,7 +208,7 @@ describe("shift edit and delete (C1, CLIENT-11)", () => {
     const element = find(panel(), (candidate) => typeof candidate.type === "function" && candidate.type.name === "ShiftEditDialog")!;
     const dialog = () => (element.type as (props: unknown) => ReactNode)(element.props);
     harness.nextState = 0;
-    (button(dialog(), "shifts.delete")!.props.onPress as () => void)();
+    (button(dialog(), "shifts.confirmDelete")!.props.onPress as () => void)();
     await flush();
     expect(bookingLinks(rerender(dialog))).toEqual(["/admin/appointments?id=a1", "/admin/appointments?id=a2", "/admin/appointments?id=a3"]);
   });
@@ -216,9 +217,20 @@ describe("shift edit and delete (C1, CLIENT-11)", () => {
     harness.preset = { 3: { shift: SHIFT, mode: "delete" } };
     harness.service.deleteStaffShift.mockRejectedValue(new ApiClientError({ message: "x", code: "VERSION_CONFLICT", status: 412 }));
     const dialog = renderChild(panel(), "ShiftEditDialog");
-    (button(dialog, "shifts.delete")!.props.onPress as () => void)();
+    (button(dialog, "shifts.confirmDelete")!.props.onPress as () => void)();
     await flush();
     expect(harness.service.deleteStaffShift).toHaveBeenCalledWith("b1", "sh1", 3, ["SHIFT_HAS_APPOINTMENTS"]);
     expect(harness.mutateShifts).toHaveBeenCalled();
+  });
+});
+
+describe("add-shift prefill validation", () => {
+  it.each(["2026-12-12", "2026-12-20"])("does not preselect a past or taken date (%s)", (initialDate) => {
+    harness.preset = { 0: "shift", 7: initialDate };
+    const tree = panel();
+    harness.preset = {};
+    const dialog = renderChild(tree, "ShiftOrLeaveDialog");
+    expect(button(dialog, "shifts.save")!.props.isDisabled).toBe(true);
+    expect(button(dialog, "shifts.saveCount(count=1)")).toBeUndefined();
   });
 });
