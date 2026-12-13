@@ -484,7 +484,7 @@ body:has(.admin-shell) {
     padding: 4mm 0;
     color: #000;
     background: #fff;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
     font-size: 12px;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;

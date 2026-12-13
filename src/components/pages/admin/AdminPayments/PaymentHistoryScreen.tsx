@@ -55,7 +55,9 @@ export function PaymentHistoryScreen() {
   const [exportJob, setExportJob] = useState<{ readonly key: string; readonly info: AdminReportExport } | null>(null);
   const exportInfo = exportJob?.key === filtersKey ? exportJob.info : null;
   const [exportBusy, setExportBusy] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
+  // An export error belongs to the filters it was raised under, like the job: changing them hides it.
+  const [exportFailure, setExportFailure] = useState<{ readonly key: string; readonly message: string } | null>(null);
+  const exportError = exportFailure?.key === filtersKey ? exportFailure.message : null;
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const exportStatus = useAdminReportExport(exportInfo?.exportId ?? null);
   const exportState = (exportStatus.data?.status as string | undefined) ?? exportInfo?.status;
@@ -68,7 +70,7 @@ export function PaymentHistoryScreen() {
     if (!branchId) return;
     const key = filtersKey;
     setExportBusy(true);
-    setExportError(null);
+    setExportFailure(null);
     setDownloadUrl(null);
     try {
       const info = await adminService.createReportExport({ reportType: "PAYMENT_HISTORY", format: "XLSX", locale: exportLocaleOf(locale), filters: exportFilters });
@@ -76,19 +78,20 @@ export function PaymentHistoryScreen() {
       notifySuccess(t("exportQueued"));
       setExportJob({ key, info });
     } catch (thrown) {
-      if (mounted.current) setExportError(explainApi(thrown));
+      if (mounted.current) setExportFailure({ key, message: explainApi(thrown) });
     } finally {
       if (mounted.current) setExportBusy(false);
     }
   };
   const fetchDownloadUrl = async () => {
     if (!exportInfo) return;
-    setExportError(null);
+    const key = filtersKey;
+    setExportFailure(null);
     try {
       const result = await adminService.reportExportDownloadUrl(exportInfo.exportId);
       if (mounted.current) setDownloadUrl(result.signedUrl);
     } catch (thrown) {
-      if (mounted.current) setExportError(explainApi(thrown));
+      if (mounted.current) setExportFailure({ key, message: explainApi(thrown) });
     }
   };
   const summary = [[t("summaryTransactions"), String(items.length), ReceiptPercentIcon], [t("summaryCollected"), formatMoney(totals.collected), BanknotesIcon], [t("summaryRefunded"), formatMoney(totals.refunded), ArrowPathIcon], [t("summaryNet"), formatMoney(totals.net), WalletIcon]] as const;
@@ -106,9 +109,9 @@ export function PaymentHistoryScreen() {
         <Button variant="outline" className="rounded-lg" isDisabled={!branchId || exportBusy} onPress={() => void createExport()}><ArrowDownTrayIcon className="size-4" />{t("exportExcel")}</Button>
       </div>
       {exportInfo || exportError ? <div className="flex flex-wrap items-center gap-2">
-        {exportInfo ? <span className="inline-flex items-center gap-2 rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">{t("exportLine", { status: exportStatusLabel(exportState, tr) })}<button type="button" className="underline" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button></span> : null}
+        {exportInfo ? <span className="inline-flex items-center gap-2 rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">{t("exportLine", { status: exportStatusLabel(exportState, tr) })}<button type="button" className="inline-flex items-center rounded underline outline-none focus-visible:ring-2 focus-visible:ring-admin-accent max-md:min-h-11" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button></span> : null}
         {exportInfo && exportState === "FAILED" ? <span role="alert" className="text-xs text-admin-danger">{tx(exportFailureKey(exportStatus.data?.errorCode))}</span> : null}
-        {exportInfo && downloadUrl ? <a href={downloadUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-lg border border-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent">{t("download")}</a> : exportInfo && exportState === "READY" ? <Button size="sm" variant="ghost" className="rounded-lg" onPress={() => void fetchDownloadUrl()}>{t("getLink")}</Button> : null}
+        {exportInfo && downloadUrl ? <a href={downloadUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-lg border border-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent outline-none focus-visible:ring-2 focus-visible:ring-admin-accent focus-visible:ring-offset-2 max-md:min-h-11">{t("download")}</a> : exportInfo && exportState === "READY" ? <Button size="sm" variant="ghost" className="rounded-lg" onPress={() => void fetchDownloadUrl()}>{t("getLink")}</Button> : null}
         {exportError ? <p role="alert" className="text-xs text-admin-danger">{exportError}</p> : null}
       </div> : null}
       </Card>

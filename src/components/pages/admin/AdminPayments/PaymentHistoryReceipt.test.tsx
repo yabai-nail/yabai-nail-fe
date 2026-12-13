@@ -123,6 +123,10 @@ describe("print stylesheet", () => {
     expect(print).toMatch(/\.payment-receipt \*\s*\{[^}]*color: #000 !important;[^}]*box-shadow: none !important;/);
   });
 
+  it("sets the receipt in a 12px monospace stack so its columns line up on thermal paper", () => {
+    expect(print).toMatch(/\.payment-receipt\s*\{[^}]*font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;[^}]*font-size: 12px;/);
+  });
+
   it("keeps the checkout invoice print rules intact", () => {
     expect(print).toContain("body:has(.invoice-print) *:not(:has(.invoice-print)):not(.invoice-print):not(.invoice-print *)");
     expect(print).toContain('.invoice-print [data-slot="modal-dialog"]');

@@ -83,6 +83,15 @@ describe("payment history Excel export", () => {
     expect(exportButton()).toHaveProperty("disabled", false);
   });
 
+  it("clears an export error when the filters change, like the stale file", async () => {
+    service.createReportExport.mockRejectedValue(Object.assign(new Error("reportType khong hop le"), { code: "VALIDATION_FAILED", status: 422 }));
+    show();
+    fireEvent.click(exportButton());
+    expect((await screen.findByRole("alert")).textContent).toBe("Thông tin chưa hợp lệ. Kiểm tra lại rồi thử lại.");
+    fireEvent.change(screen.getByLabelText("Từ ngày"), { target: { value: "2026-12-01" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("is disabled while a request is in flight", async () => {
     let finish: (value: unknown) => void = () => {};
     service.createReportExport.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
