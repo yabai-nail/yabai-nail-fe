@@ -11,6 +11,7 @@ import { AdminSearchField } from "@/components/blocks/admin/AdminSearchField";
 import { useAdminBranchDetail, useAdminBranchList, useAdminPermission } from "@/service";
 import { BranchDeleteModal } from "./BranchDeleteModal";
 import { BranchModal } from "./BranchModal";
+import { formatBranchOpeningHours } from "@/lib/branch-opening-hours";
 import {
   adaptBranch,
   filterBranches,
@@ -47,6 +48,7 @@ export function AdminBranchesComponent() {
     [t("columns.address")]: String(detailRecord.address ?? "—"),
     [t("detail.accessNote")]: String(detailRecord.accessNote ?? "—"),
     [t("detail.phone")]: String(detailRecord.phone ?? "—"),
+    [t("openingHours")]: formatBranchOpeningHours(detail.data),
     [t("columns.status")]: typeof detailRecord.active === "boolean"
       ? statusLabel(detailRecord.active ? "ACTIVE" : "INACTIVE")
       : "—",
@@ -83,13 +85,14 @@ export function AdminBranchesComponent() {
                 <th className="px-4 py-3">{t("columns.branch")}</th>
                 <th className="px-4 py-3">{t("columns.address")}</th>
                 <th className="px-4 py-3">{t("columns.phone")}</th>
+                <th className="px-4 py-3">{t("openingHours")}</th>
                 <th className="px-4 py-3">{t("columns.status")}</th>
                 <th className="px-4 py-3 text-right">{t("columns.actions")}</th>
               </tr>
             </thead>
             <tbody>
               {visible.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
               ) : (
                 visible.map((row) => (
                   <tr key={row.id} className="border-b border-admin-border last:border-0">
@@ -106,6 +109,7 @@ export function AdminBranchesComponent() {
                     <td className="px-4 py-3 font-medium text-admin-ink">{row.name}</td>
                     <td className="max-w-xs px-4 py-3 text-admin-muted">{row.address ?? "—"}</td>
                     <td className="px-4 py-3 text-admin-muted">{row.phone ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-admin-muted">{formatBranchOpeningHours(row)}</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
                         {row.status ? statusLabel(row.status) : "—"}

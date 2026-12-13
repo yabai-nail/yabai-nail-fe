@@ -336,3 +336,26 @@ describe("calendar locale and refreshed selection", () => {
     expect(createButton().disabled).toBe(true);
   });
 });
+
+describe("branch opening hours in the booking modal", () => {
+  it.each([
+    [{ opensAt: "10:15", closesAt: "18:45" }, "booking.openingHours 10:15 18:45"],
+    [undefined, "booking.openingHours 09:00 23:00"],
+  ])("shows the current branch hours beside Other time", (openingHours, hint) => {
+    mount({ openingHours });
+    const checkbox = screen.getByRole("checkbox", { name: "booking.otherTime" });
+    const description = screen.getByText(hint);
+    expect(checkbox.getAttribute("aria-describedby")).toBe(description.id);
+    fireEvent.click(checkbox);
+    expect(screen.getByText(hint)).toBeDefined();
+  });
+
+  it("localizes a 422 refusal of a manual time", async () => {
+    mount({ onSubmit: vi.fn().mockRejectedValue(Object.assign(new Error("Outside hours"), { code: "OUTSIDE_OPENING_HOURS", status: 422 })) });
+    fireEvent.click(screen.getByRole("checkbox", { name: "booking.otherTime" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Blair" }));
+    await waitFor(() => expect(createButton().disabled).toBe(false));
+    fireEvent.click(createButton());
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "OUTSIDE_OPENING_HOURS");
+  });
+});

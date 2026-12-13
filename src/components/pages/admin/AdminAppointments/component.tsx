@@ -609,6 +609,7 @@ export function AdminAppointmentsComponent({
           appointments={appointments}
           defaultDate={selectedDate}
           timeZone={timeZone}
+          openingHours={branch}
           branchId={branchId}
           options={formOptions}
           initialCustomerId={formMode === "create" ? prefillCustomerId : undefined}

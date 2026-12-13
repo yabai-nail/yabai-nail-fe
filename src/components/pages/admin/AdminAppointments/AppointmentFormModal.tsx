@@ -24,6 +24,7 @@ import { useApiErrorText } from "@/lib/api-error-text";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
 import { AppointmentCustomerPicker } from "./AppointmentCustomerPicker";
 import { AppointmentCreateForm } from "./AppointmentCreateForm";
+import type { BranchOpeningHours } from "@/lib/branch-opening-hours";
 
 /**
  * The people, services and staff this form may pick from. They come from the
@@ -72,6 +73,7 @@ export function AppointmentFormModal({
   defaultDate,
   timeZone,
   branchId,
+  openingHours,
   options,
   initialCustomerId,
   customerPrefillMessage,
@@ -84,6 +86,7 @@ export function AppointmentFormModal({
   /** The branch's zone, for the salon-local day the API's booking window ends on (CLIENT-37). */
   timeZone?: string;
   branchId: string | null;
+  openingHours?: BranchOpeningHours;
   options: AppointmentFormOptions;
   initialCustomerId?: string;
   customerPrefillMessage?: string;
@@ -174,7 +177,7 @@ export function AppointmentFormModal({
                 </Modal.Footer>
               </>
             ) : !appointment ? (
-              <AppointmentCreateForm key={branchId} appointments={appointments} defaultDate={defaultDate} timeZone={timeZone} branchId={branchId} options={options} initialCustomerId={initialCustomerId} onClose={onClose} onSubmit={onSubmit} />
+              <AppointmentCreateForm key={branchId} appointments={appointments} defaultDate={defaultDate} timeZone={timeZone} branchId={branchId} openingHours={openingHours} options={options} initialCustomerId={initialCustomerId} onClose={onClose} onSubmit={onSubmit} />
             ) : (
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
               {/* The dialog is a flex column that clips what overflows. A plain block

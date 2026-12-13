@@ -1405,6 +1405,8 @@ export interface AdminNailDesignProposal {
 // -- Admin foundation: branches CRUD + accounts + configs + resolutions --------
 
 export interface AdminBranch {
+  readonly opensAt?: string;
+  readonly closesAt?: string;
   readonly id: string;
   readonly name: string;
   readonly address?: string;
@@ -1422,6 +1424,8 @@ export interface AdminBranch {
 }
 
 export interface AdminBranchDraft {
+  readonly opensAt?: string;
+  readonly closesAt?: string;
   readonly name: string;
   readonly address: string;
   readonly timezone?: string;
@@ -1435,6 +1439,8 @@ export interface AdminBranchDraft {
 }
 
 export interface AdminBranchPatch {
+  readonly opensAt?: string;
+  readonly closesAt?: string;
   readonly name?: string;
   readonly address?: string;
   readonly status?: "ACTIVE" | "INACTIVE";

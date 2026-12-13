@@ -7,6 +7,7 @@ import { AppointmentServicePicker, bookingSearchText } from "./AppointmentServic
 import { AdminTimeField } from "@/components/blocks/admin/AdminTimeField";
 import { formatMoney } from "@/lib/admin-format";
 import { useApiErrorText } from "@/lib/api-error-text";
+import { branchOpeningHours, type BranchOpeningHours } from "@/lib/branch-opening-hours";
 import { clockInTimeZone, todayAtSalon } from "@/lib/salon-date";
 import { useAdminBookingAvailability, useAdminBookingQuote } from "@/service/admin/booking-hooks";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
@@ -26,11 +27,12 @@ function endTimeFor(start: string, minutes: number) {
 }
 
 /** Mounted only for create. Rescheduling keeps the original form and submission path. */
-export function AppointmentCreateForm({ appointments, defaultDate, timeZone, branchId, options, initialCustomerId, onClose, onSubmit }: Readonly<{
+export function AppointmentCreateForm({ appointments, defaultDate, timeZone, branchId, openingHours, options, initialCustomerId, onClose, onSubmit }: Readonly<{
   appointments: ReadonlyArray<Appointment>;
   defaultDate: string;
   timeZone?: string;
   branchId: string | null;
+  openingHours?: BranchOpeningHours;
   options: AppointmentFormOptions;
   initialCustomerId?: string;
   onClose: () => void;
@@ -39,6 +41,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
   const t = useTranslations("admin.appointments");
   const locale = useLocale();
   const explain = useApiErrorText();
+  const hours = branchOpeningHours(openingHours);
   const [customer, setCustomer] = useState(() => initialAppointmentCustomer(options.customers, initialCustomerId));
   const [service, setService] = useState(options.services[0]);
   const [addon, setAddon] = useState(emptyAddons);
@@ -141,13 +144,14 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
                 <div className="min-w-0 space-y-3">
                   {errors.date ? <p id="appointment-date-error" role="alert" className="text-xs text-admin-danger">{errors.date}</p> : null}
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-admin-muted">
-                    <input type="checkbox" checked={otherTime} onChange={(event) => { setOtherTime(event.target.checked); setSelection(null); }} className="size-4 accent-admin-accent" />
+                    <input type="checkbox" aria-describedby="appointment-opening-hours" checked={otherTime} onChange={(event) => { setOtherTime(event.target.checked); setSelection(null); }} className="size-4 accent-admin-accent" />
                     {t("booking.otherTime")}
                   </label>
+                  <p id="appointment-opening-hours" className="text-xs tabular-nums text-admin-muted">{t("booking.openingHours", hours)}</p>
                   {otherTime ? (
                     <div className="space-y-2">
                       <p className="text-xs text-admin-muted">{t("booking.otherTimeHint")}</p>
-                      <div className="max-w-xs"><AdminTimeField id="appointment-start" ariaLabel={t("form.startTime")} value={manualStart} onChange={setManualStart} isInvalid={Boolean(errors.startTime)} describedBy={errors.startTime ? "appointment-start-error" : undefined} /></div>
+                      <div className="max-w-xs"><AdminTimeField id="appointment-start" ariaLabel={t("form.startTime")} value={manualStart} onChange={setManualStart} isInvalid={Boolean(errors.startTime)} describedBy={errors.startTime ? "appointment-opening-hours appointment-start-error" : "appointment-opening-hours"} /></div>
                       {!chosenStaff ? <p className="text-sm text-admin-accent">{t("booking.otherTimeStaffRequired")}</p> : null}
                     </div>
                   ) : grid.isLoading || grid.isValidating || !addon.complete ? (

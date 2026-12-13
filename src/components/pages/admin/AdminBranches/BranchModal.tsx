@@ -7,6 +7,7 @@ import { useState } from "react";
 import { API_BASE_URL, adminMediaService, adminService } from "@/service";
 import { notifySuccess } from "@/lib/app-toast";
 import type { BranchRow } from "./data";
+import { branchOpeningHours, openingHourOptions, openingHoursError } from "@/lib/branch-opening-hours";
 import { initialBranchTimeZone } from "./branch-timezone";
 import { BranchImageField } from "./BranchImageField";
 import { AdminSelectField } from "@/components/blocks/admin/AdminSelectField";
@@ -35,13 +36,16 @@ export function BranchModal({
   const [accessNote, setAccessNote] = useState(branch?.accessNote ?? "");
   const [timezone, setTimezone] = useState(() => initialBranchTimeZone(branch));
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(branch?.status === "INACTIVE" ? "INACTIVE" : "ACTIVE");
+  const [opensAt, setOpensAt] = useState(() => branchOpeningHours(branch).opensAt);
+  const [closesAt, setClosesAt] = useState(() => branchOpeningHours(branch).closesAt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const image = useAvatarField(branch?.imageUrl);
 
   // Optional, free-form; mirrors the backend rule so the form fails fast instead of eating a 422.
   const phoneValid = phone.trim() === "" || /^[0-9+\-()\s]{1,32}$/.test(phone.trim());
-  const canSubmit = name.trim().length >= 2 && address.trim().length >= 2 && phoneValid && !image.blocked && !busy;
+  const hoursError = openingHoursError(opensAt, closesAt);
+  const canSubmit = !hoursError && name.trim().length >= 2 && address.trim().length >= 2 && phoneValid && !image.blocked && !busy;
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -56,7 +60,7 @@ export function BranchModal({
       if (isEdit && branch) {
         await adminService.updateBranch(
           branch.id,
-          { name: name.trim(), address: address.trim(), accessNote: accessNote.trim(), phone: phone.trim(), timeZone: timezone, status, ...imagePatch },
+          { name: name.trim(), address: address.trim(), accessNote: accessNote.trim(), phone: phone.trim(), timeZone: timezone, opensAt, closesAt, status, ...imagePatch },
           branch.version,
         );
         // The previous photo is now an orphan. Best-effort: the save has already succeeded.
@@ -77,6 +81,8 @@ export function BranchModal({
           accessNote: accessNote.trim(),
           phone: phone.trim(),
           timezone,
+          opensAt,
+          closesAt,
           ...imagePatch,
         });
       }
@@ -127,6 +133,33 @@ export function BranchModal({
                 <input className={inputClass} value={phone} maxLength={32} inputMode="tel" onChange={(event) => setPhone(event.target.value)} placeholder={t("modal.phonePlaceholder")} />
                 {!phoneValid ? <span className="text-xs text-admin-danger" role="alert">{t("modal.phoneInvalid")}</span> : null}
               </label>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-2 text-sm">
+                  <span className="font-semibold text-admin-ink">{t("modal.opensAt")}</span>
+                  <AdminSelectField
+                    label={t("modal.opensAt")}
+                    fullWidth
+                    value={opensAt}
+                    onChange={setOpensAt}
+                    options={openingHourOptions}
+                    isInvalid={Boolean(hoursError)}
+                    describedBy={hoursError ? "branch-hours-error" : undefined}
+                  />
+                </div>
+                <div className="flex flex-col gap-2 text-sm">
+                  <span className="font-semibold text-admin-ink">{t("modal.closesAt")}</span>
+                  <AdminSelectField
+                    label={t("modal.closesAt")}
+                    fullWidth
+                    value={closesAt}
+                    onChange={setClosesAt}
+                    options={openingHourOptions}
+                    isInvalid={Boolean(hoursError)}
+                    describedBy={hoursError ? "branch-hours-error" : undefined}
+                  />
+                </div>
+              </div>
+              {hoursError ? <p id="branch-hours-error" role="alert" className="text-xs text-admin-danger">{t(`modal.${hoursError}`)}</p> : null}
               <div className="grid grid-cols-2 gap-3">
                 {isEdit ? (
                   <div className="flex flex-col gap-2 text-sm">
