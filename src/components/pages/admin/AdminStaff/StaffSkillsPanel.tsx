@@ -95,7 +95,7 @@ export function StaffSkillsPanel({
   }
 
   return (
-    <section aria-labelledby="staff-skills-heading" className="space-y-4">
+    <section aria-labelledby="staff-skills-heading" className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="staff-skills-heading" className="text-sm font-bold text-admin-ink">{t("skills.heading")}</h3>
         {canWrite && allServiceIds.length > 0 ? (
@@ -121,13 +121,13 @@ export function StaffSkillsPanel({
             <li key={service.id} className="min-w-0 border-b border-admin-border">
               <label className={`grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 ${service.active ? "cursor-pointer hover:bg-admin-soft" : "cursor-not-allowed opacity-60"}`}>
                 <input
-                  type="checkbox" className="size-5 scroll-mb-24 accent-admin-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
+                  type="checkbox" className="size-5 accent-admin-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
                   checked={currentSet.has(service.id)}
                   disabled={!canWrite || !service.active}
                   onChange={() => toggle(service.id)}
                 />
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="min-w-0 break-words text-admin-ink">{service.name}</span>
+                  <span className="min-w-0 wrap-anywhere text-admin-ink">{service.name}</span>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                       service.active ? "bg-admin-success/15 text-admin-success" : "bg-admin-soft text-admin-muted"
@@ -150,7 +150,7 @@ export function StaffSkillsPanel({
         </ul>
       )}
 
-      <div className="sticky bottom-0 z-10 flex justify-end border-t border-admin-border bg-admin-surface py-3">
+      <div className="flex w-full justify-end border-t border-admin-border bg-admin-surface py-4">
         <Button
           size="sm"
           variant="primary"

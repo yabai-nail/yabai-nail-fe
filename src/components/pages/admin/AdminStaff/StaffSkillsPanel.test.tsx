@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
   setStaffSkills: vi.fn(),
   mutateSkills: vi.fn(),
   skillsVersion: 4,
+  canWrite: true,
 }));
 
 vi.mock("react", async (load) => ({
@@ -36,7 +37,7 @@ vi.mock("@/service", () => ({
     }
   },
   adminService: { setStaffSkills: harness.setStaffSkills },
-  useAdminPermission: () => true,
+  useAdminPermission: () => harness.canWrite,
   useAdminServices: () => ({ data: { items: [{ id: "gel", name: "Gel", active: true }, { id: "old", name: "Old", active: false }] } }),
   useStaffSkills: () => ({ data: { staffId: "s1", skills: [{ skillId: "gel" }, { skillId: "old" }], version: harness.skillsVersion }, mutate: harness.mutateSkills }),
 }));
@@ -79,10 +80,30 @@ beforeEach(() => {
   harness.preset = { 0: new Set(["gel"]) };
   harness.writes = [];
   harness.skillsVersion = 4;
+  harness.canWrite = true;
   vi.clearAllMocks();
 });
 
 describe("saving skills (C3, CLIENT-21, CLIENT-25)", () => {
+  it.each([
+    ["unchanged", null, false, true],
+    ["edited", new Set(["gel"]), false, true],
+    ["saving", new Set(["gel"]), true, true],
+    ["read only", null, false, false],
+  ] as const)("keeps the save control after the entire service list when %s (R1)", (_state, selected, busy, canWrite) => {
+    harness.preset = { 0: selected, 1: busy };
+    harness.canWrite = canWrite;
+    const tree = StaffSkillsPanel({ staffId: "s1" });
+    const children = tree.props.children as ReactElement<{ children?: ReactNode }>[];
+    const listIndex = children.findIndex((child) => child?.type === "ul");
+    expect(listIndex).toBeGreaterThanOrEqual(0);
+    const list = children[listIndex];
+    expect((list.props.children as ReactElement[]).map((row) => row.key)).toEqual(["gel", "old"]);
+    const label = busy ? "compensation.saving" : "skills.submit";
+    expect(findButton(list, label)).toBeUndefined();
+    expect(children.slice(listIndex + 1).some((child) => findButton(child, label) !== undefined)).toBe(true);
+  });
+
   it("sends active grants only, under the newest staff version, and reloads the staff reads after", async () => {
     harness.setStaffSkills.mockResolvedValue({ staffId: "s1", skills: [], version: 7 });
     const onSaved = vi.fn();

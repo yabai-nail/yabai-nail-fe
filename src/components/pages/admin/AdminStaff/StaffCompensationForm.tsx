@@ -78,7 +78,7 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
   }
 
   return (
-    <section aria-labelledby="staff-compensation-heading" className="space-y-3">
+    <section aria-labelledby="staff-compensation-heading" className="min-w-0 space-y-4">
       <h3 id="staff-compensation-heading" className="text-sm font-bold text-admin-ink">
         {t("compensation.heading")}
       </h3>
@@ -88,24 +88,24 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
       ) : query.error ? (
         <p role="alert" className="text-xs text-admin-danger">{t("compensation.loadFailed")}</p>
       ) : (
-        <dl className="grid grid-cols-3 gap-2 rounded-lg bg-admin-soft p-3 text-center text-xs">
-          <div>
+        <dl className="grid grid-cols-1 gap-4 rounded-lg bg-admin-soft p-4 text-sm sm:grid-cols-3">
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("compensation.baseSalary")}</dt>
-            <dd className="mt-1 font-bold text-admin-ink">{formatMoney(initialBase)}</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-ink">{formatMoney(initialBase)}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("compensation.commission")}</dt>
-            <dd className="mt-1 font-bold text-admin-accent">{initialRate}%</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-accent">{initialRate}%</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("compensation.appCommission")}</dt>
-            <dd className="mt-1 font-bold text-admin-ink">{initialAppRate}%</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-ink">{initialAppRate}%</dd>
           </div>
         </dl>
       )}
 
-      <div className="grid grid-cols-[1fr_5rem_5rem] gap-2 text-xs">
-        <label htmlFor={`${staffId}-base-salary`} className="flex flex-col gap-1">
+      <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+        <label htmlFor={`${staffId}-base-salary`} className="flex min-w-0 flex-col justify-between gap-2">
           <span className="font-semibold text-admin-ink">{t("compensation.newBaseSalary")}</span>
           <input
             id={`${staffId}-base-salary`}
@@ -114,10 +114,10 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
             value={baseSalary}
             onChange={(event) => setBaseSalary(event.target.value)}
             placeholder={formatMoney(initialBase)}
-            className="rounded-lg border border-admin-border bg-admin-surface p-2 text-admin-ink"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-admin-border bg-admin-surface px-3 py-2 text-admin-ink"
           />
         </label>
-        <label htmlFor={`${staffId}-commission-rate`} className="flex flex-col gap-1">
+        <label htmlFor={`${staffId}-commission-rate`} className="flex min-w-0 flex-col justify-between gap-2">
           <span className="font-semibold text-admin-ink">{t("compensation.commissionPercent")}</span>
           <input
             id={`${staffId}-commission-rate`}
@@ -127,10 +127,10 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
             value={rate}
             onChange={(event) => setRate(event.target.value)}
             placeholder={`${initialRate}`}
-            className="rounded-lg border border-admin-border bg-admin-surface p-2 text-admin-ink"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-admin-border bg-admin-surface px-3 py-2 text-admin-ink"
           />
         </label>
-        <label htmlFor={`${staffId}-app-commission-rate`} className="flex flex-col gap-1">
+        <label htmlFor={`${staffId}-app-commission-rate`} className="flex min-w-0 flex-col justify-between gap-2">
           <span className="font-semibold text-admin-ink">{t("compensation.appCommissionPercent")}</span>
           <input
             id={`${staffId}-app-commission-rate`}
@@ -140,28 +140,28 @@ export function StaffCompensationForm({ staffId }: Readonly<{ staffId: string }>
             value={appRate}
             onChange={(event) => setAppRate(event.target.value)}
             placeholder={`${initialAppRate}`}
-            className="rounded-lg border border-admin-border bg-admin-surface p-2 text-admin-ink"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-admin-border bg-admin-surface px-3 py-2 text-admin-ink"
           />
         </label>
       </div>
-      <label htmlFor={`${staffId}-effective-from`} className="flex flex-col gap-1 text-xs">
+      <label htmlFor={`${staffId}-effective-from`} className="flex min-w-0 flex-col gap-2 text-sm">
         <span className="font-semibold text-admin-ink">{t("compensation.effectiveFrom")}</span>
         <input
           id={`${staffId}-effective-from`}
           type="date"
           value={effectiveFrom}
           onChange={(event) => setEffectiveFrom(event.target.value)}
-          className="rounded-lg border border-admin-border bg-admin-surface p-2 text-admin-ink"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-admin-border bg-admin-surface px-3 py-2 text-admin-ink"
         />
         <span className="text-admin-muted">
           {t("compensation.effectiveHint")}
         </span>
       </label>
-      <div className="flex justify-end">
+      <div className="flex justify-end border-t border-admin-border py-4">
         <Button
           size="sm"
           variant="primary"
-          className="rounded-lg"
+          className="min-h-11 w-full rounded-lg px-4 text-sm sm:w-auto"
           onPress={() => void submit()}
           isDisabled={!canWrite || !canSubmit}
         >

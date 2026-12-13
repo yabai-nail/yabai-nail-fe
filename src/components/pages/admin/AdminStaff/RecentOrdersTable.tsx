@@ -114,9 +114,9 @@ export function RecentOrdersTable({
   return (
     <section className="min-w-0">
       <div>
-        <h3 className="font-bold">{t("orders.heading", { name: staffName })}</h3>
+        <h3 className="wrap-anywhere font-bold text-admin-ink">{t("orders.heading", { name: staffName })}</h3>
       </div>
-      <div className="min-w-0 overflow-x-auto pt-2">
+      <div className="min-w-0 overflow-x-auto overscroll-x-contain pt-2">
         {appointments.isLoading ? (
           <p className="px-4 pb-4 text-xs text-admin-muted">{t("orders.loading")}</p>
         ) : appointments.error ? (
@@ -126,29 +126,29 @@ export function RecentOrdersTable({
         ) : rows.length === 0 ? (
           <p className="px-4 pb-4 text-xs text-admin-muted">{t("orders.empty")}</p>
         ) : (
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[640px] table-fixed text-left text-sm">
             <caption className="sr-only">{t("orders.heading", { name: staffName })}</caption>
             <thead className="border-b border-admin-border text-xs text-admin-muted">
               <tr>
-                <th scope="col" className="px-4 py-3">{t("orders.time")}</th>
-                <th scope="col" className="px-3 py-3">{t("orders.customer")}</th>
-                <th scope="col" className="px-3 py-3">{t("orders.service")}</th>
-                <th scope="col" className="px-3 py-3">{t("orders.total")}</th>
-                <th scope="col" className="px-3 py-3">{t("orders.status")}</th>
+                <th scope="col" className="w-28 px-3 py-3">{t("orders.time")}</th>
+                <th scope="col" className="px-3 py-3 wrap-anywhere">{t("orders.customer")}</th>
+                <th scope="col" className="px-3 py-3 wrap-anywhere">{t("orders.service")}</th>
+                <th scope="col" className="w-28 px-3 py-3 text-right">{t("orders.total")}</th>
+                <th scope="col" className="w-36 px-3 py-3">{t("orders.status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-admin-border">
               {rows.map((order) => (
-                <tr key={order.id}>
-                  <td className="px-4 py-3">{order.time}</td>
-                  <td className="px-3 py-3 font-semibold">{order.customer}</td>
-                  <td className="px-3 py-3">{order.service}</td>
-                  <td className="px-3 py-3">
+                <tr key={order.id} className="align-top hover:bg-admin-soft">
+                  <td className="px-3 py-3 tabular-nums">{order.time}</td>
+                  <td className="px-3 py-3 wrap-anywhere font-semibold">{order.customer}</td>
+                  <td className="px-3 py-3 wrap-anywhere">{order.service}</td>
+                  <td className="px-3 py-3 text-right wrap-anywhere tabular-nums">
                     {typeof order.total === "number" ? formatMoney(order.total) : MISSING}
                   </td>
                   <td className="px-3 py-3">
-                    <Chip size="sm" variant="soft" color={statusColor(order.status)}>
-                      <Chip.Label>{statusLabel(order.status, tStatus)}</Chip.Label>
+                    <Chip size="sm" variant="soft" color={statusColor(order.status)} className="h-auto min-h-6 max-w-full py-1">
+                      <Chip.Label className="whitespace-normal wrap-anywhere">{statusLabel(order.status, tStatus)}</Chip.Label>
                     </Chip>
                   </td>
                 </tr>

@@ -180,7 +180,9 @@ describe("leave approval (C4, CLIENT-9)", () => {
 
 describe("shift edit and delete (C1, CLIENT-11)", () => {
   it("offers edit and delete on each work shift", () => {
-    const tree = panel();
+    (button(panel(), "shifts.calendar.viewList")!.props.onPress as () => void)();
+    const tree = rerender(panel);
+    harness.writes = [];
     (button(tree, "shifts.editShift(date=20/12/2026)")!.props.onPress as () => void)();
     (button(tree, "shifts.deleteShift(date=20/12/2026)")!.props.onPress as () => void)();
     expect(harness.writes).toEqual([

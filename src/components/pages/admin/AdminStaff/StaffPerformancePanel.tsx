@@ -25,14 +25,14 @@ export function StaffPerformancePanel({
   const row = query.data?.rows.find((item) => item.staffId === staffId);
 
   return (
-    <section aria-labelledby="staff-performance-heading" className="space-y-2">
-      <div className="flex items-center justify-between">
+    <section aria-labelledby="staff-performance-heading" className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="staff-performance-heading" className="text-sm font-bold text-admin-ink">{t("performance.heading")}</h3>
         <MonthPicker
           value={period}
           onChange={setPeriod}
           ariaLabel={t("performance.periodLabel")}
-          className="px-2 py-1 text-xs"
+          className="min-h-11 px-3 py-2 text-sm"
         />
       </div>
 
@@ -43,22 +43,22 @@ export function StaffPerformancePanel({
       ) : !row ? (
         <p className="text-xs text-admin-muted">{t("performance.empty", { period })}</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-admin-soft p-3 text-center text-xs sm:grid-cols-4">
-          <div>
+        <dl className="grid grid-cols-2 gap-4 rounded-lg bg-admin-soft p-4 text-sm md:grid-cols-4">
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("performance.revenue")}</dt>
-            <dd className="mt-1 font-bold text-admin-ink">{formatMoney(row.grossTotal)}</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-ink">{formatMoney(row.grossTotal)}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("performance.approved")}</dt>
-            <dd className="mt-1 font-bold text-admin-ink">{row.approvedCount || MISSING}</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-ink">{row.approvedCount || MISSING}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("performance.commission")}</dt>
-            <dd className="mt-1 font-bold text-admin-accent">{formatMoney(row.staffTotal)}</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-accent">{formatMoney(row.staffTotal)}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-admin-muted">{t("performance.payable")}</dt>
-            <dd className="mt-1 font-bold text-admin-ink">{formatMoney(row.payable)}</dd>
+            <dd className="mt-1 wrap-anywhere font-bold tabular-nums text-admin-ink">{formatMoney(row.payable)}</dd>
             <dd className="text-admin-muted">{t(`performance.payrollStatus.${row.status}`)}</dd>
           </div>
         </dl>

@@ -27,6 +27,7 @@ import {
   weekRange,
 } from "./shift-dates";
 import { ShiftDayCalendar } from "./ShiftDayCalendar";
+import { ShiftMonthCalendar } from "./ShiftMonthCalendar";
 import { LeaveResolutionDialog } from "./LeaveResolutionDialog";
 import { RefusedBookingLinks } from "./RefusedBookingLinks";
 import { LEAVE_NEEDS_RESOLUTION_CODE, refusedBookings, SHIFT_HAS_APPOINTMENTS_CODE } from "./shift-refusals";
@@ -83,6 +84,11 @@ export function StaffShiftsPanel({
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ shift: AdminStaffShift; mode: "edit" | "delete" } | null>(null);
   const [resolving, setResolving] = useState<{ requestId: string; affected: number } | null>(null);
+  const [view, setView] = useState<"calendar" | "list">("calendar");
+  const today = todayAtSalon();
+  const [month, setMonth] = useState(() => today.slice(0, 7));
+  const [initialDate, setInitialDate] = useState<string | undefined>();
+  const [selectedShift, setSelectedShift] = useState<AdminStaffShift | null>(null);
   const staffLeaveRequests = (leaveRequests.data?.items ?? []).filter((request) => request.staffId === staffId);
   // Only requests still awaiting a decision are worth counting in the heading: a badge that
   // also counts settled ones stops meaning "there is something to do here".
@@ -113,13 +119,59 @@ export function StaffShiftsPanel({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 id="staff-shifts-heading" className="min-w-0 text-base font-bold text-admin-ink">{t("shifts.heading")}</h3>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canWriteSchedule} onPress={() => setOpenMode("shift")}>
+          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canWriteSchedule} onPress={() => { setInitialDate(undefined); setOpenMode("shift"); }}>
             <PlusIcon className="size-4" />{t("shifts.addShift")}
           </Button>
-          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canRequestLeave} onPress={() => setOpenMode("leave")}>
+          <Button size="sm" variant="ghost" className="max-md:min-h-11" isDisabled={!canRequestLeave} onPress={() => { setInitialDate(undefined); setOpenMode("leave"); }}>
             <CalendarDaysIcon className="size-4" />{t("shifts.requestLeave")}
           </Button>
         </div>
+      </div>
+
+      {/* Two different jobs share this card — a roster, and decisions waiting on the manager — so
+          a rule separates them, and the count says whether the second one needs attention. */}
+      <div className="space-y-3 border-t border-admin-border pt-4">
+        <h4 className="flex items-center gap-2 text-sm font-semibold text-admin-ink">
+          {t("shifts.requestsHeading")}
+          {pendingCount !== 0 ? (
+            <Chip size="sm" variant="soft" color="warning">
+              <Chip.Label>{pendingCount}</Chip.Label>
+            </Chip>
+          ) : null}
+        </h4>
+        {staffLeaveRequests.length === 0 ? (
+          <p className="text-sm text-admin-muted">{t("shifts.noRequests")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {staffLeaveRequests.map((request) => (
+              <li
+                key={request.id}
+                className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm ${request.status === "PENDING" ? "border-admin-accent/40 bg-admin-soft" : "border-admin-border"}`}
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold tabular-nums text-admin-ink">{request.from?.split("-").reverse().join("/")} → {request.to?.split("-").reverse().join("/")}</p>
+                  <p className="mt-0.5 text-admin-muted">{request.reason || t("shifts.noReason")} · {requestStatusLabel(request.status)}</p>
+                </div>
+                {canApproveLeave && request.status === "PENDING" ? (
+                  <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="primary" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "APPROVE")}>{t("shifts.approve")}</Button>
+                    <Button size="sm" variant="outline" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "REJECT")}>{t("shifts.reject")}</Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {decisionError ? <p role="alert" className="text-sm text-admin-danger">{decisionError}</p> : null}
+      </div>
+
+      <div role="group" aria-label={t("shifts.calendar.viewLabel")} className="flex w-fit gap-1 rounded-lg border border-admin-border p-1">
+        <Button size="sm" variant={view === "calendar" ? "primary" : "ghost"} className="max-md:min-h-11" aria-pressed={view === "calendar"} onPress={() => setView("calendar")}>
+          {t("shifts.calendar.viewCalendar")}
+        </Button>
+        <Button size="sm" variant={view === "list" ? "primary" : "ghost"} className="max-md:min-h-11" aria-pressed={view === "list"} onPress={() => setView("list")}>
+          {t("shifts.calendar.viewList")}
+        </Button>
       </div>
 
       {/* The drawer body is the only scroller: the roster grows with its rows instead of sitting
@@ -128,6 +180,17 @@ export function StaffShiftsPanel({
         <p className="text-sm text-admin-muted">{t("shifts.loading")}</p>
       ) : shifts.error ? (
         <p role="alert" className="text-sm text-admin-danger">{t("shifts.loadFailed")}</p>
+      ) : view === "calendar" ? (
+        <ShiftMonthCalendar
+          shifts={staffShifts}
+          month={month}
+          onMonthChange={setMonth}
+          today={today}
+          canWrite={canWriteSchedule}
+          onDayWithShift={setSelectedShift}
+          onEmptyDay={(date) => { if (canWriteSchedule) { setInitialDate(date); setOpenMode("shift"); } }}
+          locale={locale}
+        />
       ) : staffShifts.length === 0 ? (
         <p className="text-sm text-admin-muted">{t("shifts.empty")}</p>
       ) : (
@@ -190,52 +253,52 @@ export function StaffShiftsPanel({
         </ul>
       )}
 
-      {/* Two different jobs share this card — a roster, and decisions waiting on the manager — so
-          a rule separates them, and the count says whether the second one needs attention. */}
-      <div className="space-y-3 border-t border-admin-border pt-4">
-        <h4 className="flex items-center gap-2 text-sm font-semibold text-admin-ink">
-          {t("shifts.requestsHeading")}
-          {pendingCount !== 0 ? (
-            <Chip size="sm" variant="soft" color="warning">
-              <Chip.Label>{pendingCount}</Chip.Label>
-            </Chip>
-          ) : null}
-        </h4>
-        {staffLeaveRequests.length === 0 ? (
-          <p className="text-sm text-admin-muted">{t("shifts.noRequests")}</p>
-        ) : (
-          <ul className="space-y-2">
-            {staffLeaveRequests.map((request) => (
-              <li
-                key={request.id}
-                className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm ${request.status === "PENDING" ? "border-admin-accent/40 bg-admin-soft" : "border-admin-border"}`}
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold tabular-nums text-admin-ink">{request.from?.split("-").reverse().join("/")} → {request.to?.split("-").reverse().join("/")}</p>
-                  <p className="mt-0.5 text-admin-muted">{request.reason || t("shifts.noReason")} · {requestStatusLabel(request.status)}</p>
-                </div>
-                {canApproveLeave && request.status === "PENDING" ? (
-                  <div className="flex shrink-0 gap-2">
-                    <Button size="sm" variant="primary" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "APPROVE")}>{t("shifts.approve")}</Button>
-                    <Button size="sm" variant="outline" className="max-md:min-h-11" isDisabled={decisionPending === request.id} onPress={() => void decide(request.id, "REJECT")}>{t("shifts.reject")}</Button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {decisionError ? <p role="alert" className="text-sm text-admin-danger">{decisionError}</p> : null}
-      </div>
-
       {openMode && ((openMode === "shift" && canWriteSchedule) || (openMode === "leave" && canRequestLeave)) ? (
         <ShiftOrLeaveDialog
           branchId={branchId}
           staffId={staffId}
           mode={openMode}
           takenDates={takenDates}
+          initialDate={initialDate}
           onClose={() => setOpenMode(null)}
           onSaved={() => { void shifts.mutate(); void leaveRequests.mutate(); }}
         />
+      ) : null}
+
+      {selectedShift ? (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setSelectedShift(null); }}>
+          <Modal.Backdrop>
+            <Modal.Container size="sm" placement="center" scroll="inside">
+              <Modal.Dialog>
+                <Modal.Header className="border-b border-admin-border px-5 py-4">
+                  <Modal.Heading className="text-base font-bold text-admin-ink">
+                    {t("shifts.calendar.dayDetails", { date: selectedShift.localDate.split("-").reverse().join("/") })}
+                  </Modal.Heading>
+                </Modal.Header>
+                <Modal.Body className="space-y-2 px-5 py-4 text-sm text-admin-ink">
+                  <p className="font-semibold tabular-nums">
+                    {selectedShift.type === "LEAVE" ? t("shifts.calendar.leave") : `${selectedShift.startLocalTime.slice(0, 5)}–${selectedShift.endLocalTime.slice(0, 5)}`}
+                  </p>
+                  {selectedShift.approvalStatus ? <p className="text-admin-muted">{approvalLabel(selectedShift.approvalStatus)}</p> : null}
+                  {selectedShift.reason ? <p>{selectedShift.reason}</p> : null}
+                  {canWriteSchedule && selectedShift.type !== "LEAVE" ? (
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <Button variant="primary" onPress={() => { setEditing({ shift: selectedShift, mode: "edit" }); setSelectedShift(null); }}>
+                        <PencilSquareIcon className="size-4" />{t("shifts.editShift", { date: selectedShift.localDate.split("-").reverse().join("/") })}
+                      </Button>
+                      <Button variant="outline" onPress={() => { setEditing({ shift: selectedShift, mode: "delete" }); setSelectedShift(null); }}>
+                        <TrashIcon className="size-4" />{t("shifts.deleteShift", { date: selectedShift.localDate.split("-").reverse().join("/") })}
+                      </Button>
+                    </div>
+                  ) : null}
+                </Modal.Body>
+                <Modal.Footer className="border-t border-admin-border px-5 py-3">
+                  <Button variant="ghost" onPress={() => setSelectedShift(null)}>{t("drawer.close")}</Button>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        </Modal>
       ) : null}
 
       {editing && canWriteSchedule ? (
@@ -267,6 +330,7 @@ function ShiftOrLeaveDialog({
   staffId,
   mode,
   takenDates,
+  initialDate,
   onClose,
   onSaved,
 }: Readonly<{
@@ -274,6 +338,7 @@ function ShiftOrLeaveDialog({
   staffId: string;
   mode: "shift" | "leave";
   takenDates: ReadonlySet<string>;
+  initialDate?: string;
   onClose: () => void;
   onSaved: () => void;
 }>) {
@@ -281,11 +346,12 @@ function ShiftOrLeaveDialog({
   const tc = useTranslations("admin.common");
   const explain = useApiErrorText();
   const today = todayAtSalon();
-  const [date, setDate] = useState(today);
-  const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set());
+  const firstDate = initialDate ?? today;
+  const [date, setDate] = useState(firstDate);
+  const [selectedDays, setSelectedDays] = useState<Set<string>>(() => new Set(initialDate ? [initialDate] : []));
   const [visibleMonth, setVisibleMonth] = useState(() => ({
-    year: Number(today.slice(0, 4)),
-    month: Number(today.slice(5, 7)) - 1,
+    year: Number(firstDate.slice(0, 4)),
+    month: Number(firstDate.slice(5, 7)) - 1,
   }));
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("17:00");

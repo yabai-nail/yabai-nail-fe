@@ -2508,6 +2508,28 @@
         "edit": "Edit {name}"
       },
       "shifts": {
+        "calendar": {
+          "viewCalendar": "Calendar",
+          "viewList": "List",
+          "viewLabel": "Shift view",
+          "gridLabel": "Shift calendar for {month}",
+          "previousMonth": "Previous month",
+          "nextMonth": "Next month",
+          "today": "Today",
+          "leave": "Leave",
+          "pending": "Pending",
+          "addOn": "Add a shift on {date}",
+          "dayDetails": "Shift on {date}",
+          "weekdays": {
+            "monday": "Mon",
+            "tuesday": "Tue",
+            "wednesday": "Wed",
+            "thursday": "Thu",
+            "friday": "Fri",
+            "saturday": "Sat",
+            "sunday": "Sun"
+          }
+        },
         "decisionFailed": "Could not process the leave request.",
         "editShift": "Edit the shift on {date}",
         "deleteShift": "Delete the shift on {date}",

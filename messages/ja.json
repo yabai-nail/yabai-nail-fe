@@ -2501,6 +2501,28 @@
         "edit": "{name} の情報を編集"
       },
       "shifts": {
+        "calendar": {
+          "viewCalendar": "カレンダー",
+          "viewList": "一覧",
+          "viewLabel": "シフトの表示方法",
+          "gridLabel": "{month}のシフトカレンダー",
+          "previousMonth": "前月",
+          "nextMonth": "翌月",
+          "today": "今日",
+          "leave": "休暇",
+          "pending": "承認待ち",
+          "addOn": "{date}にシフトを追加",
+          "dayDetails": "{date}のシフト",
+          "weekdays": {
+            "monday": "月",
+            "tuesday": "火",
+            "wednesday": "水",
+            "thursday": "木",
+            "friday": "金",
+            "saturday": "土",
+            "sunday": "日"
+          }
+        },
         "decisionFailed": "休暇申請を処理できません。",
         "editShift": "{date}のシフトを編集",
         "deleteShift": "{date}のシフトを削除",

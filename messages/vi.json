@@ -2516,6 +2516,28 @@
         "edit": "Sửa thông tin {name}"
       },
       "shifts": {
+        "calendar": {
+          "viewCalendar": "Lịch",
+          "viewList": "Danh sách",
+          "viewLabel": "Chế độ xem ca",
+          "gridLabel": "Lịch ca tháng {month}",
+          "previousMonth": "Tháng trước",
+          "nextMonth": "Tháng sau",
+          "today": "Hôm nay",
+          "leave": "Nghỉ",
+          "pending": "Chờ duyệt",
+          "addOn": "Thêm ca ngày {date}",
+          "dayDetails": "Ca ngày {date}",
+          "weekdays": {
+            "monday": "T2",
+            "tuesday": "T3",
+            "wednesday": "T4",
+            "thursday": "T5",
+            "friday": "T6",
+            "saturday": "T7",
+            "sunday": "CN"
+          }
+        },
         "decisionFailed": "Không xử lý được yêu cầu nghỉ.",
         "editShift": "Sửa ca ngày {date}",
         "deleteShift": "Xoá ca ngày {date}",
