@@ -2339,6 +2339,20 @@
       }
     },
     "staff": {
+      "drawer": {
+        "tabs": {
+          "overview": "概要",
+          "compensation": "給与・歩合",
+          "skills": "施術メニュー",
+          "shifts": "シフト",
+          "performance": "実績",
+          "orders": "最近の注文"
+        },
+        "previous": "前のスタッフ",
+        "next": "次のスタッフ",
+        "close": "閉じる",
+        "tabsLabel": "スタッフ情報"
+      },
       "add": "スタッフを追加",
       "editAction": "編集",
       "unnamed": "名称未設定のスタッフ",
@@ -2487,11 +2501,35 @@
         "edit": "{name} の情報を編集"
       },
       "shifts": {
+        "calendar": {
+          "viewCalendar": "カレンダー",
+          "viewList": "一覧",
+          "viewLabel": "シフトの表示方法",
+          "gridLabel": "{month}のシフトカレンダー",
+          "previousMonth": "前月",
+          "nextMonth": "翌月",
+          "today": "今日",
+          "leave": "休暇",
+          "pending": "承認待ち",
+          "addOn": "{date}にシフトを追加",
+          "dayDetails": "{date}のシフト",
+          "weekdays": {
+            "monday": "月",
+            "tuesday": "火",
+            "wednesday": "水",
+            "thursday": "木",
+            "friday": "金",
+            "saturday": "土",
+            "sunday": "日"
+          }
+        },
         "decisionFailed": "休暇申請を処理できません。",
         "editShift": "{date}のシフトを編集",
         "deleteShift": "{date}のシフトを削除",
         "editTitle": "シフト時間の編集",
         "deleteTitle": "シフトの削除",
+        "confirmDelete": "削除する",
+        "backToEdit": "戻る",
         "deleteConfirm": "{date} {start} → {end} のシフトを削除しますか？このシフト内の予約は先に別の担当者へ変更してください。",
         "delete": "シフトを削除",
         "hasAppointments": "このシフトには担当者がいなくなる予約が{count}件あります。先に別の担当者へ変更してください。",

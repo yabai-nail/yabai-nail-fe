@@ -2340,6 +2340,20 @@
       }
     },
     "staff": {
+      "drawer": {
+        "tabs": {
+          "overview": "Overview",
+          "compensation": "Pay & commission",
+          "skills": "Services",
+          "shifts": "Shifts",
+          "performance": "Performance",
+          "orders": "Recent orders"
+        },
+        "previous": "Previous staff member",
+        "next": "Next staff member",
+        "close": "Close",
+        "tabsLabel": "Staff information"
+      },
       "add": "Add staff member",
       "editAction": "Edit",
       "unnamed": "Unnamed staff member",
@@ -2494,11 +2508,35 @@
         "edit": "Edit {name}"
       },
       "shifts": {
+        "calendar": {
+          "viewCalendar": "Calendar",
+          "viewList": "List",
+          "viewLabel": "Shift view",
+          "gridLabel": "Shift calendar for {month}",
+          "previousMonth": "Previous month",
+          "nextMonth": "Next month",
+          "today": "Today",
+          "leave": "Leave",
+          "pending": "Pending",
+          "addOn": "Add a shift on {date}",
+          "dayDetails": "Shift on {date}",
+          "weekdays": {
+            "monday": "Mon",
+            "tuesday": "Tue",
+            "wednesday": "Wed",
+            "thursday": "Thu",
+            "friday": "Fri",
+            "saturday": "Sat",
+            "sunday": "Sun"
+          }
+        },
         "decisionFailed": "Could not process the leave request.",
         "editShift": "Edit the shift on {date}",
         "deleteShift": "Delete the shift on {date}",
         "editTitle": "Change shift hours",
         "deleteTitle": "Delete shift",
+        "confirmDelete": "Confirm deletion",
+        "backToEdit": "Back",
         "deleteConfirm": "Delete the shift on {date}, {start} → {end}? Bookings in it must be reassigned first.",
         "delete": "Delete shift",
         "hasAppointments": "{count, plural, one {# booking in this shift} other {# bookings in this shift}} would be left without a technician. Reassign them first.",

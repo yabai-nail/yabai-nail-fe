@@ -1,15 +1,9 @@
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import messages from "../../../../../messages/vi.json";
 import type { StaffMember } from "./data";
 import { StaffDetailPanel } from "./StaffDetailPanel";
-
-vi.mock("./StaffCompensationForm", () => ({ StaffCompensationForm: () => null }));
-vi.mock("./StaffSkillsPanel", () => ({ StaffSkillsPanel: () => null }));
-vi.mock("./StaffShiftsPanel", () => ({ StaffShiftsPanel: () => null }));
-vi.mock("./StaffPerformancePanel", () => ({ StaffPerformancePanel: () => null }));
-vi.mock("@/components/blocks/admin/AdminAvatarField", () => ({ AdminAvatarZoom: () => null }));
 
 const member: StaffMember = {
   id: "staff", name: "Refund fixture", initials: "RF", phone: "", avatarUrl: null,
@@ -18,7 +12,7 @@ const member: StaffMember = {
 };
 function render(refundTotal: number | null) {
   return renderToStaticMarkup(<NextIntlClientProvider locale="vi" messages={messages}>
-    <StaffDetailPanel member={{ ...member, refundTotal }} branchId="branch" period="2026-09" />
+    <StaffDetailPanel member={{ ...member, refundTotal }} period="2026-09" />
   </NextIntlClientProvider>);
 }
 it("renders the selected staff retained amount after refunds, not gross minus commission", () => {
