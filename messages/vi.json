@@ -2990,7 +2990,16 @@
         "pointsEarned": "Điểm được cộng",
         "refunds": "Lịch sử hoàn tiền",
         "notes": "Ghi chú",
-        "close": "Đóng"
+        "close": "Đóng",
+        "print": "In hóa đơn",
+        "receiptPhone": "ĐT",
+        "receiptThanks": "Cảm ơn quý khách",
+        "exportExcel": "Xuất Excel",
+        "exportQueued": "Đã tạo yêu cầu xuất file",
+        "exportLine": "Xuất file: {status}",
+        "refresh": "Làm mới",
+        "getLink": "Lấy link tải",
+        "download": "Tải file"
       },
       "fallback": {
         "customer": "Khách chưa có tên",

@@ -27,6 +27,7 @@ vi.mock("@/service", () => ({
   useAdminPermission: () => true,
   useAdminPayments: () => ({ data: { items: [] } }),
   useAdminPayment: () => ({ data: state.payment }),
+  useAdminReportExport: () => ({ data: undefined }),
 }));
 
 import { PaymentHistoryTable } from "./PaymentHistoryTable";

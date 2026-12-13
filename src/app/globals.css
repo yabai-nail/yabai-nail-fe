@@ -407,6 +407,18 @@ body:has(.admin-shell) {
   max-width: 56rem; /* 512px -> 896px (large / multi-column forms) */
 }
 
+/* The payment-history receipt for an 80mm thermal printer. Hidden on screen; while it is
+   mounted (a direct child of <body>), printing shows only it, on its own zero-margin page.
+   A size of "80mm by auto" is invalid CSS that browsers drop, so the paper (80mm roll) is the one the
+   owner picks in the print dialog; the content keeps to the roll's 72mm printable width. */
+@page payment-receipt {
+  margin: 0;
+}
+
+.payment-receipt {
+  display: none;
+}
+
 /* Only an open, complete invoice opts into receipt printing. Keep its portal ancestors,
    remove the rest of the page from print layout, and let long receipts flow across pages. */
 @media print {
@@ -448,5 +460,47 @@ body:has(.admin-shell) {
   .invoice-print li,
   .invoice-print dl {
     break-inside: avoid;
+  }
+
+  body:has(> .payment-receipt) > *:not(.payment-receipt) {
+    display: none !important;
+  }
+
+  html:has(.payment-receipt),
+  body:has(> .payment-receipt) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .payment-receipt {
+    display: block !important;
+    page: payment-receipt;
+    width: 72mm;
+    margin: 0 auto;
+    padding: 4mm 0;
+    color: #000;
+    background: #fff;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .payment-receipt * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #000 !important;
+  }
+
+  .payment-receipt__block {
+    margin-top: 2mm;
+    padding-top: 2mm;
+    border-top: 1px dashed #000;
   }
 }
