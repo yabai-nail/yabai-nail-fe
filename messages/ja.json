@@ -2974,7 +2974,16 @@
         "pointsEarned": "付与ポイント",
         "refunds": "返金履歴",
         "notes": "メモ",
-        "close": "閉じる"
+        "close": "閉じる",
+        "print": "レシートを印刷",
+        "receiptPhone": "TEL",
+        "receiptThanks": "ご来店ありがとうございました",
+        "exportExcel": "Excel出力",
+        "exportQueued": "出力を受け付けました",
+        "exportLine": "出力: {status}",
+        "refresh": "更新",
+        "getLink": "ダウンロードリンク",
+        "download": "ダウンロード"
       },
       "fallback": {
         "customer": "名前未登録の顧客",

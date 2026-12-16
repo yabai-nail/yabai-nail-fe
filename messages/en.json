@@ -2982,7 +2982,16 @@
         "pointsEarned": "Points earned",
         "refunds": "Refund history",
         "notes": "Notes",
-        "close": "Close"
+        "close": "Close",
+        "print": "Print receipt",
+        "receiptPhone": "Tel",
+        "receiptThanks": "Thank you for your visit",
+        "exportExcel": "Export Excel",
+        "exportQueued": "Export requested",
+        "exportLine": "Export: {status}",
+        "refresh": "Refresh",
+        "getLink": "Get download link",
+        "download": "Download"
       },
       "fallback": {
         "customer": "Customer with no name",
