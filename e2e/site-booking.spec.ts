@@ -342,9 +342,8 @@ test.describe("price guard (Q9, C7)", () => {
     expect(rows[0]).toMatchObject({ status: "CONFIRMED", total: 6000 });
   });
 
-  // FINDING E3-WEB-6: a quoted create refused for a moved price answers QUOTE_EXPIRED without details.total (C7).
+  // E3-WEB-6 (fixed on platform main, confirmed in batch 5): QUOTE_EXPIRED now carries details.total (C7).
   test("the server's QUOTE_EXPIRED for a quoted create names the new total in details.total (C7)", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-6: BookingQuoteService.verify throws QUOTE_EXPIRED without details, before the expectedTotal check that adds details.total");
     const { response, body } = await pressWhilePriceRises(page, "price-server-c7");
     expect([response.status(), body.error.code]).toEqual([409, "QUOTE_EXPIRED"]);
     expect(body.error.details?.total).toBe(6000);
