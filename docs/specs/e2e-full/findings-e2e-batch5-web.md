@@ -12,7 +12,7 @@ Screenshots are under the FE worktree `e2e/artifacts/` (gitignored).
   - 6 in `admin-staff.spec.ts`: the tests still looked for the old inline staff detail. FE #88 moved it into a drawer with tabs (shifts under "Shifts", month calendar by default, delete with a confirm step, the row's Edit opens the drawer). Test outdated, updated. All 9 green after the update.
   - `site-booking.spec.ts` E3-WEB-6: "expected to fail, but passed". The API now sends `details.total` with QUOTE_EXPIRED. **E3-WEB-6 is fixed**; marker removed.
   - E3-WEB-5 still "failed as expected" but for a new reason: the test expected a Call button, and FE #85 now hides it for STAFF. The API masks the conversation read for STAFF. **E3-WEB-5 is fixed**; the test now checks the #85 behaviour (see coverage).
-- Step 2: 4 new spec files, the booking-modal spec extended, 25 new tests. Two new findings, both low.
+- Step 2: 4 new spec files, the booking-modal spec extended, 25 new tests. Three new findings, all low.
 - Final suite: 11 spec files, 115 tests. See "Runs" for the commands and counts.
 
 ## Findings
@@ -30,6 +30,14 @@ Screenshots are under the FE worktree `e2e/artifacts/` (gitignored).
 - Expected: the duration in the reader's language, e.g. "60分" (the catalogue has `admin.appointments.booking.minutes` = `{count}分`); staff-detail-drawer SPEC R3 "i18n vi/ja/en".
 - Actual: "60p" (Vietnamese "phút"), in every language. `StaffSkillsPanel.tsx:141` hard-codes `{service.durationMinutes}p`. Screenshot: `e2e/artifacts/findings/E5-WEB-2-skills-duration-p-in-ja.png`.
 - Test: `admin-staff-drawer.spec.ts` › i18n (R3) › ja: the Services tab writes a service's duration in Japanese, not with the Vietnamese 'p' (phút).
+
+### E5-WEB-3 — low — BUG — after the API refuses a shift delete, keyboard focus is left on the page body and Escape no longer closes the dialog
+
+- Steps: a technician with a shift tomorrow 09:00–17:00 and a booking at 10:00. Drawer → "Ca làm" → the shift → "Xoá ca" → "Xác nhận xóa".
+- Expected: the dialog shows the SHIFT_HAS_APPOINTMENTS reason with the booking link, and keyboard focus stays inside the dialog, so Escape closes it (staff-detail-drawer SPEC: "Tab stays inside the drawer while open"; WAI-ARIA dialog pattern).
+- Actual: the reason and the link show, but `document.activeElement` is `<body>` (10 of 10 tries, still after 15 s). Escape does nothing; the dialog closes only by mouse ("Quay lại" / "Huỷ"). Likely cause (read, not changed): the confirm button is disabled while the request runs, so it drops focus, and nothing moves it back when the request fails. Screenshot: `e2e/artifacts/findings/E5-WEB-3-focus-on-body-after-refusal.png`.
+- Test: `admin-staff-drawer.spec.ts` › month shift calendar (revision 2, R2) › keyboard: after the API refuses a delete, focus stays in the dialog and Escape closes it (E5-WEB-3).
+- Note: an earlier version of this test took a page screenshot before reading focus, which put focus back on the page, so it passed in full runs A/B and final run A. The re-run of final run B caught it.
 
 ## Earlier findings, status on main
 
@@ -50,7 +58,6 @@ Each still-open item was run with `E2E_EXPOSE=1` and fails for its original reas
 
 - Task asked for "a floating save bar that appears only when dirty". FE #88 R1 chose a non-sticky footer (the spec allows "or non-sticky if cleaner"): "Lưu kỹ năng" is always there and disabled until a change. Covered as such.
 - Switching person (‹ ›) with an unsaved change drops it silently. The drawer does this on purpose ("a new person gets fresh form state", StaffDetailDrawer). Covered: nothing is written for either person.
-- After the API refuses a shift change, focus is on `<body>` for about 100 ms, then react-aria puts it back in the dialog. Escape works after that. Not reported.
 - The customer site does not show `nextAvailableAt` (#98 feeds the mobile staff step, mobile #82). The API agrees with the site's grid: `nextAvailableAt` is the first slot the site offers.
 - The payment export "SĐT" column and phone masking by role: QUESTION-CLIENT-9 is "Not decided".
 
@@ -69,7 +76,7 @@ Each still-open item was run with `E2E_EXPOSE=1` and fails for its original reas
 | #88 R1 save footer, dirty state, switching while dirty | admin-staff-drawer › save footer (revision 2, R1) |
 | #88 R2 month calendar: T2…CN, today, past days locked, add on empty day, edit, delete confirm, Quay lại keeps edit | admin-staff-drawer › month shift calendar › T2…CN header, today marked, … |
 | #88 SHIFT_HAS_APPOINTMENTS with links (edit and delete), double-click delete | admin-staff-drawer › month shift calendar › SHIFT_HAS_APPOINTMENTS from the calendar: … |
-| #88 keyboard after a refusal | admin-staff-drawer › month shift calendar › keyboard: after the API refuses a delete, focus stays in the dialog and Escape closes it |
+| #88 keyboard after a refusal | E5-WEB-3 test |
 | #88 reload, back | admin-staff-drawer › month shift calendar › reload with the drawer open keeps the roster usable; … |
 | #88 R3 i18n | E5-WEB-2 test |
 | #89 W1 receipt: print called, print media, 72mm, monospace, lines, no phone, PayPay without cash lines | admin-payment-history › receipt (W1) |
@@ -84,6 +91,10 @@ Each still-open item was run with `E2E_EXPOSE=1` and fails for its original reas
 | #93 availability reservations | site-booking › any technician when the first option was just taken (existing, green); not covered further in the browser |
 | Resilience | reload/back (drawer), double-click (branch save, shift delete, export, counter create), empty states (payment history, export) |
 | Not covered | Download through the browser's own download prompt: the file is read from the same signed URL the "Tải file" link opens (the link opens a new tab). `tel:` dialling itself (not observable headless); the number the button dials is the one shown. |
+
+## Paused (2026-12-17)
+
+The owner paused the run. Not run yet: two clean full runs of the final suite (115 tests). Since final run A: E5-WEB-3 added (5/5 stable as a known failure); the older site test `resilience › a reload mid-flow…` failed 1 in 3 after back/forward and now waits for the step-2 URL after `goForward` (8/8). The payroll export test (CLIENT-40/41) failed once in a loaded run and passed 6/6 alone; watch it.
 
 ## Runs
 
@@ -105,7 +116,9 @@ API env for `s3`: `OBJECT_STORAGE_ENDPOINT=http://localhost:9451 OBJECT_STORAGE_
 | Full run A (before the E5-WEB-2 test) | 113 passed, 1 skipped, 6.9 min |
 | Full run B | 113 passed, 1 skipped, 6.8 min |
 | Final run A | 114 passed, 1 skipped, 7.1 min |
-| Final run B | interrupted: the Docker Desktop engine stopped mid-run (55 passed, then every test lost the database); re-run pending |
+| Final run B | interrupted: the Docker Desktop engine stopped mid-run (55 passed, then every test lost the database). Re-run after Docker came back: 113 passed, 1 failed (the focus test, now E5-WEB-3), 1 skipped |
+| Last run 1 (E5-WEB-3 marked, resilience race fixed) | not run yet: the owner paused the test run on 2026-12-17 |
+| Last run 2 | not run yet |
 | Storage off, payment spec `--repeat-each 2` | 8 passed, 4 skipped (the s3-only tests), 1.4 min |
 
-Known failures (`test.fail`) count as passed: E5-WEB-1, E5-WEB-2, E3-CO-1 and the 5 KNOWN items above.
+Known failures (`test.fail`) count as passed: E5-WEB-1, E5-WEB-2, E5-WEB-3, E3-CO-1 and the 5 KNOWN items above.

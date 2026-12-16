@@ -275,7 +275,7 @@ test.describe("month shift calendar (revision 2, R2)", () => {
     expect(await shiftsOf(tech)).toEqual([`${day} 09:00-20:00`]);
   });
 
-  test("keyboard: after the API refuses a delete, focus stays in the dialog and Escape closes it", async ({ page }) => {
+  test("keyboard: after the API refuses a delete, focus stays in the dialog and Escape closes it (E5-WEB-3)", async ({ page }) => {
     const { branch, service, techs, today } = await team("drawer-focus", 1);
     const [tech] = techs;
     const day = addDays(today, 1);
@@ -289,8 +289,13 @@ test.describe("month shift calendar (revision 2, R2)", () => {
     const dialog = page.getByRole("dialog", { name: s("shifts.deleteTitle") });
     await dialog.getByRole("button", { name: s("shifts.confirmDelete"), exact: true }).click();
     await expect(dialog.getByRole("alert")).toHaveText(s("shifts.hasAppointments", { count: 1 }));
-    // Focus comes back into the dialog once the busy button is enabled again (react-aria focus containment).
-    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement)), { message: "focus is inside the dialog" }).toBe(true);
+    await page.waitForTimeout(1_000);
+    const focused = await page.evaluate(() => document.activeElement?.tagName ?? "none");
+    test.info().annotations.push({ type: "focus", description: focused });
+    await page.screenshot({ path: "e2e/artifacts/findings/E5-WEB-3-focus-on-body-after-refusal.png" });
+    // FINDING E5-WEB-3: the confirm button is disabled while the request runs; focus falls to <body> and stays there.
+    knownFailure("FINDING E5-WEB-3: after a refused shift delete, focus is on <body>, outside the dialog, and Escape does not close it");
+    expect(focused, "focus is inside the dialog").not.toBe("BODY");
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });

@@ -425,6 +425,7 @@ test.describe("resilience", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/vi\/booking\/services/);
     await page.goForward();
+    await expect(page).toHaveURL(/\/vi\/booking\?/);
 
     await pickDate(page, "vi", s.day);
     await slotButton(page, "vi", "10:30").click();
