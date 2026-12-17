@@ -37,6 +37,16 @@ pnpm e2e:local
 
 Overrides: `E2E_WEB_URL`, `E2E_API_URL`, `E2E_DATABASE_URL` (all must be localhost).
 
+Payment history export (`admin-payment-history.spec.ts`): the API writes the file to object
+storage. `E2E_EXPORT_STORAGE=s3` (default) expects a throwaway local S3 with no real credential,
+e.g. `docker run -d --name yabai-e2e-minio -p 127.0.0.1:9451:9090 adobe/s3mock`, the bucket created
+with `curl -X PUT http://localhost:9451/yabai-e2e-exports`, and the API started with
+`OBJECT_STORAGE_ENDPOINT=http://localhost:9451 OBJECT_STORAGE_BUCKET=yabai-e2e-exports
+OBJECT_STORAGE_FORCE_PATH_STYLE=true OBJECT_STORAGE_REGION=us-east-1 OBJECT_STORAGE_ACCESS_KEY_ID=local-dummy
+OBJECT_STORAGE_SECRET_ACCESS_KEY=local-dummy MEDIA_STORAGE_DRIVER=local`. `E2E_EXPORT_STORAGE=none`
+runs the storage-failure test instead, against an API started without `OBJECT_STORAGE_*`.
+Batch 5 findings: `docs/specs/e2e-full/findings-e2e-batch5-web.md`.
+
 ## Teardown
 
 Stop the API and web processes, then `docker rm -f yabai-e2e-web-pg`.

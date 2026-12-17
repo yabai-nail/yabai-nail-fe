@@ -47,6 +47,8 @@ export async function pickAdminTime(page: Page, trigger: Locator, time: string):
 export async function pickAdminOption(page: Page, trigger: Locator, option: string): Promise<void> {
   await trigger.click();
   await page.getByRole("option", { name: option }).click();
+  // The popover animates out; wait until it is gone so the next pick does not see two lists with this option.
+  await expect(page.getByRole("option", { name: option })).toHaveCount(0);
 }
 
 // ---------- bookings seeded through the API ----------
