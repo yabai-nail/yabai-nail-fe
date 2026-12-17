@@ -240,6 +240,8 @@ test.describe("the 60-day window (CLIENT-48, CLIENT-54)", () => {
   test("on day +60 every time shown can be booked: the last one books", async ({ page }) => {
     const s = await salon("day60");
     const last = addDays(localDate(s.branch.timezone), 60);
+    // The window ends at now + 60 days; open the branch all day (#96) so a run before 09:00 branch time still has slots.
+    await sql(`UPDATE branches SET opens_at = '00:00', closes_at = '23:45' WHERE id = $1`, [s.branch.id]);
     await seedShift(s.first, last, "00:00", "23:45");
     const phone = await signedIn(page);
     await page.goto(bookingUrl("vi", s.branch.id, s.service.id));

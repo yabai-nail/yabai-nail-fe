@@ -287,9 +287,15 @@ test.describe("month shift calendar (revision 2, R2)", () => {
     await drawer.getByRole("grid").getByRole("button", { name: `${short(day)} 09:00–17:00` }).click();
     await page.getByRole("dialog", { name: s("shifts.editTitle") }).getByRole("button", { name: s("shifts.delete"), exact: true }).click();
     const dialog = page.getByRole("dialog", { name: s("shifts.deleteTitle") });
+    // The focus loss is a race: on a fast machine focus usually stays in the dialog, on a busy one it falls to <body>.
+    // A 10x slower CPU (as a loaded PC or a cheap laptop) during the refused delete makes it happen every time;
+    // the CPU is back to normal speed before focus is read, so a late recovery would still pass.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 10 });
     await dialog.getByRole("button", { name: s("shifts.confirmDelete"), exact: true }).click();
     await expect(dialog.getByRole("alert")).toHaveText(s("shifts.hasAppointments", { count: 1 }));
-    await page.waitForTimeout(1_000);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await page.waitForTimeout(3_000);
     const focused = await page.evaluate(() => document.activeElement?.tagName ?? "none");
     test.info().annotations.push({ type: "focus", description: focused });
     await page.screenshot({ path: "e2e/artifacts/findings/E5-WEB-3-focus-on-body-after-refusal.png" });

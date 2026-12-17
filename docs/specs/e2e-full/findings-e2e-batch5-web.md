@@ -38,6 +38,7 @@ Screenshots are under the FE worktree `e2e/artifacts/` (gitignored).
 - Actual: the reason and the link show, but `document.activeElement` is `<body>` (10 of 10 tries, still after 15 s). Escape does nothing; the dialog closes only by mouse ("Quay lại" / "Huỷ"). Likely cause (read, not changed): the confirm button is disabled while the request runs, so it drops focus, and nothing moves it back when the request fails. Screenshot: `e2e/artifacts/findings/E5-WEB-3-focus-on-body-after-refusal.png`.
 - Test: `admin-staff-drawer.spec.ts` › month shift calendar (revision 2, R2) › keyboard: after the API refuses a delete, focus stays in the dialog and Escape closes it (E5-WEB-3).
 - Note: an earlier version of this test took a page screenshot before reading focus, which put focus back on the page, so it passed in full runs A/B and final run A. The re-run of final run B caught it.
+- Update 2026-12-17: it is a race that depends on the machine's speed. On an idle machine focus stays in the dialog (10 of 10, with the API answer delayed 0, 50, 300 or 800 ms). With the browser CPU slowed 10x (CDP `Emulation.setCPUThrottlingRate`, as on a busy PC or a slow laptop) focus falls to `<body>` every time (5 of 5) and is still there 3 s after the CPU is back to full speed. Yesterday's 10 of 10 ran on a loaded machine. The test now slows the CPU 10x only around the refused delete, so it reproduces every time.
 
 ## Earlier findings, status on main
 
@@ -92,9 +93,16 @@ Each still-open item was run with `E2E_EXPOSE=1` and fails for its original reas
 | Resilience | reload/back (drawer), double-click (branch save, shift delete, export, counter create), empty states (payment history, export) |
 | Not covered | Download through the browser's own download prompt: the file is read from the same signed URL the "Tải file" link opens (the link opens a new tab). `tel:` dialling itself (not observable headless); the number the button dials is the one shown. |
 
-## Paused (2026-12-17)
+## Paused (2026-12-17), then resumed
 
-The owner paused the run. Not run yet: two clean full runs of the final suite (115 tests). Since final run A: E5-WEB-3 added (5/5 stable as a known failure); the older site test `resilience › a reload mid-flow…` failed 1 in 3 after back/forward and now waits for the step-2 URL after `goForward` (8/8). The payroll export test (CLIENT-40/41) failed once in a loaded run and passed 6/6 alone; watch it.
+The owner paused the run on the night of 2026-12-16. Since final run A: E5-WEB-3 added; the older site test `resilience › a reload mid-flow…` failed 1 in 3 after back/forward and now waits for the step-2 URL after `goForward`. Resumed on the morning of 2026-12-17 on a fresh stack. Test fixes made then (test code only, no app change; none is a new finding):
+
+- `site-booking › on day +60 every time shown can be booked: the last one books` failed when run before 09:00 branch time. The 60-day window ends at now + 60 days, and the branch's default opening time (09:00, #96) is later than that end on day +60, so the day shows no time. The app is right; the test now opens that branch 00:00–23:45.
+- `admin-opening-hours › branch form › vi: …` failed once: `pickAdminOption` picked "10:00" while the closing-time popover was still animating out, so two lists had that option. The helper (`e2e/support/admin.ts`) now waits until the picked popover is gone.
+- `admin-money › payroll › CLIENT-40/41 (en)` failed once in a full run: the export stayed QUEUED past the 45 s poll. The cause is the test's place in the run, not the export. The API's outbox worker handles 20 due messages every 15 s, oldest first. The tests just before had queued 119 messages in one minute, and the export waited 49 s (from `outbox_messages`: created 02:02:53Z, processed 02:03:43Z). The test now waits for the outbox backlog to clear before it presses Export (4/4 after the fix).
+- E5-WEB-3 was made reproducible every time (see its update above).
+- The resilience test passed in every run since the fix.
+- The Docker Desktop engine stopped mid-run again (09:07). The coordinator restarted it. That run is not counted.
 
 ## Runs
 
@@ -117,8 +125,10 @@ API env for `s3`: `OBJECT_STORAGE_ENDPOINT=http://localhost:9451 OBJECT_STORAGE_
 | Full run B | 113 passed, 1 skipped, 6.8 min |
 | Final run A | 114 passed, 1 skipped, 7.1 min |
 | Final run B | interrupted: the Docker Desktop engine stopped mid-run (55 passed, then every test lost the database). Re-run after Docker came back: 113 passed, 1 failed (the focus test, now E5-WEB-3), 1 skipped |
-| Last run 1 (E5-WEB-3 marked, resilience race fixed) | not run yet: the owner paused the test run on 2026-12-17 |
-| Last run 2 | not run yet |
+| Resumed run (2026-12-17 08:32) | 112 passed, 2 failed (day +60 before 09:00 branch time; E5-WEB-3 passed on an idle machine), 1 skipped; both tests fixed |
+| Resumed run, then fixes | 114 passed, 1 skipped, 6.3 min; the next run lost Docker at 09:07 after the payroll export failure above (not counted) |
+| Last run 1 (final code, 2026-12-17) | 114 passed, 1 skipped, 8.4 min |
+| Last run 2 (final code, 2026-12-17) | 114 passed, 1 skipped, 7.0 min |
 | Storage off, payment spec `--repeat-each 2` | 8 passed, 4 skipped (the s3-only tests), 1.4 min |
 
 Known failures (`test.fail`) count as passed: E5-WEB-1, E5-WEB-2, E5-WEB-3, E3-CO-1 and the 5 KNOWN items above.
