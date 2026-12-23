@@ -1214,7 +1214,7 @@ export interface AdminBranchSettingsPatch {
   readonly automation?: Readonly<Record<string, unknown>>;
   readonly notification?: Readonly<Record<string, unknown>>;
   readonly backup?: Readonly<Record<string, unknown>>;
-  readonly salon?: AdminSalonSettings;
+  readonly salon?: Partial<Omit<AdminSalonSettings, "openingHours">> & { readonly openingHours?: Partial<AdminSalonSettings["openingHours"]> };
   readonly [field: string]: unknown;
 }
 
