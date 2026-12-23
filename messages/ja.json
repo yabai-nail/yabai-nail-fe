@@ -376,6 +376,7 @@
         "lastBookingTime": "最終受付時間",
         "amenities": "サロン設備",
         "paymentMethods": "支払い方法",
+        "hoursFromBranch": "開店時間と閉店時間は店舗ページで変更します。",
         "ownerOnly": "この公開情報を変更できるのはチェーンオーナーだけです。",
         "amenity": { "WIFI": "Wi-Fi", "REFRESHMENTS": "ドリンク・お菓子", "PHONE_CHARGING": "携帯充電", "LUGGAGE_STORAGE": "荷物預かり" },
         "payment": { "CASH": "現金", "PAYPAY": "PayPay", "VISA": "Visa", "MASTERCARD": "Mastercard" }

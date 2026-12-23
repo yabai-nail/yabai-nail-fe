@@ -34,6 +34,7 @@ import {
   getAppointmentSummary,
 } from "./appointment-state";
 import { AppointmentCalendar } from "./AppointmentCalendar";
+import { getDayHourRange } from "./calendar-layout";
 import { AppointmentDetailPanel } from "./AppointmentDetailPanel";
 import { AssignStaffModal } from "./AssignStaffModal";
 import { ActualServicesModal } from "./ActualServicesModal";
@@ -183,6 +184,7 @@ function toFixtureAppointment(
   return {
     id: server.id,
     date: toDatePart(server.startsAt, timeZone),
+    endDate: toDatePart(server.endsAt, timeZone),
     startTime: toTimePart(server.startsAt, timeZone),
     endTime: toTimePart(server.endsAt, timeZone),
     customer: resolveCustomer(server.customerId, lookups.customers, t),
@@ -327,10 +329,12 @@ export function AdminAppointmentsComponent({
   const selectedAppointment = visibleSelection && withCheckoutNames(visibleSelection, selectedPhotoDetail.data);
   const withSelectedNames = (rows: ReadonlyArray<Appointment>) =>
     rows.map((row) => (row.id === selectedAppointment?.id ? selectedAppointment : row));
-  const summary = useMemo(
-    () => getAppointmentSummary(filterAppointments(appointments, { date: selectedDate, status: "all" })),
+  const dayAppointments = useMemo(
+    () => filterAppointments(appointments, { date: selectedDate, status: "all" }),
     [appointments, selectedDate],
   );
+  const summary = useMemo(() => getAppointmentSummary(dayAppointments), [dayAppointments]);
+  const dayRange = useMemo(() => getDayHourRange(dayAppointments, branch), [dayAppointments, branch]);
 
   function moveDate(direction: -1 | 1) {
     setSelectedDate((date) => shiftAppointmentDate(date, view, direction));
@@ -549,6 +553,7 @@ export function AdminAppointmentsComponent({
         </section>
 
         <AppointmentCalendar
+          dayRange={dayRange}
           view={view}
           appointments={withSelectedNames(visibleCalendarAppointments)}
           selectedDate={selectedDate}

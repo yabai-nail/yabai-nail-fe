@@ -12,8 +12,7 @@ import {
   appointmentStatusTone,
 } from "./status";
 import {
-  DAY_END_HOUR,
-  DAY_START_HOUR,
+  type DayHourRange,
   layoutDayAppointments,
   MINUTES_PER_HOUR,
 } from "./calendar-layout";
@@ -74,12 +73,12 @@ function AppointmentPill({
   );
 }
 
-function DayCalendar({ appointments, selectedId, onSelect }: CalendarViewProps) {
+function DayCalendar({ appointments, dayRange, selectedId, onSelect }: CalendarViewProps) {
   const hours = Array.from(
-    { length: DAY_END_HOUR - DAY_START_HOUR },
-    (_, index) => index + DAY_START_HOUR,
+    { length: dayRange.endHour - dayRange.startHour },
+    (_, index) => index + dayRange.startHour,
   );
-  const layouts = layoutDayAppointments(appointments);
+  const layouts = layoutDayAppointments(appointments, dayRange);
   const timelineHeightRem = hours.length * DAY_HOUR_HEIGHT_REM;
 
   return (
@@ -195,6 +194,7 @@ function MonthCalendar({ appointments, selectedDate, selectedId, onSelect }: Cal
 }
 
 type CalendarViewProps = Readonly<{
+  dayRange: DayHourRange;
   appointments: ReadonlyArray<Appointment>;
   selectedDate: string;
   selectedId: string | null;

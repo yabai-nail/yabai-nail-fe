@@ -1,9 +1,14 @@
-export const DAY_START_HOUR = 9;
-export const DAY_END_HOUR = 21;
+import type { BranchOpeningHours } from "@/lib/branch-opening-hours";
+
+const DEFAULT_DAY_RANGE = { startHour: 9, endHour: 21 } as const;
 export const MINUTES_PER_HOUR = 60;
+
+export type DayHourRange = Readonly<{ startHour: number; endHour: number }>;
 
 type CalendarInterval = Readonly<{
   id: string;
+  date?: string;
+  endDate?: string;
   startTime: string;
   endTime: string;
 }>;
@@ -22,7 +27,8 @@ type VisibleInterval<T extends CalendarInterval> = Readonly<{
   endMinutes: number;
 }>;
 
-function parseTime(time: string): number | null {
+function parseTime(time?: string | null): number | null {
+  if (!time) return null;
   const match = /^(\d{1,2}):(\d{2})$/.exec(time);
   if (!match) return null;
 
@@ -34,8 +40,34 @@ function parseTime(time: string): number | null {
   return hour * MINUTES_PER_HOUR + minute;
 }
 
+function appointmentMinutes(appointment: CalendarInterval) {
+  const startMinutes = parseTime(appointment.startTime);
+  const endsOnLaterDay = appointment.date && appointment.endDate && appointment.endDate > appointment.date;
+  const endMinutes = endsOnLaterDay ? 24 * MINUTES_PER_HOUR : parseTime(appointment.endTime);
+  if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes) return null;
+  return { startMinutes, endMinutes };
+}
+
+export function getDayHourRange(
+  appointments: readonly CalendarInterval[],
+  openingHours?: BranchOpeningHours | null,
+): DayHourRange {
+  const defaultStart = DEFAULT_DAY_RANGE.startHour * MINUTES_PER_HOUR;
+  const defaultEnd = DEFAULT_DAY_RANGE.endHour * MINUTES_PER_HOUR;
+  let start = Math.min(defaultStart, parseTime(openingHours?.opensAt) ?? defaultStart);
+  let end = Math.max(defaultEnd, parseTime(openingHours?.closesAt) ?? defaultEnd);
+  for (const appointment of appointments) {
+    const minutes = appointmentMinutes(appointment);
+    if (!minutes) continue;
+    start = Math.min(start, minutes.startMinutes);
+    end = Math.max(end, minutes.endMinutes);
+  }
+  return { startHour: Math.floor(start / MINUTES_PER_HOUR), endHour: Math.ceil(end / MINUTES_PER_HOUR) };
+}
+
 function layoutCluster<T extends CalendarInterval>(
   cluster: readonly VisibleInterval<T>[],
+  dayStart: number,
 ): DayAppointmentLayout<T>[] {
   const laneEnds: number[] = [];
   const assigned = cluster.map((item) => {
@@ -52,7 +84,7 @@ function layoutCluster<T extends CalendarInterval>(
 
   return assigned.map(({ item, lane }) => ({
     appointment: item.appointment,
-    offsetMinutes: item.startMinutes - DAY_START_HOUR * MINUTES_PER_HOUR,
+    offsetMinutes: item.startMinutes - dayStart,
     visibleDurationMinutes: item.endMinutes - item.startMinutes,
     lane,
     laneCount,
@@ -60,23 +92,21 @@ function layoutCluster<T extends CalendarInterval>(
 }
 
 /**
- * Turns wall-clock appointment intervals into vertical offsets and overlap lanes for the
- * 09:00-21:00 day timeline. Intervals are half-open, so 10:00-11:00 and 11:00-12:00
- * are adjacent and may share a lane.
+ * Intervals are half-open, so adjacent appointments may share a lane.
  */
 export function layoutDayAppointments<T extends CalendarInterval>(
   appointments: readonly T[],
+  range: DayHourRange = DEFAULT_DAY_RANGE,
 ): DayAppointmentLayout<T>[] {
-  const dayStart = DAY_START_HOUR * MINUTES_PER_HOUR;
-  const dayEnd = DAY_END_HOUR * MINUTES_PER_HOUR;
+  const dayStart = range.startHour * MINUTES_PER_HOUR;
+  const dayEnd = range.endHour * MINUTES_PER_HOUR;
   const visible = appointments
     .map((appointment): VisibleInterval<T> | null => {
-      const rawStart = parseTime(appointment.startTime);
-      const rawEnd = parseTime(appointment.endTime);
-      if (rawStart === null || rawEnd === null || rawEnd <= rawStart) return null;
+      const minutes = appointmentMinutes(appointment);
+      if (!minutes) return null;
 
-      const startMinutes = Math.max(rawStart, dayStart);
-      const endMinutes = Math.min(rawEnd, dayEnd);
+      const startMinutes = Math.max(minutes.startMinutes, dayStart);
+      const endMinutes = Math.min(minutes.endMinutes, dayEnd);
       return endMinutes > startMinutes ? { appointment, startMinutes, endMinutes } : null;
     })
     .filter((item): item is VisibleInterval<T> => item !== null)
@@ -93,7 +123,7 @@ export function layoutDayAppointments<T extends CalendarInterval>(
 
   const flush = () => {
     if (cluster.length === 0) return;
-    result.push(...layoutCluster(cluster));
+    result.push(...layoutCluster(cluster, dayStart));
     cluster = [];
     clusterEnd = -1;
   };

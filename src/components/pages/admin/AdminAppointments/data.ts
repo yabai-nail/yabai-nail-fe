@@ -63,6 +63,7 @@ export type AppointmentDraft = {
 
 export type Appointment = AppointmentDraft & {
   readonly id: string;
+  readonly endDate?: string;
   // Every service the customer booked (base + add-ons), resolved from the appointment's
   // serviceIds. `service` above stays the primary/summary one for the list and calendar; this
   // is the full list the detail panel shows. Absent on local overlays and fixtures.

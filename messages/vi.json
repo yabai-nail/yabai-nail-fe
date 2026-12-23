@@ -376,6 +376,7 @@
         "lastBookingTime": "Giờ nhận lịch cuối",
         "amenities": "Tiện ích của salon",
         "paymentMethods": "Phương thức thanh toán",
+        "hoursFromBranch": "Giờ mở cửa và đóng cửa được sửa ở trang Chi nhánh.",
         "ownerOnly": "Chỉ chủ chuỗi có thể thay đổi thông tin công khai này.",
         "amenity": { "WIFI": "Wi-Fi", "REFRESHMENTS": "Nước uống & bánh kẹo", "PHONE_CHARGING": "Sạc điện thoại", "LUGGAGE_STORAGE": "Gửi hành lý" },
         "payment": { "CASH": "Tiền mặt", "PAYPAY": "PayPay", "VISA": "Visa", "MASTERCARD": "Mastercard" }

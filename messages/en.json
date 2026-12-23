@@ -376,6 +376,7 @@
         "lastBookingTime": "Last booking time",
         "amenities": "Salon amenities",
         "paymentMethods": "Payment methods",
+        "hoursFromBranch": "Opening and closing times are edited on the Branches page.",
         "ownerOnly": "Only the chain owner can change this public information.",
         "amenity": { "WIFI": "Wi-Fi", "REFRESHMENTS": "Drinks & snacks", "PHONE_CHARGING": "Phone charging", "LUGGAGE_STORAGE": "Luggage storage" },
         "payment": { "CASH": "Cash", "PAYPAY": "PayPay", "VISA": "Visa", "MASTERCARD": "Mastercard" }

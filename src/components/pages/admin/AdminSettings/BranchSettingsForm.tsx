@@ -39,6 +39,22 @@ function readNumber(source: Readonly<Record<string, unknown>> | undefined, key: 
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+/** Only what the user edited: opening hours belong to the branch page, and an untouched value must not be stored. */
+export function changedSalonSettings(draft: AdminSalonSettings, remote: AdminSalonSettings) {
+  const { lastBookingTime } = draft.openingHours;
+  return {
+    ...(lastBookingTime !== remote.openingHours.lastBookingTime ? { openingHours: { lastBookingTime } } : {}),
+    ...(draft.amenities.join() !== remote.amenities.join() ? { amenities: draft.amenities } : {}),
+    ...(draft.paymentMethods.join() !== remote.paymentMethods.join() ? { paymentMethods: draft.paymentMethods } : {}),
+  };
+}
+
+/** Takes the new saved values while keeping what the user has edited but not saved yet. */
+export function rebaseSalonDraft(draft: AdminSalonSettings, before: AdminSalonSettings, after: AdminSalonSettings): AdminSalonSettings {
+  const { openingHours, ...edited } = changedSalonSettings(draft, before);
+  return { ...after, ...edited, openingHours: { ...after.openingHours, ...openingHours } };
+}
+
 // Small write surface for the branch-scoped booking policy. Scope is 3
 // fields the platform doc calls out: window, cancellation cutoff, slot
 // interval. Everything else stays in the placeholder tabs until a caller
@@ -65,10 +81,16 @@ export function BranchSettingsForm({ branchId }: Readonly<{ branchId: string }>)
   const [draft, setDraft] = useState<BookingConfig>(remote);
   const [salonDraft, setSalonDraft] = useState<AdminSalonSettings>(remoteSalon);
   const [lastVersion, setLastVersion] = useState<number | undefined>(settings?.version);
+  const [lastSalon, setLastSalon] = useState(remoteSalon);
   if (settings?.version !== lastVersion) {
     setLastVersion(settings?.version);
+    setLastSalon(remoteSalon);
     setDraft(remote);
     setSalonDraft(remoteSalon);
+  } else if (JSON.stringify(remoteSalon) !== JSON.stringify(lastSalon)) {
+    // The branch page changes the salon hours without a new settings version.
+    setLastSalon(remoteSalon);
+    setSalonDraft(rebaseSalonDraft(salonDraft, lastSalon, remoteSalon));
   }
   const dirty =
     draft.windowDays !== remote.windowDays
@@ -96,7 +118,7 @@ export function BranchSettingsForm({ branchId }: Readonly<{ branchId: string }>)
             cancellationCutoffMinutes: draft.cancellationCutoffHours * 60,
             slotIntervalMinutes: draft.slotIntervalMinutes,
           } } : {}),
-          ...(salonDirty && canWriteSalon ? { salon: salonDraft } : {}),
+          ...(salonDirty && canWriteSalon ? { salon: changedSalonSettings(salonDraft, remoteSalon) } : {}),
         },
         settings?.version,
       );
@@ -141,7 +163,7 @@ export function BranchSettingsForm({ branchId }: Readonly<{ branchId: string }>)
               <label key={field} className="grid gap-1">
                 <span className="text-xs font-semibold text-admin-ink">{t(`salon.${field}`)}</span>
                 <input
-                  disabled={!canWriteSalon}
+                  disabled={!canWriteSalon || field !== "lastBookingTime"}
                   type="time"
                   value={salonDraft.openingHours[field]}
                   onChange={(event) => setSalonDraft((current) => ({
@@ -153,6 +175,7 @@ export function BranchSettingsForm({ branchId }: Readonly<{ branchId: string }>)
               </label>
             ))}
           </div>
+          <p className="text-xs text-admin-muted">{t("salon.hoursFromBranch")}</p>
           <OptionGroup
             label={t("salon.amenities")}
             options={AMENITIES}

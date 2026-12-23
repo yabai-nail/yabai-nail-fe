@@ -176,7 +176,7 @@ export function AdminSettingsComponent() {
           <AccountSecuritySettings />
         </>
       ) : activeTab === "booking" && canReadBooking && branchId ? (
-        <BranchSettingsForm branchId={branchId} />
+        <BranchSettingsForm key={branchId} branchId={branchId} />
       ) : (
         <CommissionSettings
           metrics={metrics}
