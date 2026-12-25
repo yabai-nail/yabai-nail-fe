@@ -8,7 +8,7 @@ import { AppointmentFormModal } from "./AppointmentFormModal";
 import type { AppointmentFormOptions } from "./AppointmentFormModal";
 import type { AvailabilityResponse } from "@/service/booking/types";
 
-const mocks = vi.hoisted(() => ({ availability: vi.fn(), quote: vi.fn(), locale: "en" }));
+const mocks = vi.hoisted(() => ({ availability: vi.fn(), quote: vi.fn(), confirmPhone: vi.fn(), locale: "en" }));
 vi.mock("@/service/booking/service", () => ({ bookingService: mocks }));
 vi.mock("next-intl", () => ({
   useLocale: () => mocks.locale,
@@ -28,6 +28,7 @@ vi.mock("@/components/blocks/admin/AdminTimeField", () => ({ AdminTimeField: ({ 
 vi.mock("@/components/blocks/admin/AdminSelectField", () => ({ AdminSelectField: ({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) => <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select> }));
 const addonData = { groups: [{ code: "EXTRAS", nameVi: "Extras", selectionMode: "SINGLE", required: false, minSelections: 0, maxSelections: 1, items: [{ ruleId: "rule", addonServiceId: "addon", sortOrder: 0, addon: { id: "addon", name: "Extra polish", price: 700, durationMinutes: 30, active: true }, branches: [] }] }] };
 vi.mock("@/service", () => ({
+  adminService: { confirmCustomerPhone: mocks.confirmPhone },
   useAdminCustomerLookup: () => ({}),
   useAdminServiceAddons: () => ({ data: addonData }),
 }));
@@ -78,6 +79,27 @@ describe("create appointment booking flow", () => {
     await waitFor(() => expect(summary().textContent).toContain("4.900"));
     fireEvent.click(createButton());
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ staff: expect.objectContaining({ id: "b" }), startTime: "09:00", endTime: "09:50", addonIds: [] })));
+  });
+
+  it("asks to confirm a self-entered phone once before the booking can be made", async () => {
+    const onCustomerConfirmed = vi.fn();
+    mocks.confirmPhone.mockReset().mockRejectedValueOnce(new Error("mismatch")).mockResolvedValue({ id: "customer", phoneVerified: true });
+    mount({ options: { ...options, customers: [{ ...customer, phoneVerified: false }] }, onCustomerConfirmed });
+    fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
+    expect(within(screen.getByRole("radio", { name: /Customer One/ })).getByText("phoneUnverified")).toBeDefined();
+    expect(createButton().disabled).toBe(true);
+    const confirm = screen.getByRole("button", { name: "phoneConfirm.submit" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("phoneConfirm.label"), { target: { value: "0911111111" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeDefined());
+    expect(createButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("phoneConfirm.label"), { target: { value: "0900000000" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(createButton().disabled).toBe(false));
+    expect(mocks.confirmPhone).toHaveBeenLastCalledWith("branch", "customer", "0900000000");
+    expect(onCustomerConfirmed).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText("phoneConfirm.label")).toBeNull();
   });
 
   it("supports keyboard technician selection and submits that technician instead of the ANY ranking", async () => {

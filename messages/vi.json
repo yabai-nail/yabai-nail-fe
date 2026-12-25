@@ -4,7 +4,7 @@
       "selection": { "count": "Đã chọn {count} mục", "clear": "Bỏ chọn" },
       "sale": { "badge": "SALE", "tooltip": "{name} · đến {endsAt}" },
       "columnFilter": {"search":"Tìm trong danh sách","noMatch":"Không có mục phù hợp","reset":"Đặt lại","apply":"Lọc","clearAll":"Xóa bộ lọc"},
-      "accountUpdated": "Đã cập nhật tài khoản", "accountCreated": "Đã thêm tài khoản", "systemSaved": "Đã lưu cấu hình hệ thống", "loyaltySaved": "Đã lưu cấu hình loyalty", "passwordReset": "Đã đặt lại mật khẩu", "passwordResetBody": "Thông báo đã được gửi cho {name}.",
+      "accountUpdated": "Đã cập nhật tài khoản", "accountCreated": "Đã thêm tài khoản", "systemSaved": "Đã lưu cấu hình hệ thống", "loyaltySaved": "Đã lưu cấu hình loyalty",
       "appointmentCreated": "Đã tạo lịch hẹn", "appointmentUpdated": "Đã cập nhật lịch hẹn", "staffAssigned": "Đã phân công nhân viên", "actualServicesUpdated": "Đã cập nhật dịch vụ thực tế", "photoAttached": "Đã đính kèm ảnh vào lịch hẹn", "appointmentCancelled": "Đã hủy lịch hẹn", "checkInDone": "Đã check-in lịch hẹn", "serviceStarted": "Đã bắt đầu dịch vụ", "serviceCompleted": "Đã hoàn tất dịch vụ", "noShowDone": "Đã đánh dấu khách không đến",
       "branchUpdated": "Đã cập nhật chi nhánh", "branchCreated": "Đã thêm chi nhánh", "customerUpdated": "Đã cập nhật khách hàng", "customerCreated": "Đã thêm khách hàng", "pointsUpdated": "Đã cập nhật điểm khách hàng", "couponIssued": "Đã phát coupon cho khách hàng", "noteCreated": "Đã thêm ghi chú", "noteUpdated": "Đã cập nhật ghi chú",
       "promotionActivated": "Đã kích hoạt khuyến mãi", "promotionPaused": "Đã tạm ngưng khuyến mãi", "campaignCreated": "Đã tạo chiến dịch", "campaignStatus": "Trạng thái: {status}.", "campaignCancelled": "Đã hủy chiến dịch", "promotionIssued": "Đã phát hành khuyến mãi", "promotionIssuedBody": "Đã gửi cho {count} khách hàng.", "promotionUpdated": "Đã cập nhật khuyến mãi", "promotionCreated": "Đã thêm khuyến mãi",
@@ -33,6 +33,9 @@
       "OUTSIDE_BOOKING_WINDOW": "Giờ này nằm ngoài khoảng được đặt (đã qua, quá gần hoặc quá 60 ngày). Chọn giờ khác.",
       "RESCHEDULE_NOT_ALLOWED": "Lịch hẹn này không đổi giờ được nữa.",
       "OPEN_APPOINTMENT_LIMIT_REACHED": "Khách đã có tối đa 3 lịch hẹn đang mở.",
+      "CUSTOMER_PHONE_UNVERIFIED": "Hãy xác nhận số điện thoại của khách trước khi đặt lịch.",
+      "PHONE_CONFIRMATION_MISMATCH": "Số vừa nhập không khớp với tài khoản này. Có thể đây không phải tài khoản của khách.",
+      "PHONE_VERIFIED_ON_ANOTHER_ACCOUNT": "Số này đã được xác nhận cho một tài khoản khác.",
       "CUSTOMER_APPOINTMENT_OVERLAP": "Khách đã có lịch hẹn khác trùng khung giờ này.",
       "SHIFT_OVERLAP": "Nhân viên đã có ca trùng giờ trong ngày này.",
       "SHIFT_HAS_APPOINTMENTS": "Ca này còn lịch hẹn đang mở. Chuyển các lịch đó cho người khác trước.",
@@ -518,7 +521,25 @@
       "brand": "YABAI Nail Salon — Tổng quan quản trị",
       "comingSoon": "Tính năng sẽ được phát triển sau", "skipToContent": "Bỏ qua đến nội dung chính"
     },
+    "temporaryPassword": {
+      "title": "Cấp mật khẩu tạm — {name}",
+      "explain": "Mật khẩu cũ hết hiệu lực và mọi thiết bị đang đăng nhập sẽ bị đăng xuất. Mật khẩu tạm chỉ hiện một lần trên màn hình này.",
+      "reason": "Lý do (tuỳ chọn)",
+      "reasonPlaceholder": "Quên mật khẩu",
+      "cancel": "Hủy",
+      "busy": "Đang xử lý…",
+      "submit": "Cấp mật khẩu tạm",
+      "failed": "Không cấp được mật khẩu tạm.",
+      "notShown": "Mật khẩu tạm đã được cấp nhưng không hiện lại được. Hãy bấm cấp lại để có mật khẩu mới.",
+      "handOver": "Đọc mật khẩu này cho {name}. Ở lần đăng nhập tới, {name} phải đặt mật khẩu mới.",
+      "once": "Mật khẩu này sẽ không hiện lại sau khi đóng.",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép mật khẩu tạm",
+      "done": "Đã đưa xong"
+    },
     "auth": {
+      "temporaryPasswordTitle": "Đổi mật khẩu tạm",
+      "temporaryPasswordDescription": "Bạn đang dùng mật khẩu tạm do quản lý cấp. Hãy đặt mật khẩu của riêng bạn, rồi đăng nhập lại.",
       "restoring": "Đang khôi phục phiên đăng nhập…",
       "forbiddenTitle": "Bạn không có quyền mở màn hình này",
       "forbiddenDescription": "Hãy chọn một mục được cấp quyền trong thanh điều hướng hoặc liên hệ chủ chuỗi."
@@ -623,6 +644,8 @@
       "statusFailed": "Không cập nhật được trạng thái hội thoại.",
       "loadFailed": "Không tải được hội thoại.",
       "threadLoadFailed": "Không tải được nội dung hội thoại.",
+      "pickTitle": "Chưa chọn hội thoại",
+      "pickDescription": "Chọn một khách trong danh sách để đọc và trả lời.",
       "emptyTitle": "Không có hội thoại",
       "emptyDescription": "Thay đổi từ khóa hoặc bộ lọc để tiếp tục nhắn tin.",
       "noCustomerTitle": "Chưa có khách hàng",
@@ -1292,16 +1315,6 @@
         "staffProfileNewHint": "Một hồ sơ thợ mới sẽ được tạo cho tài khoản này. Nếu thợ đã có hồ sơ, hãy chọn hồ sơ đó để không bị trùng.",
         "staffProfileLinkHint": "Tài khoản sẽ gắn vào hồ sơ này, giữ nguyên lịch sử. Tài khoản phải giữ chi nhánh của hồ sơ.",
         "saveFailed": "Không lưu được tài khoản."
-      },
-      "reset": {
-        "title": "Đặt lại mật khẩu — {name}",
-        "channel": "Kênh thông báo",
-        "reason": "Lý do (tuỳ chọn)",
-        "reasonPlaceholder": "Nhân viên quên mật khẩu",
-        "cancel": "Hủy",
-        "busy": "Đang xử lý…",
-        "submit": "Đặt lại mật khẩu",
-        "failed": "Không đặt lại được mật khẩu."
       }
     },
     "services": {
@@ -1581,6 +1594,9 @@
       "retry": "Thử tải lại trang.",
       "firstCustomer": "Thêm khách hàng đầu tiên để bắt đầu theo dõi lịch sử và điểm tích luỹ.",
       "pickBranch": "Chọn chi nhánh để xem danh sách khách hàng.",
+      "phoneUnverified": "Chưa xác minh",
+      "pickTitle": "Chưa chọn khách hàng",
+      "pickDescription": "Chọn một khách trong danh sách để xem chi tiết.",
       "noSelectionTitle": "Không có khách hàng",
       "noSelectionDescription": "Thay đổi từ khóa hoặc nhóm khách hàng để xem chi tiết.",
       "saveFailed": "Không lưu được thông tin khách hàng.",
@@ -1596,6 +1612,7 @@
         "heading": "Thông tin khách hàng",
         "edit": "Chỉnh sửa {name}",
         "editAction": "Chỉnh sửa thông tin",
+        "temporaryPasswordAction": "Cấp mật khẩu tạm",
         "messageAction": "Nhắn tin cho khách",
         "social": "Mạng xã hội",
         "preference": "Sở thích",
@@ -2635,6 +2652,8 @@
         "BRANCH_UPDATED": "Cập nhật chi nhánh",
         "CONVERSATION_MESSAGE_SENT": "Gửi tin nhắn",
         "CUSTOMER_CREATED": "Tạo khách hàng",
+        "CUSTOMER_PHONE_CONFIRMED": "Xác nhận số điện thoại khách",
+        "CUSTOMER_PASSWORD_RESET": "Cấp mật khẩu tạm cho khách",
         "CUSTOMER_NOTE_CREATED": "Thêm ghi chú khách hàng",
         "CUSTOMER_NOTE_UPDATED": "Cập nhật ghi chú khách hàng",
         "CUSTOMER_UPDATED": "Cập nhật khách hàng",
@@ -2839,6 +2858,14 @@
         "pickTime": "Chọn giờ hẹn",
         "total": "Tổng tiền",
         "estimated": "Tạm tính"
+      },
+      "phoneUnverified": "Chưa xác minh",
+      "phoneConfirm": {
+        "explain": "Chưa ai xác nhận số này là của khách. Hãy hỏi số điện thoại của khách rồi nhập lại để xác nhận. Chỉ cần làm một lần.",
+        "label": "Số khách đọc",
+        "submit": "Xác nhận số",
+        "busy": "Đang xác nhận…",
+        "failed": "Không xác nhận được số điện thoại."
       },
       "form": {
         "editTitle": "Chỉnh sửa lịch hẹn",

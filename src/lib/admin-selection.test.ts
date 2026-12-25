@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { resolveVisibleSelection } from "./admin-selection";
+import { resolveSelection } from "./admin-selection";
 
 const records = [
   { id: "first", label: "First" },
   { id: "second", label: "Second" },
-] as const;
+];
 
-describe("resolveVisibleSelection", () => {
-  it("keeps the selected record when it remains visible", () => {
-    expect(resolveVisibleSelection(records, "second")).toBe(records[1]);
+describe("resolveSelection", () => {
+  it("reads the opened record's current row", () => {
+    expect(resolveSelection(records, { id: "second", label: "Second, as clicked" })).toBe(records[1]);
   });
 
-  it("falls back to the first visible record when the selection is filtered out", () => {
-    expect(resolveVisibleSelection(records.slice(1), "first")).toBe(records[1]);
+  it("stays on the opened record when it leaves the list", () => {
+    expect(resolveSelection(records.slice(1), records[0])).toBe(records[0]);
   });
 
-  it("returns null when no records are visible", () => {
-    expect(resolveVisibleSelection([], "first")).toBeNull();
+  it("selects nothing by itself", () => {
+    expect(resolveSelection(records, null)).toBeNull();
   });
 });

@@ -79,7 +79,7 @@ function render(serverStatus: string, states: Record<number, unknown> = {}) {
   harness.states = [];
   harness.states[SLOT.date] = "2026-12-10";
   for (const [slot, value] of Object.entries(states)) harness.states[Number(slot)] = value;
-  return AdminAppointmentsComponent({});
+  return AdminAppointmentsComponent({ initialSelectedId: "a1" });
 }
 
 const panel = (serverStatus: string) => find(render(serverStatus), "AppointmentDetailPanel")!.props;

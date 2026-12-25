@@ -18,12 +18,13 @@ import {
   useAdminStaff,
   useAdminSystemConfig,
   useAdminPermission,
+  useAuth,
   type AdminLoyaltyConfig,
   type AdminSystemConfig,
 } from "@/service";
 import { AccountModal } from "./AccountModal";
 import { LinkStaffModal } from "./LinkStaffModal";
-import { ResetPasswordModal } from "./ResetPasswordModal";
+import { AdminTemporaryPasswordModal } from "@/components/blocks/admin/AdminTemporaryPasswordModal";
 import {
   accountRoles,
   adaptAccount,
@@ -41,6 +42,7 @@ type Tab = "accounts" | "config";
 export function AdminAccountsComponent() {
   const t = useTranslations("admin.accounts");
   const canWriteAccounts = useAdminPermission("account.write.all");
+  const { user } = useAuth();
   const statusLabel = (code: string) =>
     t.has(`status.${code}`) ? t(`status.${code}`) : code;
   const roleLabel = (code: string) =>
@@ -225,7 +227,7 @@ export function AdminAccountsComponent() {
                                     <LinkIcon className="size-4" />{linked ? t("staffProfile.unlink") : t("staffProfile.link")}
                                   </Button>
                                   <Button size="sm" variant="outline" className="rounded-lg" isDisabled={!canWriteAccounts} onPress={() => setEditing(row)}>{t("edit")}</Button>
-                                  <Button size="sm" variant="ghost" className="rounded-lg" isDisabled={!canWriteAccounts} onPress={() => setResetting(row)}>{t("resetPassword")}</Button>
+                                  <Button size="sm" variant="ghost" className="rounded-lg" isDisabled={!canWriteAccounts || row.id === user?.id} onPress={() => setResetting(row)}>{t("resetPassword")}</Button>
                                 </>
                               )}
                             </div>
@@ -249,7 +251,7 @@ export function AdminAccountsComponent() {
 
       {canWriteAccounts && creating ? <AccountModal account={null} staffProfiles={candidates} onClose={() => setCreating(false)} onSaved={refreshAll} /> : null}
       {canWriteAccounts && editing ? <AccountModal account={editing} onClose={() => setEditing(null)} onSaved={refreshAll} /> : null}
-      {canWriteAccounts && resetting ? <ResetPasswordModal accountId={resetting.id} accountName={resetting.displayName} onClose={() => setResetting(null)} onDone={() => void mutate()} /> : null}
+      {canWriteAccounts && resetting ? <AdminTemporaryPasswordModal name={resetting.displayName} issue={(input) => adminService.resetAccountPassword(resetting.id, input)} onClose={() => { setResetting(null); void mutate(); }} /> : null}
       {canWriteAccounts && linking ? (
         <LinkStaffModal account={linking} linked={profiles.get(linking.id) ?? null} candidates={candidates} onClose={() => setLinking(null)} onDone={refreshAll} />
       ) : null}

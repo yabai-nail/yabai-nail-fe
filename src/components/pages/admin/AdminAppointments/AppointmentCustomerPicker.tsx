@@ -88,6 +88,7 @@ export function AppointmentCustomerPicker({
                 ].join(" ")}
               >
                 <span className="min-w-0 flex-1 truncate text-sm font-normal text-admin-ink">{customer.name}</span>
+                {customer.phoneVerified === false ? <span className="shrink-0 text-xs font-semibold text-admin-danger">{t("phoneUnverified")}</span> : null}
                 <span className="shrink-0 text-xs tabular-nums text-admin-muted">{customer.phone || "—"}</span>
               </button>
             );

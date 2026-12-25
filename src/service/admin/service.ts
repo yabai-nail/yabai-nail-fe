@@ -56,8 +56,6 @@ import type {
   AdminStaffSkillsInput,
   AdminAccount,
   AdminAccountDraft,
-  AdminAccountPasswordReset,
-  AdminAccountPasswordResetInput,
   AdminAccountPatch,
   AdminAudiencePreview,
   AdminAudiencePreviewInput,
@@ -126,6 +124,8 @@ import type {
   BackendList,
   RevenueReport,
   StaffCompensation,
+  AdminTemporaryPassword,
+  AdminTemporaryPasswordInput,
 } from "./types";
 
 export const adminService = {
@@ -296,6 +296,21 @@ export const adminService = {
     executeApiOperation<AdminCustomer>(
       "PATCH /api/v1/admin/branches/{branchId}/customers/{customerId}",
       { path: { branchId, customerId }, body: patch, version },
+    ),
+  confirmCustomerPhone: (branchId: string, customerId: string, phone: string) =>
+    executeApiOperation<AdminCustomer>(
+      "POST /api/v1/admin/branches/{branchId}/customers/{customerId}/phone-confirmations",
+      { path: { branchId, customerId }, body: { phone } },
+    ),
+  resetCustomerPassword: (
+    branchId: string,
+    customerId: string,
+    input: AdminTemporaryPasswordInput,
+    idempotencyKey?: string,
+  ) =>
+    executeApiOperation<AdminTemporaryPassword>(
+      "POST /api/v1/admin/branches/{branchId}/customers/{customerId}/password-resets",
+      { path: { branchId, customerId }, body: input, idempotencyKey },
     ),
   customerBenefits: (branchId: string, customerId: string) =>
     executeApiOperation<AdminCustomerBenefits>(
@@ -958,10 +973,10 @@ export const adminService = {
     }),
   resetAccountPassword: (
     accountId: string,
-    input: AdminAccountPasswordResetInput,
+    input: AdminTemporaryPasswordInput,
     idempotencyKey?: string,
   ) =>
-    executeApiOperation<AdminAccountPasswordReset>(
+    executeApiOperation<AdminTemporaryPassword>(
       "POST /api/v1/admin/accounts/{accountId}/password-resets",
       { path: { accountId }, body: input, idempotencyKey },
     ),

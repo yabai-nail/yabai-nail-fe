@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { CalendarDaysIcon, ChatBubbleLeftRightIcon, PencilSquareIcon, PhoneIcon } from "@heroicons/react/24/outline";
+import { CalendarDaysIcon, ChatBubbleLeftRightIcon, KeyIcon, PencilSquareIcon, PhoneIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { Avatar, Button, Card, Chip } from "@heroui/react";
 import { getCustomerSegmentLabel } from "@/lib/admin-customer";
@@ -13,11 +13,13 @@ export function CustomerDetailPanel({
   customer,
   branchId,
   onEdit,
+  onResetPassword,
 }: Readonly<{
   customer: Customer;
   /** Branch scope; when null the panel hides server-backed features. */
   branchId?: string | null;
   onEdit?: () => void;
+  onResetPassword?: () => void;
 }>) {
   const t = useTranslations("admin.customers");
   const router = useRouter();
@@ -42,7 +44,7 @@ export function CustomerDetailPanel({
           <div><p className="font-bold">{customer.name}</p><Chip size="sm" color="accent" variant="soft"><Chip.Label>{getCustomerSegmentLabel(customer.segment)}</Chip.Label></Chip></div>
         </div>
         <dl className="space-y-2 text-sm">
-          <div className="flex gap-2"><PhoneIcon className="size-4 shrink-0 text-admin-muted" /><dd>{customer.phone}</dd></div>
+          <div className="flex gap-2"><PhoneIcon className="size-4 shrink-0 text-admin-muted" /><dd>{customer.phone}{customer.phoneVerified === false ? <span className="ml-2 text-xs font-semibold text-admin-danger">{t("phoneUnverified")}</span> : null}</dd></div>
           <div className="flex gap-2"><CalendarDaysIcon className="size-4 shrink-0 text-admin-muted" /><dd>{customer.birthday}</dd></div>
           <div><dt className="sr-only">{t("detail.social")}</dt><dd className="text-admin-muted">{customer.handle}</dd></div>
           <div><dt className="sr-only">{t("detail.preference")}</dt><dd>{customer.preference}</dd></div>
@@ -72,6 +74,11 @@ export function CustomerDetailPanel({
           <Button fullWidth variant="outline" className="rounded-lg border-admin-accent/30 text-admin-accent" onPress={() => router.push("/admin/messages")}>
             <ChatBubbleLeftRightIcon className="size-4" />{t("detail.messageAction")}
           </Button>
+          {onResetPassword ? (
+            <Button fullWidth variant="outline" className="rounded-lg border-admin-border" onPress={onResetPassword}>
+              <KeyIcon className="size-4" />{t("detail.temporaryPasswordAction")}
+            </Button>
+          ) : null}
         </div>
       </Card.Content>
     </Card>

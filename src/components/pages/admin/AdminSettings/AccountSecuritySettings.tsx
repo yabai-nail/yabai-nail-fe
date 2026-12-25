@@ -9,7 +9,7 @@ import { authService } from "@/service";
 
 const inputClass = "min-h-11 w-full rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink outline-none focus:border-admin-accent focus:ring-2 focus:ring-admin-accent/20";
 
-export function AccountSecuritySettings() {
+export function AccountSecuritySettings({ onChanged }: Readonly<{ onChanged?: () => void }>) {
   const t = useTranslations("admin.settings.account");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -30,6 +30,7 @@ export function AccountSecuritySettings() {
       setNewPassword("");
       setConfirmation("");
       notifySuccess(t("success"));
+      onChanged?.();
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : t("failed"));
     } finally {

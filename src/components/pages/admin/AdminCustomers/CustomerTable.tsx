@@ -50,7 +50,7 @@ export function CustomerTable({ customers, selectedId, onSelect }: Readonly<{
                   </span>
                 </Button>
               </td>
-              <td className="px-3 py-2 whitespace-nowrap">{customer.phone}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{customer.phone}{customer.phoneVerified === false ? <span className="block text-xs font-semibold text-admin-danger">{t("phoneUnverified")}</span> : null}</td>
               <td className="px-3 py-2 whitespace-nowrap">{customer.lastVisit}</td>
               <td className="px-3 py-2 whitespace-nowrap font-medium">{formatMoney(customer.totalSpend)}</td>
               <td className="px-3 py-2 whitespace-nowrap">{formatNumber(customer.points)} pt</td>

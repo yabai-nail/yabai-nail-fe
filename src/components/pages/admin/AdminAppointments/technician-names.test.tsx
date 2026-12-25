@@ -53,7 +53,7 @@ function find(node: ReactNode, name: string): ReactElement<Props> | undefined {
 
 function render() {
   harness.nextState = 0;
-  const tree = AdminAppointmentsComponent({});
+  const tree = AdminAppointmentsComponent({ initialSelectedId: "a1" });
   return {
     panel: find(tree, "AppointmentDetailPanel")?.props.appointment as Named,
     rows: find(tree, "AppointmentList")?.props.appointments as ReadonlyArray<Named>,

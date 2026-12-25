@@ -25,6 +25,8 @@ export type Customer = {
   readonly name: string;
   readonly initials: string;
   readonly phone: string;
+  /** False while the number is only what the customer typed in the app. */
+  readonly phoneVerified?: boolean | null;
   readonly birthday: string;
   readonly handle: string;
   readonly preference: string;

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelection";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { notifySuccess } from "@/lib/app-toast";
-import { resolveVisibleSelection } from "@/lib/admin-selection";
+import { resolveSelection } from "@/lib/admin-selection";
 import {
   adminMediaService,
   adminService,
@@ -244,6 +244,8 @@ export function conversationArchiveAction(status: Conversation["status"]): "READ
   return status === "archived" ? "READ" : "ARCHIVED";
 }
 
+const noAttachments: ReadonlyArray<ChatAttachment> = [];
+
 export function AdminMessagesComponent() {
   const t = useTranslations("admin.messages");
   const tc = useTranslations("admin.common");
@@ -257,9 +259,11 @@ export function AdminMessagesComponent() {
   const canPin = useAdminPermission("message.write.branch", "message.read.branch", "message.read.assigned");
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<ReadonlyArray<ChatAttachment>>([]);
+  // The conversation a staff member clicked. Nothing opens by itself: opening marks it read.
+  const [opened, setOpened] = useState<Conversation | null>(null);
+  // Unsent text and photos belong to the conversation they were written in.
+  const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
+  const [attachmentsById, setAttachmentsById] = useState<Readonly<Record<string, ReadonlyArray<ChatAttachment>>>>({});
   const [localMessages, setLocalMessages] = useState<ConversationMessages>({});
 
   const { data: conversationsData, error: conversationsError, mutate: mutateConversations } = useAdminConversations({
@@ -267,7 +271,7 @@ export function AdminMessagesComponent() {
     status: filter === "all" ? undefined : filter.toUpperCase(),
   });
   const [sendPending, setSendPending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendFailure, setSendFailure] = useState<{ readonly conversationId: string; readonly message: string } | null>(null);
   const [statusPending, setStatusPending] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [pinPendingId, setPinPendingId] = useState<string | null>(null);
@@ -283,7 +287,26 @@ export function AdminMessagesComponent() {
         (!normalized || `${item.customer.name} ${item.preview}`.toLocaleLowerCase(locale).includes(normalized)),
     );
   }, [source, filter, locale, query]);
-  const selected = resolveVisibleSelection(visibleConversations, selectedId || visibleConversations[0]?.id || "");
+  const selected = resolveSelection(source, opened);
+  const selectedId = selected?.id ?? "";
+  const draft = drafts[selectedId] ?? "";
+  const attachments = attachmentsById[selectedId] ?? noAttachments;
+  const setDraftFor = (id: string, value: string) => setDrafts((current) => ({ ...current, [id]: value }));
+  // A conversation that left the list (read under "unread", archived) is known only as it was when
+  // opened, so its version may be behind; the write then goes without a version check.
+  const versionFor = (conversation: Conversation) =>
+    source.some((item) => item.id === conversation.id) ? conversation.version : undefined;
+  const keepOpened = useCallback((updated: { readonly id: string; readonly status: string; readonly unreadCount: number; readonly version: number; readonly pinnedAt?: string | null }) => {
+    setOpened((current) => current?.id === updated.id
+      ? {
+          ...current,
+          status: updated.status.toLowerCase() as Conversation["status"],
+          unreadCount: updated.unreadCount,
+          version: updated.version,
+          pinned: updated.pinnedAt === undefined ? current.pinned : updated.pinnedAt !== null,
+        }
+      : current);
+  }, []);
 
   const shouldFetchThread = Boolean(selected);
   const { data: threadData, error: threadError, mutate: mutateThread } = useAdminConversationMessages(
@@ -298,16 +321,16 @@ export function AdminMessagesComponent() {
 
   const attachPhotos = (files: ReadonlyArray<File>) => {
     const result = addChatAttachments(attachments, files, (file) => ({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file) }));
-    setAttachments(result.attachments);
-    setSendError(result.rejected === "invalid" ? t("photoInvalid") : result.rejected === "limit" ? t("photoLimit") : null);
+    if (!selected) return;
+    setAttachmentsById((current) => ({ ...current, [selected.id]: result.attachments }));
+    const rejected = result.rejected === "invalid" ? t("photoInvalid") : result.rejected === "limit" ? t("photoLimit") : null;
+    setSendFailure(rejected ? { conversationId: selected.id, message: rejected } : null);
   };
 
   const removePhoto = (id: string) => {
-    setAttachments((current) => {
-      const removed = current.find((item) => item.id === id);
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
-      return current.filter((item) => item.id !== id);
-    });
+    const removed = attachments.find((item) => item.id === id);
+    if (removed) URL.revokeObjectURL(removed.previewUrl);
+    setAttachmentsById((current) => ({ ...current, [selectedId]: (current[selectedId] ?? noAttachments).filter((item) => item.id !== id) }));
   };
 
   const sendMessage = () => {
@@ -316,9 +339,9 @@ export function AdminMessagesComponent() {
     if (!selected) return;
     if (!content && photos.length === 0) return;
     if (sendPending) return;
-    setDraft("");
-    setAttachments([]);
-    setSendError(null);
+    setDraftFor(selected.id, "");
+    setAttachmentsById((current) => ({ ...current, [selected.id]: noAttachments }));
+    setSendFailure(null);
     setSendPending(true);
     const localId = `local-${crypto.randomUUID()}`;
 
@@ -356,9 +379,9 @@ export function AdminMessagesComponent() {
         setLocalMessages((current) => ({ ...current, [selected.id]: (current[selected.id] ?? []).filter(message => message.id !== localId) }));
         // Orphan uploads are cleaned up best-effort; the photos go back into the composer.
         for (const mediaId of uploaded) void adminMediaService.deleteMedia(mediaId).catch(() => undefined);
-        setAttachments((current) => current.length ? current : photos);
-        setDraft((current) => current || content);
-        setSendError(thrown instanceof Error ? thrown.message : t("sendFailed"));
+        setAttachmentsById((current) => current[selected.id]?.length ? current : { ...current, [selected.id]: photos });
+        setDrafts((current) => current[selected.id] ? current : { ...current, [selected.id]: content });
+        setSendFailure({ conversationId: selected.id, message: thrown instanceof Error ? thrown.message : t("sendFailed") });
       } finally {
         setSendPending(false);
       }
@@ -379,14 +402,14 @@ export function AdminMessagesComponent() {
     if (!shouldAutoMarkConversationRead({ unreadCount: openUnreadCount, version: openVersion, status: selected?.status }, canWrite)) return;
     void (async () => {
       try {
-        await adminService.updateConversation(openConversationId, { status: "READ" }, openVersion);
+        keepOpened(await adminService.updateConversation(openConversationId, { status: "READ" }, openVersion));
         await mutateConversations();
       } catch {
         // A failed auto-read is non-fatal: the badge stays and the staff can use the
         // explicit mark-read control. Nothing is surfaced for a background read.
       }
     })();
-  }, [openConversationId, openUnreadCount, openVersion, selected?.status, canWrite, mutateConversations]);
+  }, [openConversationId, openUnreadCount, openVersion, selected?.status, canWrite, keepOpened, mutateConversations]);
 
   // Recall takes a salon message back for both sides; hide removes any message from this
   // admin's own view. Both refetch the thread and the inbox preview afterwards.
@@ -413,11 +436,11 @@ export function AdminMessagesComponent() {
     setStatusPending(true);
     setStatusError(null);
     try {
-      await adminService.updateConversation(
+      keepOpened(await adminService.updateConversation(
         selected.id,
         { status: next },
-        selected.version,
-      );
+        versionFor(selected),
+      ));
       notifySuccess(next === "ARCHIVED" ? tc("conversationArchived") : tc("conversationUpdated"));
       void mutateConversations();
     } catch (thrown) {
@@ -436,8 +459,10 @@ export function AdminMessagesComponent() {
     setPinPendingId(conversation.id);
     setStatusError(null);
     try {
-      if (conversation.pinned) await adminService.unpinConversation(conversation.id, conversation.version);
-      else await adminService.pinConversation(conversation.id, conversation.version);
+      const version = versionFor(conversation);
+      keepOpened(conversation.pinned
+        ? await adminService.unpinConversation(conversation.id, version)
+        : await adminService.pinConversation(conversation.id, version));
       void mutateConversations();
     } catch (thrown) {
       if (conversation.id === selected?.id) {
@@ -479,7 +504,7 @@ export function AdminMessagesComponent() {
           query={query}
           onFilterChange={setFilter}
           onQueryChange={setQuery}
-          onSelect={(id) => { setSelectedId(id); setSendError(null); setStatusError(null); }}
+          onSelect={(id) => { setOpened(source.find((item) => item.id === id) ?? null); setStatusError(null); }}
           onTogglePin={canPin ? (conversation) => void togglePin(conversation) : undefined}
           pinPendingId={pinPendingId}
         />
@@ -488,7 +513,7 @@ export function AdminMessagesComponent() {
             customer={selected.customer}
             messages={messages}
             draft={draft}
-            onDraftChange={setDraft}
+            onDraftChange={(value) => setDraftFor(selected.id, value)}
             attachments={attachments}
             onAttachPhotos={attachPhotos}
             onRemovePhoto={removePhoto}
@@ -498,7 +523,7 @@ export function AdminMessagesComponent() {
             statusPending={statusPending}
             statusError={threadError ? t("threadLoadFailed") : statusError}
             sendPending={sendPending}
-            sendError={sendError}
+            sendError={sendFailure?.conversationId === selected.id ? sendFailure.message : null}
             onMarkRead={
               canWrite && selected.version !== undefined
                 ? () => void changeStatus("READ")
@@ -519,7 +544,10 @@ export function AdminMessagesComponent() {
             }
           />
         ) : (
-          <AdminEmptySelection title={t("emptyTitle")} description={t("emptyDescription")} />
+          <AdminEmptySelection
+            title={t(visibleConversations.length ? "pickTitle" : "emptyTitle")}
+            description={t(visibleConversations.length ? "pickDescription" : "emptyDescription")}
+          />
         )}
       </Card>
     </AdminPageLayout>

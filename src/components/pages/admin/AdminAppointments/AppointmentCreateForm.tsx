@@ -12,6 +12,7 @@ import { clockInTimeZone, todayAtSalon } from "@/lib/salon-date";
 import { useAdminBookingAvailability, useAdminBookingQuote } from "@/service/admin/booking-hooks";
 import { AppointmentAddonPicker, type AppointmentAddonSummary } from "./AppointmentAddonPicker";
 import { AppointmentCustomerPicker } from "./AppointmentCustomerPicker";
+import { CustomerPhoneConfirm } from "./CustomerPhoneConfirm";
 import type { AppointmentFormOptions } from "./AppointmentFormModal";
 import type { Appointment, AppointmentDraft } from "./data";
 import { eligibleStaffForServices, hasAppointmentConflict, initialAppointmentCustomer, lastBookableDate, validateAppointmentDraft, type AppointmentDraftErrors } from "./appointment-state";
@@ -27,7 +28,7 @@ function endTimeFor(start: string, minutes: number) {
 }
 
 /** Mounted only for create. Rescheduling keeps the original form and submission path. */
-export function AppointmentCreateForm({ appointments, defaultDate, timeZone, branchId, openingHours, options, initialCustomerId, onClose, onSubmit }: Readonly<{
+export function AppointmentCreateForm({ appointments, defaultDate, timeZone, branchId, openingHours, options, initialCustomerId, onClose, onSubmit, onCustomerConfirmed }: Readonly<{
   appointments: ReadonlyArray<Appointment>;
   defaultDate: string;
   timeZone?: string;
@@ -37,6 +38,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
   initialCustomerId?: string;
   onClose: () => void;
   onSubmit: (draft: AppointmentDraft) => Promise<void>;
+  onCustomerConfirmed?: () => void;
 }>) {
   const t = useTranslations("admin.appointments");
   const locale = useLocale();
@@ -93,7 +95,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
   const endTime = endTimeFor(startTime, duration);
   const priced = !quote.error ? quote.data : undefined;
   const total = priced?.total ?? (service.unitPrice ?? 0) + addon.addedPrice;
-  const canSubmit = Boolean(branchId && customer.id && addon.complete && assignedStaff && (otherTime ? chosenStaff && manualStart : selectedSlot));
+  const canSubmit = Boolean(branchId && customer.id && customer.phoneVerified !== false && addon.complete && assignedStaff && (otherTime ? chosenStaff && manualStart : selectedSlot));
   const handleAddonChange = useCallback((summary: AppointmentAddonSummary) => {
     setAddon(summary);
     setSelection(null);
@@ -132,6 +134,12 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
           <fieldset disabled={submitting} className="min-w-0 space-y-6">
             <Step number={1} title={t("form.customer")}>
               <AppointmentCustomerPicker branchId={branchId} customers={options.customers} value={customer.id} onChange={(id) => setCustomer(options.customers.find((item) => item.id === id) ?? customer)} />
+              {branchId && customer.phoneVerified === false ? (
+                <CustomerPhoneConfirm key={customer.id} branchId={branchId} customerId={customer.id} onConfirmed={() => {
+                  setCustomer((current) => current.id === customer.id ? { ...current, phoneVerified: true } : current);
+                  onCustomerConfirmed?.();
+                }} />
+              ) : null}
             </Step>
             <Step number={2} title={t("form.service")}>
               <AppointmentServicePicker services={options.services} value={service.id} isDisabled={submitting}
