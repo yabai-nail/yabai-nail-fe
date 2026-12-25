@@ -2861,7 +2861,7 @@
       },
       "phoneUnverified": "Chưa xác minh",
       "phoneConfirm": {
-        "explain": "Khách tự nhập số này trong app. Hãy hỏi số điện thoại của khách rồi nhập lại để xác nhận. Chỉ cần làm một lần.",
+        "explain": "Chưa ai xác nhận số này là của khách. Hãy hỏi số điện thoại của khách rồi nhập lại để xác nhận. Chỉ cần làm một lần.",
         "label": "Số khách đọc",
         "submit": "Xác nhận số",
         "busy": "Đang xác nhận…",

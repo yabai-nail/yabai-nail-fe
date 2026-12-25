@@ -2853,7 +2853,7 @@
       },
       "phoneUnverified": "Not confirmed",
       "phoneConfirm": {
-        "explain": "The customer typed this number in the app. Ask for their phone number and enter it here to confirm. This is needed only once.",
+        "explain": "Nobody has confirmed that this number is the customer's. Ask for their phone number and enter it here to confirm. This is needed only once.",
         "label": "Number the customer gives",
         "submit": "Confirm number",
         "busy": "Confirming…",
