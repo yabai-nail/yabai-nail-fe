@@ -14,6 +14,8 @@ export interface AuthenticatedAdmin {
   readonly branchIds: string[];
   /** Public URL of the account photo; null when none is set. */
   readonly avatarUrl?: string | null;
+  /** Signed in with a temporary password that must be replaced before anything else. */
+  readonly passwordChangeRequired?: boolean;
 }
 
 export interface AdminSession {

@@ -4,7 +4,7 @@
       "selection": { "count": "{count} selected", "clear": "Clear selection" },
       "sale": { "badge": "SALE", "tooltip": "{name} · until {endsAt}" },
       "columnFilter": {"search":"Search the list","noMatch":"No matching items","reset":"Reset","apply":"Filter","clearAll":"Clear filters"},
-      "accountUpdated": "Account updated", "accountCreated": "Account added", "systemSaved": "System settings saved", "loyaltySaved": "Loyalty settings saved", "passwordReset": "Password reset", "passwordResetBody": "A notice was sent to {name}.",
+      "accountUpdated": "Account updated", "accountCreated": "Account added", "systemSaved": "System settings saved", "loyaltySaved": "Loyalty settings saved",
       "appointmentCreated": "Appointment created", "appointmentUpdated": "Appointment updated", "staffAssigned": "Staff assigned", "actualServicesUpdated": "Actual services updated", "photoAttached": "Photo attached to appointment", "appointmentCancelled": "Appointment cancelled", "checkInDone": "Appointment checked in", "serviceStarted": "Service started", "serviceCompleted": "Service completed", "noShowDone": "Customer marked as no-show",
       "branchUpdated": "Branch updated", "branchCreated": "Branch added", "customerUpdated": "Customer updated", "customerCreated": "Customer added", "pointsUpdated": "Customer points updated", "couponIssued": "Coupon issued to customer", "noteCreated": "Note added", "noteUpdated": "Note updated",
       "promotionActivated": "Promotion activated", "promotionPaused": "Promotion paused", "campaignCreated": "Campaign created", "campaignStatus": "Status: {status}.", "campaignCancelled": "Campaign cancelled", "promotionIssued": "Promotion issued", "promotionIssuedBody": "Sent to {count} customers.", "promotionUpdated": "Promotion updated", "promotionCreated": "Promotion added",
@@ -518,7 +518,25 @@
       "brand": "YABAI Nail Salon — admin overview",
       "comingSoon": "This feature is coming later", "skipToContent": "Skip to main content"
     },
+    "temporaryPassword": {
+      "title": "Issue temporary password — {name}",
+      "explain": "The current password stops working and every signed-in device is signed out. The temporary password is shown once, on this screen.",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "Forgot their password",
+      "cancel": "Cancel",
+      "busy": "Processing…",
+      "submit": "Issue temporary password",
+      "failed": "Could not issue a temporary password.",
+      "notShown": "A temporary password was issued but cannot be shown again. Issue another one.",
+      "handOver": "Read this password to {name}. They must set a new one the next time they sign in.",
+      "once": "It will not be shown again after you close this.",
+      "copy": "Copy",
+      "copied": "Temporary password copied",
+      "done": "Done"
+    },
     "auth": {
+      "temporaryPasswordTitle": "Replace your temporary password",
+      "temporaryPasswordDescription": "You signed in with a temporary password from a manager. Set your own password, then sign in again.",
       "restoring": "Restoring your session…",
       "forbiddenTitle": "You do not have access to this page",
       "forbiddenDescription": "Choose an available item from the navigation or contact the chain owner."
@@ -1294,16 +1312,6 @@
         "staffProfileNewHint": "A new technician profile is created for this login. If the technician already has one, pick it so they are not listed twice.",
         "staffProfileLinkHint": "The login is attached to this profile and keeps its history. It must keep the profile's branch.",
         "saveFailed": "Could not save the account."
-      },
-      "reset": {
-        "title": "Reset password — {name}",
-        "channel": "Notification channel",
-        "reason": "Reason (optional)",
-        "reasonPlaceholder": "Staff member forgot their password",
-        "cancel": "Cancel",
-        "busy": "Processing…",
-        "submit": "Reset password",
-        "failed": "Could not reset the password."
       }
     },
     "services": {
@@ -1600,6 +1608,7 @@
         "heading": "Customer details",
         "edit": "Edit {name}",
         "editAction": "Edit information",
+        "temporaryPasswordAction": "Issue temporary password",
         "messageAction": "Message customer",
         "social": "Social",
         "preference": "Preferences",

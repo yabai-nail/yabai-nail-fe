@@ -22,6 +22,7 @@ const expectedFeatureOperationIds = [
   "DELETE /api/v1/admin/conversations/{conversationId}/pin",
   "GET /api/v1/admin/branches/{branchId}/staff-performance",
   "GET /api/v1/admin/branches/{branchId}/overview",
+  "POST /api/v1/admin/branches/{branchId}/customers/{customerId}/password-resets",
   "GET /api/v1/admin/branches/{branchId}/settings",
   "PATCH /api/v1/admin/branches/{branchId}/settings",
   "GET /api/v1/admin/branches/{branchId}/payments",
@@ -90,11 +91,11 @@ describe("backend API operation catalog", () => {
         stability: "feature",
       });
     }
-    expect(runtimeApiOperations).toHaveLength(241);
+    expect(runtimeApiOperations).toHaveLength(242);
     expect(
       new Set(runtimeApiOperations.map(({ id }) => id)).size,
-    ).toBe(241);
-    expect(runtimeApiOperations.filter(({ audience }) => audience === "app")).toHaveLength(232);
+    ).toBe(242);
+    expect(runtimeApiOperations.filter(({ audience }) => audience === "app")).toHaveLength(233);
     expect(runtimeApiOperations.filter(({ audience }) => audience !== "app")).toHaveLength(9);
     for (const operation of runtimeApiOperations) {
       expect(getApiOperation(operation.id)).toBe(operation);

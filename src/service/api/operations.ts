@@ -194,6 +194,7 @@ PUT /api/v1/admin/conversations/{conversationId}/pin
 DELETE /api/v1/admin/conversations/{conversationId}/pin
 GET /api/v1/admin/branches/{branchId}/staff-performance
 GET /api/v1/admin/branches/{branchId}/overview
+POST /api/v1/admin/branches/{branchId}/customers/{customerId}/password-resets
 GET /api/v1/admin/branches/{branchId}/settings
 PATCH /api/v1/admin/branches/{branchId}/settings
 GET /api/v1/admin/branches/{branchId}/payments

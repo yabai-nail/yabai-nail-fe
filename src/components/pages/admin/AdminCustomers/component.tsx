@@ -9,6 +9,7 @@ import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelecti
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { AdminSearchField } from "@/components/blocks/admin/AdminSearchField";
 import { AdminSplitLayout } from "@/components/blocks/admin/AdminSplitLayout";
+import { AdminTemporaryPasswordModal } from "@/components/blocks/admin/AdminTemporaryPasswordModal";
 import { AdminTabLabel } from "@/components/blocks/admin/AdminTabLabel";
 import { resolveSelection } from "@/lib/admin-selection";
 import { notifySuccess } from "@/lib/app-toast";
@@ -97,6 +98,7 @@ export function AdminCustomersComponent() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   // The customer as they were when the form opened: the save goes to them, whatever the list does.
   const [editing, setEditing] = useState<Customer | null>(null);
+  const [resetting, setResetting] = useState<Customer | null>(null);
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   // No fixture fallback: with no branch, an in-flight request or a failed one
@@ -220,6 +222,7 @@ export function AdminCustomersComponent() {
                       }
                     : undefined
                 }
+                onResetPassword={canWriteCustomer && branchId ? () => setResetting(detailedCustomer) : undefined}
               />
             ) : (
               <AdminEmptySelection
@@ -247,6 +250,13 @@ export function AdminCustomersComponent() {
           branchId={branchId}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => void mutateCustomers()}
+        />
+      ) : null}
+      {canWriteCustomer && resetting && branchId ? (
+        <AdminTemporaryPasswordModal
+          name={resetting.name}
+          issue={(input) => adminService.resetCustomerPassword(branchId, resetting.id, input)}
+          onClose={() => { setResetting(null); void customerDetail.mutate(); void mutateCustomers(); }}
         />
       ) : null}
       {canWriteCustomer && editing && branchId ? (

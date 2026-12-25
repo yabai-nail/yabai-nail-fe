@@ -1491,16 +1491,14 @@ export interface AdminAccountPatch {
   readonly [field: string]: unknown;
 }
 
-export interface AdminAccountPasswordResetInput {
+export interface AdminTemporaryPasswordInput {
   readonly reason?: string;
-  readonly notifyChannel?: string;
-  readonly [field: string]: unknown;
 }
 
-export interface AdminAccountPasswordReset {
-  readonly resetToken?: string;
-  readonly expiresAt?: string;
-  readonly [field: string]: unknown;
+/** A temporary password just issued. The API keeps its hash only, so a replayed answer has none. */
+export interface AdminTemporaryPassword {
+  readonly accountId: string;
+  readonly temporaryPassword?: string;
 }
 
 /**
