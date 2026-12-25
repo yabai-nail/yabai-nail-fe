@@ -59,8 +59,20 @@ async function shiftRow(id: string): Promise<any> {
   return one(`SELECT id, local_date::text AS local_date, start_local_time::text AS start, end_local_time::text AS end, version FROM staff_shifts WHERE id = $1`, [id]).catch(() => null);
 }
 
-async function openStaff(page: Page, branch: Branch, staffId: string): Promise<Locator> {
+/**
+ * Opens a technician by deep link. Since FE #88 the detail is a drawer with tabs: the
+ * shifts live under "Shifts" (month calendar by default; these tests read the list view)
+ * and the skills under "Services".
+ */
+async function openStaff(page: Page, branch: Branch, staffId: string, tab: "shifts" | "skills" = "shifts"): Promise<Locator> {
   await openConsole(page, await ownerBrowserLogin(), `/admin/staff?branchId=${branch.id}&id=${staffId}`, { branch, locale: L });
+  const drawer = page.getByRole("dialog").filter({ has: page.getByRole("tablist", { name: staffText("drawer.tabsLabel") }) });
+  await drawer.getByRole("tab", { name: staffText(`drawer.tabs.${tab}`) }).click();
+  if (tab === "skills") {
+    await expect(page.locator("section[aria-labelledby=staff-skills-heading]")).toBeVisible();
+    return page.locator("section[aria-labelledby=staff-skills-heading]");
+  }
+  await drawer.getByRole("button", { name: staffText("shifts.calendar.viewList"), exact: true }).click();
   const shifts = page.locator("section[aria-labelledby=staff-shifts-heading]");
   await expect(shifts.getByRole("heading", { name: staffText("shifts.heading") })).toBeVisible();
   return shifts;
@@ -146,7 +158,7 @@ test.describe("shifts", () => {
     await shifts.getByRole("button", { name: staffText("shifts.deleteShift", { date: ddmmyyyy(day) }) }).click();
     dialog = page.getByRole("dialog", { name: staffText("shifts.deleteTitle") });
     const del = page.waitForRequest((r) => r.method() === "DELETE" && r.url().endsWith(`/shifts/${shift.id}`));
-    await dialog.getByRole("button", { name: staffText("shifts.delete"), exact: true }).click();
+    await dialog.getByRole("button", { name: staffText("shifts.confirmDelete"), exact: true }).click(); // FE #88: the list delete opens the confirm step
     expect((await del).headers()["if-match"]).toBeTruthy();
     await expect(toast(page, commonText("shiftDeleted"))).toBeVisible();
     expect(await shiftRow(shift.id)).toBeNull();
@@ -177,7 +189,7 @@ test.describe("shifts", () => {
     // Deleting it strands both; each link opens its own booking in a new tab.
     await shifts.getByRole("button", { name: staffText("shifts.deleteShift", { date: ddmmyyyy(tomorrow) }) }).click();
     dialog = page.getByRole("dialog", { name: staffText("shifts.deleteTitle") });
-    await dialog.getByRole("button", { name: staffText("shifts.delete"), exact: true }).click();
+    await dialog.getByRole("button", { name: staffText("shifts.confirmDelete"), exact: true }).click(); // FE #88: the list delete opens the confirm step
     await expect(dialog.getByRole("alert")).toHaveText(staffText("shifts.hasAppointments", { count: 2 }));
     await expect(dialog.getByRole("link")).toHaveCount(2);
     for (const [booking, customer] of [[early, morning], [late, afternoon]] as const) {
@@ -200,8 +212,7 @@ test.describe("skills (C3, CLIENT-21)", () => {
     const tech = await seedTechnician(branch, "Skills tech", [service.id, spare.id]);
     await apiShift(branch, tech, tomorrow, "08:00", "20:00");
     const booking = await counterBooking(branch, (await branchCustomer(branch, "Khach Skill")).id, tech, service, at(tomorrow, "10:00"));
-    await openStaff(page, branch, tech.id);
-    const skills = page.locator("section[aria-labelledby=staff-skills-heading]");
+    const skills = await openStaff(page, branch, tech.id, "skills");
 
     await skills.getByRole("checkbox", { name: service.name }).uncheck();
     const refused = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes(`/staff/${tech.id}/`));
@@ -220,7 +231,8 @@ test.describe("skills (C3, CLIENT-21)", () => {
     expect((await one(`SELECT service_ids FROM staff WHERE id = $1`, [tech.id])).service_ids).toEqual([service.id]);
 
     // CLIENT-21: the save bumped the profile's version; an edit right after must not be refused.
-    await page.getByRole("row").filter({ hasText: tech.displayName }).getByRole("button", { name: staffText("editAction"), exact: true }).click();
+    // FE #88: the row's Edit opens the drawer; the drawer header's Edit opens the edit form.
+    await page.getByRole("dialog").getByRole("button", { name: staffText("editAction"), exact: true }).click();
     const edit = page.getByRole("dialog", { name: staffText("edit.title") });
     const renamed = `Skills renamed ${RUN}`;
     await edit.getByRole("textbox", { name: staffText("edit.name") }).fill(renamed);

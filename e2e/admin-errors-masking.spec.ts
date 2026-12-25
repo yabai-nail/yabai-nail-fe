@@ -213,11 +213,13 @@ test.describe("BR-46: phone masking", () => {
   }
 
   /** Opens the customer's thread; returns the header block, whose phone line the Call button dials. */
-  async function openThread(page: Page, name: string) {
+  async function openThread(page: Page, name: string, call = true) {
     await page.getByRole("button", { name: new RegExp(name) }).first().click();
     const heading = page.getByRole("heading", { name });
     await expect(heading).toBeVisible();
-    await expect(page.getByRole("button", { name: adminText("en", "admin.messages.call") })).toBeEnabled();
+    // FE #85: Call shows only for a number that can be dialled (no '*', not blank).
+    if (call) await expect(page.getByRole("button", { name: adminText("en", "admin.messages.call") })).toBeEnabled();
+    else await expect(page.getByRole("button", { name: adminText("en", "admin.messages.call") })).toHaveCount(0);
     return heading.locator("xpath=..");
   }
 
@@ -233,9 +235,8 @@ test.describe("BR-46: phone masking", () => {
     await expect(await openThread(page, customer.name)).toContainText(customer.phone);
   });
 
-  // FINDING E3-WEB-5: Messages shows (and dials) a STAFF login the customer's full phone; BR-46 masks it for STAFF.
-  test("Messages shows a STAFF login the customer's phone masked", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-5: the conversation read gives STAFF the full customer phone");
+  // E3-WEB-5, fixed: the platform masks the conversation read for STAFF and FE #85 hides Call for a masked number.
+  test("Messages shows a STAFF login the customer's phone masked, with no Call button (#85)", async ({ page }) => {
     const branch = await seedBranch("chat-staff", TZ);
     const staffAccount = await seedAdminAccount("STAFF", branch, "Chat staff");
     const customer = await chatCustomer(branch, await staffOfAccount(staffAccount.id), "Chat Staff View");
@@ -243,8 +244,20 @@ test.describe("BR-46: phone masking", () => {
     const listed = await ok("GET", "/admin/conversations", { token: staff.token, query: { q: customer.name } });
     test.info().annotations.push({ type: "api", description: `GET /admin/conversations as STAFF → customer.phone ${listed.items[0]?.customer?.phone}` });
     await openConsole(page, staff, "/admin/messages", { branch, locale: "en" });
-    const header = await openThread(page, customer.name);
+    expect(listed.items[0]?.customer?.phone).toMatch(/\*/);
+    const header = await openThread(page, customer.name, false);
     await expect(header).not.toContainText(customer.phone);
+    await expect(header).toContainText(listed.items[0].customer.phone);
+    // Nothing in the thread (header or booking card) dials or prints the full number.
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.getByText(customer.phone)).toHaveCount(0);
+  });
+
+  test("the OWNER sees the full number and the Call button (#85)", async ({ page }) => {
+    const branch = await seedBranch("chat-owner", TZ);
+    const customer = await chatCustomer(branch, await seedTechnician(branch, "Chat owner tech", []), "Chat Owner View");
+    await openConsole(page, await ownerBrowserLogin(), "/admin/messages", { branch, locale: "en" });
+    await expect(await openThread(page, customer.name)).toContainText(customer.phone);
   });
 });
 

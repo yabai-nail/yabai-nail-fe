@@ -248,6 +248,11 @@ test.describe("payroll", () => {
       );
       await openConsole(page, await ownerBrowserLogin(), "/admin/payroll", { branch, locale });
       await sheetRead;
+      // The API's outbox worker takes 20 due messages every 15 s, oldest first. Earlier tests in a full run can leave
+      // 100+ behind (one 2026-12-17 export waited 49 s), so wait for that backlog to clear before queueing this export.
+      test.setTimeout(240_000);
+      const backlog = () => one(`SELECT count(*)::int AS n FROM outbox_messages WHERE processed_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= now())`);
+      await expect.poll(backlog, { timeout: 120_000, message: "the outbox backlog from earlier tests clears" }).toEqual({ n: 0 });
       const queued = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/admin/report-exports"));
       // A branch with no reports this month: the details export has nothing to write (REPORT_NO_DATA is
       // decided before the file store, which this local stack deliberately has none of).

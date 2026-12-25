@@ -240,6 +240,8 @@ test.describe("the 60-day window (CLIENT-48, CLIENT-54)", () => {
   test("on day +60 every time shown can be booked: the last one books", async ({ page }) => {
     const s = await salon("day60");
     const last = addDays(localDate(s.branch.timezone), 60);
+    // The window ends at now + 60 days; open the branch all day (#96) so a run before 09:00 branch time still has slots.
+    await sql(`UPDATE branches SET opens_at = '00:00', closes_at = '23:45' WHERE id = $1`, [s.branch.id]);
     await seedShift(s.first, last, "00:00", "23:45");
     const phone = await signedIn(page);
     await page.goto(bookingUrl("vi", s.branch.id, s.service.id));
@@ -342,9 +344,8 @@ test.describe("price guard (Q9, C7)", () => {
     expect(rows[0]).toMatchObject({ status: "CONFIRMED", total: 6000 });
   });
 
-  // FINDING E3-WEB-6: a quoted create refused for a moved price answers QUOTE_EXPIRED without details.total (C7).
+  // E3-WEB-6 (fixed on platform main, confirmed in batch 5): QUOTE_EXPIRED now carries details.total (C7).
   test("the server's QUOTE_EXPIRED for a quoted create names the new total in details.total (C7)", async ({ page }) => {
-    knownFailure("FINDING E3-WEB-6: BookingQuoteService.verify throws QUOTE_EXPIRED without details, before the expectedTotal check that adds details.total");
     const { response, body } = await pressWhilePriceRises(page, "price-server-c7");
     expect([response.status(), body.error.code]).toEqual([409, "QUOTE_EXPIRED"]);
     expect(body.error.details?.total).toBe(6000);
@@ -426,6 +427,7 @@ test.describe("resilience", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/vi\/booking\/services/);
     await page.goForward();
+    await expect(page).toHaveURL(/\/vi\/booking\?/);
 
     await pickDate(page, "vi", s.day);
     await slotButton(page, "vi", "10:30").click();
