@@ -33,6 +33,9 @@
       "OUTSIDE_BOOKING_WINDOW": "That time is outside the booking window (past, too soon or more than 60 days ahead). Pick another time.",
       "RESCHEDULE_NOT_ALLOWED": "This appointment can no longer be rescheduled.",
       "OPEN_APPOINTMENT_LIMIT_REACHED": "This customer already has 3 open appointments.",
+      "CUSTOMER_PHONE_UNVERIFIED": "Confirm the customer's phone number before booking.",
+      "PHONE_CONFIRMATION_MISMATCH": "That number does not match this account. It may belong to someone else.",
+      "PHONE_VERIFIED_ON_ANOTHER_ACCOUNT": "This number is already confirmed on another account.",
       "CUSTOMER_APPOINTMENT_OVERLAP": "This customer already has another appointment at that time.",
       "SHIFT_OVERLAP": "The technician already has an overlapping shift that day.",
       "SHIFT_HAS_APPOINTMENTS": "This shift still has open appointments. Reassign them first.",
@@ -1591,6 +1594,7 @@
       "retry": "Try reloading the page.",
       "firstCustomer": "Add your first customer to start tracking history and points.",
       "pickBranch": "Choose a branch to see its customers.",
+      "phoneUnverified": "Not confirmed",
       "pickTitle": "No customer selected",
       "pickDescription": "Choose a customer from the list to see their details.",
       "noSelectionTitle": "No customer selected",
@@ -2640,6 +2644,8 @@
         "BRANCH_UPDATED": "Branch updated",
         "CONVERSATION_MESSAGE_SENT": "Message sent",
         "CUSTOMER_CREATED": "Customer created",
+        "CUSTOMER_PHONE_CONFIRMED": "Customer phone confirmed",
+        "CUSTOMER_PASSWORD_RESET": "Customer temporary password issued",
         "CUSTOMER_NOTE_CREATED": "Customer note added",
         "CUSTOMER_NOTE_UPDATED": "Customer note updated",
         "CUSTOMER_UPDATED": "Customer updated",
@@ -2844,6 +2850,14 @@
         "pickTime": "Choose a time",
         "total": "Total",
         "estimated": "Estimated"
+      },
+      "phoneUnverified": "Not confirmed",
+      "phoneConfirm": {
+        "explain": "The customer typed this number in the app. Ask for their phone number and enter it here to confirm. This is needed only once.",
+        "label": "Number the customer gives",
+        "submit": "Confirm number",
+        "busy": "Confirming…",
+        "failed": "Could not confirm the phone number."
       },
       "form": {
         "editTitle": "Edit appointment",

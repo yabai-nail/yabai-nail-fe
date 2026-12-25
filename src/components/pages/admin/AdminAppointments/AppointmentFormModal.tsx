@@ -79,6 +79,7 @@ export function AppointmentFormModal({
   customerPrefillMessage,
   onClose,
   onSubmit,
+  onCustomerConfirmed,
 }: Readonly<{
   appointment: Appointment | null;
   appointments: ReadonlyArray<Appointment>;
@@ -92,6 +93,7 @@ export function AppointmentFormModal({
   customerPrefillMessage?: string;
   onClose: () => void;
   onSubmit: (draft: AppointmentDraft) => Promise<void>;
+  onCustomerConfirmed?: () => void;
 }>) {
   const t = useTranslations("admin.appointments");
   const explain = useApiErrorText();
@@ -177,7 +179,7 @@ export function AppointmentFormModal({
                 </Modal.Footer>
               </>
             ) : !appointment ? (
-              <AppointmentCreateForm key={branchId} appointments={appointments} defaultDate={defaultDate} timeZone={timeZone} branchId={branchId} openingHours={openingHours} options={options} initialCustomerId={initialCustomerId} onClose={onClose} onSubmit={onSubmit} />
+              <AppointmentCreateForm key={branchId} appointments={appointments} defaultDate={defaultDate} timeZone={timeZone} branchId={branchId} openingHours={openingHours} options={options} initialCustomerId={initialCustomerId} onClose={onClose} onSubmit={onSubmit} onCustomerConfirmed={onCustomerConfirmed} />
             ) : (
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
               {/* The dialog is a flex column that clips what overflows. A plain block

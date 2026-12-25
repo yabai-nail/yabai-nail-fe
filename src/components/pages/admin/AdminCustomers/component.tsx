@@ -59,6 +59,7 @@ export function toCustomerRow(
     name,
     initials: deriveInitials(name),
     phone: server.phone ?? fallback?.phone ?? "",
+    phoneVerified: server.phoneVerified,
     birthday: readString("birthday", fallback?.birthday),
     handle: readString("handle", fallback?.handle),
     preference: readString("preferenceSummary", fallback?.preference),

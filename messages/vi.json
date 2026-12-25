@@ -33,6 +33,9 @@
       "OUTSIDE_BOOKING_WINDOW": "Giờ này nằm ngoài khoảng được đặt (đã qua, quá gần hoặc quá 60 ngày). Chọn giờ khác.",
       "RESCHEDULE_NOT_ALLOWED": "Lịch hẹn này không đổi giờ được nữa.",
       "OPEN_APPOINTMENT_LIMIT_REACHED": "Khách đã có tối đa 3 lịch hẹn đang mở.",
+      "CUSTOMER_PHONE_UNVERIFIED": "Hãy xác nhận số điện thoại của khách trước khi đặt lịch.",
+      "PHONE_CONFIRMATION_MISMATCH": "Số vừa nhập không khớp với tài khoản này. Có thể đây không phải tài khoản của khách.",
+      "PHONE_VERIFIED_ON_ANOTHER_ACCOUNT": "Số này đã được xác nhận cho một tài khoản khác.",
       "CUSTOMER_APPOINTMENT_OVERLAP": "Khách đã có lịch hẹn khác trùng khung giờ này.",
       "SHIFT_OVERLAP": "Nhân viên đã có ca trùng giờ trong ngày này.",
       "SHIFT_HAS_APPOINTMENTS": "Ca này còn lịch hẹn đang mở. Chuyển các lịch đó cho người khác trước.",
@@ -1591,6 +1594,7 @@
       "retry": "Thử tải lại trang.",
       "firstCustomer": "Thêm khách hàng đầu tiên để bắt đầu theo dõi lịch sử và điểm tích luỹ.",
       "pickBranch": "Chọn chi nhánh để xem danh sách khách hàng.",
+      "phoneUnverified": "Chưa xác minh",
       "pickTitle": "Chưa chọn khách hàng",
       "pickDescription": "Chọn một khách trong danh sách để xem chi tiết.",
       "noSelectionTitle": "Không có khách hàng",
@@ -2648,6 +2652,8 @@
         "BRANCH_UPDATED": "Cập nhật chi nhánh",
         "CONVERSATION_MESSAGE_SENT": "Gửi tin nhắn",
         "CUSTOMER_CREATED": "Tạo khách hàng",
+        "CUSTOMER_PHONE_CONFIRMED": "Xác nhận số điện thoại khách",
+        "CUSTOMER_PASSWORD_RESET": "Cấp mật khẩu tạm cho khách",
         "CUSTOMER_NOTE_CREATED": "Thêm ghi chú khách hàng",
         "CUSTOMER_NOTE_UPDATED": "Cập nhật ghi chú khách hàng",
         "CUSTOMER_UPDATED": "Cập nhật khách hàng",
@@ -2852,6 +2858,14 @@
         "pickTime": "Chọn giờ hẹn",
         "total": "Tổng tiền",
         "estimated": "Tạm tính"
+      },
+      "phoneUnverified": "Chưa xác minh",
+      "phoneConfirm": {
+        "explain": "Khách tự nhập số này trong app. Hãy hỏi số điện thoại của khách rồi nhập lại để xác nhận. Chỉ cần làm một lần.",
+        "label": "Số khách đọc",
+        "submit": "Xác nhận số",
+        "busy": "Đang xác nhận…",
+        "failed": "Không xác nhận được số điện thoại."
       },
       "form": {
         "editTitle": "Chỉnh sửa lịch hẹn",

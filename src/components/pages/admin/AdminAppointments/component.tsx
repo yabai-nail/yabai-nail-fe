@@ -109,6 +109,7 @@ export function resolveCustomer(customerId: string, byId: Map<string, AdminCusto
     name,
     initials: deriveInitials(name),
     phone: server?.phone ?? "",
+    phoneVerified: server?.phoneVerified,
     birthday: server?.birthday ?? "",
     segment: segment === "NEW" ? "new" : segment === "LOYAL" ? "loyal" : "regular",
     preference: server?.preferenceSummary ?? "",
@@ -250,7 +251,7 @@ export function AdminAppointmentsComponent({
   // detail read name their visits instead, as on the payments screen.
   const canReadCustomers = useAdminPermission("customer.read.branch");
   const canReadStaff = useAdminPermission("staff.read.branch");
-  const { data: customersData } = useAdminCustomers(canReadCustomers ? branchId : null);
+  const { data: customersData, mutate: mutateCustomers } = useAdminCustomers(canReadCustomers ? branchId : null);
   // Exact branch-scoped lookup also resolves customers outside the first list page.
   const prefillCustomer = useAdminCustomer(branchId, canCreate && prefillCustomerId && !customersData?.items.some((c) => c.id === prefillCustomerId) ? prefillCustomerId : null);
   const customers = useMemo(() => {
@@ -629,6 +630,7 @@ export function AdminAppointmentsComponent({
           customerPrefillMessage={formMode === "create" ? customerPrefillMessage : undefined}
           onClose={() => { setFormMode(null); setPrefillCustomerId(undefined); }}
           onSubmit={saveAppointment}
+          onCustomerConfirmed={() => { void mutateCustomers(); void prefillCustomer.mutate(); }}
         />
       ) : null}
       {canCancel && isCancelOpen && selectedAppointment ? (

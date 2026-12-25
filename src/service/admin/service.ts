@@ -297,6 +297,11 @@ export const adminService = {
       "PATCH /api/v1/admin/branches/{branchId}/customers/{customerId}",
       { path: { branchId, customerId }, body: patch, version },
     ),
+  confirmCustomerPhone: (branchId: string, customerId: string, phone: string) =>
+    executeApiOperation<AdminCustomer>(
+      "POST /api/v1/admin/branches/{branchId}/customers/{customerId}/phone-confirmations",
+      { path: { branchId, customerId }, body: { phone } },
+    ),
   resetCustomerPassword: (
     branchId: string,
     customerId: string,

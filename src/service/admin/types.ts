@@ -153,6 +153,8 @@ export interface AdminCustomer {
   readonly displayName?: string;
   readonly name?: string;
   readonly phone?: string;
+  /** False while the number is only what the customer typed; null when they have none. */
+  readonly phoneVerified?: boolean | null;
   readonly avatarUrl?: string | null;
   readonly birthday?: string | null;
   readonly visitCount?: number;

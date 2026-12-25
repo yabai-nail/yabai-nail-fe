@@ -33,6 +33,9 @@
       "OUTSIDE_BOOKING_WINDOW": "この日時は予約できる期間外です（過去、直前、または60日より先）。別の日時を選んでください。",
       "RESCHEDULE_NOT_ALLOWED": "この予約は日時を変更できません。",
       "OPEN_APPOINTMENT_LIMIT_REACHED": "このお客様はすでに予約を3件お持ちです。",
+      "CUSTOMER_PHONE_UNVERIFIED": "予約の前に、お客様の電話番号を確認してください。",
+      "PHONE_CONFIRMATION_MISMATCH": "入力した番号がこのアカウントと一致しません。別の方のアカウントの可能性があります。",
+      "PHONE_VERIFIED_ON_ANOTHER_ACCOUNT": "この番号は別のアカウントで確認済みです。",
       "CUSTOMER_APPOINTMENT_OVERLAP": "このお客様には同じ時間帯に別の予約があります。",
       "SHIFT_OVERLAP": "この日はすでに時間の重なるシフトがあります。",
       "SHIFT_HAS_APPOINTMENTS": "このシフトにはまだ予約が入っています。先にその予約を別のスタッフに移してください。",
@@ -1591,6 +1594,7 @@
       "retry": "ページを再読み込みしてください。",
       "firstCustomer": "最初の顧客を追加すると、来店履歴とポイントの記録が始まります。",
       "pickBranch": "顧客一覧を見る店舗を選択してください。",
+      "phoneUnverified": "未確認",
       "pickTitle": "顧客が選択されていません",
       "pickDescription": "一覧から顧客を選ぶと詳細が表示されます。",
       "noSelectionTitle": "顧客が選択されていません",
@@ -2632,6 +2636,8 @@
         "BRANCH_UPDATED": "店舗を更新",
         "CONVERSATION_MESSAGE_SENT": "メッセージを送信",
         "CUSTOMER_CREATED": "顧客を作成",
+        "CUSTOMER_PHONE_CONFIRMED": "顧客の電話番号を確認",
+        "CUSTOMER_PASSWORD_RESET": "顧客に仮パスワードを発行",
         "CUSTOMER_NOTE_CREATED": "顧客メモを追加",
         "CUSTOMER_NOTE_UPDATED": "顧客メモを更新",
         "CUSTOMER_UPDATED": "顧客を更新",
@@ -2836,6 +2842,14 @@
         "pickTime": "時間を選択",
         "total": "合計",
         "estimated": "概算"
+      },
+      "phoneUnverified": "未確認",
+      "phoneConfirm": {
+        "explain": "この番号はお客様がアプリで入力したものです。お客様に電話番号を伺い、入力して確認してください。確認は一度だけで済みます。",
+        "label": "お客様から伺った番号",
+        "submit": "番号を確認",
+        "busy": "確認中…",
+        "failed": "電話番号を確認できませんでした。"
       },
       "form": {
         "editTitle": "予約を編集",
