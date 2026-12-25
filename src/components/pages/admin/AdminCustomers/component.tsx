@@ -10,7 +10,7 @@ import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { AdminSearchField } from "@/components/blocks/admin/AdminSearchField";
 import { AdminSplitLayout } from "@/components/blocks/admin/AdminSplitLayout";
 import { AdminTabLabel } from "@/components/blocks/admin/AdminTabLabel";
-import { resolveVisibleSelection } from "@/lib/admin-selection";
+import { resolveSelection } from "@/lib/admin-selection";
 import { notifySuccess } from "@/lib/app-toast";
 import { adminService, useAdminBranch, useAdminCustomer, useAdminCustomers, useAdminPermission, type AdminCustomer } from "@/service";
 import { CustomerCreateModal } from "./CustomerCreateModal";
@@ -95,7 +95,8 @@ export function AdminCustomersComponent() {
     segment: customerSegmentFilter(filter),
   });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
+  // The customer as they were when the form opened: the save goes to them, whatever the list does.
+  const [editing, setEditing] = useState<Customer | null>(null);
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   // No fixture fallback: with no branch, an in-flight request or a failed one
@@ -106,7 +107,7 @@ export function AdminCustomersComponent() {
     [data, t],
   );
 
-  const [selectedId, setSelectedId] = useState<string>("");
+  const [opened, setOpened] = useState<{ readonly branchId: string | null; readonly customer: Customer } | null>(null);
   const [page, setPage] = useState(1);
   const filteredCustomers = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("vi");
@@ -120,7 +121,7 @@ export function AdminCustomersComponent() {
   const visibleCustomers = filteredCustomers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const firstShown = filteredCustomers.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const hasActiveFilter = query.trim() !== "" || filter !== "all";
-  const selectedCustomer = resolveVisibleSelection(visibleCustomers, selectedId || visibleCustomers[0]?.id || "");
+  const selectedCustomer = resolveSelection(source, opened?.branchId === branchId ? opened.customer : null);
   const customerDetail = useAdminCustomer(branchId, selectedCustomer?.id ?? null);
   // The detail endpoint intentionally returns only account fields, while the list
   // carries segment/visit/spend summaries. Preserve those summaries instead of
@@ -206,22 +207,24 @@ export function AdminCustomersComponent() {
         <AdminSplitLayout
           aside={
             detailedCustomer ? (
+              // Keyed so a half-written note or point adjustment never carries over to the next customer.
               <CustomerDetailPanel
+                key={detailedCustomer.id}
                 customer={detailedCustomer}
                 branchId={branchId}
                 onEdit={
                   canWriteCustomer && branchId && detailedCustomer.version !== undefined
                     ? () => {
                         setEditError(null);
-                        setIsEditOpen(true);
+                        setEditing(detailedCustomer);
                       }
                     : undefined
                 }
               />
             ) : (
               <AdminEmptySelection
-                title={t("noSelectionTitle")}
-                description={t("noSelectionDescription")}
+                title={t("pickTitle")}
+                description={t("pickDescription")}
               />
             )
           }
@@ -230,7 +233,10 @@ export function AdminCustomersComponent() {
             <Card.Content className="min-w-0 p-0"><CustomerTable
               customers={visibleCustomers}
               selectedId={selectedCustomer?.id ?? null}
-              onSelect={setSelectedId}
+              onSelect={(id) => {
+                const customer = source.find((row) => row.id === id);
+                if (customer) setOpened({ branchId, customer });
+              }}
             /></Card.Content>
             <Card.Footer className="flex items-center justify-between border-t border-admin-border px-4 py-3 text-xs text-admin-muted"><span>{t("pagination", { first: firstShown, last: firstShown === 0 ? 0 : firstShown + visibleCustomers.length - 1, total: filteredCustomers.length })}</span><AdminPagination page={currentPage} pageCount={pageCount} onPageChange={setPage} /></Card.Footer>
           </Card>
@@ -243,25 +249,25 @@ export function AdminCustomersComponent() {
           onCreated={() => void mutateCustomers()}
         />
       ) : null}
-      {canWriteCustomer && isEditOpen && branchId && detailedCustomer ? (
+      {canWriteCustomer && editing && branchId ? (
         <CustomerEditModal
-          customer={detailedCustomer}
+          customer={editing}
           submitting={editSubmitting}
           error={editError}
-          onClose={() => setIsEditOpen(false)}
+          onClose={() => setEditing(null)}
           onConfirm={async (patch) => {
             setEditSubmitting(true);
             setEditError(null);
             try {
               const updated = await adminService.updateCustomer(
                 branchId,
-                detailedCustomer.id,
+                editing.id,
                 patch,
-                detailedCustomer.version,
+                editing.version,
               );
               await customerDetail.mutate(updated, { revalidate: false });
               notifySuccess(tc("customerUpdated"));
-              setIsEditOpen(false);
+              setEditing(null);
               void mutateCustomers();
             } catch (thrown) {
               setEditError(

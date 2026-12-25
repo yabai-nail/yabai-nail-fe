@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminEmptySelection } from "@/components/blocks/admin/AdminEmptySelection";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
-import { resolveVisibleSelection } from "@/lib/admin-selection";
 import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import {
@@ -204,7 +203,7 @@ export function AdminAppointmentsComponent({
   initialCustomerId,
 }: Readonly<{
   initialCreate?: boolean;
-  /** Deep-link target from dashboard drill-down; overrides the first-row default. */
+  /** Deep-link target from dashboard drill-down. */
   initialSelectedId?: string;
   initialCustomerId?: string;
 }>) {
@@ -300,7 +299,11 @@ export function AdminAppointmentsComponent({
   // DEFAULT_APPOINTMENT_DATE — the date the demo fixtures were written for —
   // so the screen asked the API for 16/08/2026 and looked empty forever.
   const [status, setStatus] = useState<AppointmentStatusFilter>("all");
-  const [selectedId, setSelectedId] = useState(initialSelectedId ?? "");
+  // The visit someone clicked, linked to or just created, never one picked for them. It belongs to
+  // the branch it was opened in; a link does not say which one.
+  const [opened, setOpened] = useState<{ readonly id: string; readonly branchId?: string | null } | null>(initialSelectedId ? { id: initialSelectedId } : null);
+  const selectedId = opened && (opened.branchId === undefined || opened.branchId === branchId) ? opened.id : null;
+  const setSelectedId = (id: string) => setOpened({ id, branchId });
   // Deep-link: when the drill-down targets an appointment, jump the calendar
   // to its day so the detail panel resolves once the row loads. React 19
   // adjust-state-on-input pattern instead of useEffect + setState.
@@ -324,8 +327,12 @@ export function AdminAppointmentsComponent({
     const inRange = getAppointmentsInRange(appointments, viewRange.start, viewRange.end);
     return status === "all" ? inRange : inRange.filter((appointment) => appointment.status === status);
   }, [appointments, status, viewRange]);
-  const visibleSelection = resolveVisibleSelection(visibleCalendarAppointments, selectedId);
-  const selectedPhotoDetail = useAdminAppointment(branchId, visibleSelection?.id ?? null);
+  const selectedPhotoDetail = useAdminAppointment(branchId, selectedId);
+  // A visit that left the calendar's range stays open from its own detail read, so an open dialog
+  // keeps acting on it instead of on a neighbour.
+  const visibleSelection = appointments.find((row) => row.id === selectedId)
+    ?? (selectedId && selectedPhotoDetail.data?.id === selectedId ? toFixtureAppointment(selectedPhotoDetail.data, lookups, t, timeZone) : null);
+  const reloadSelected = () => { void selectedPhotoDetail.mutate(); void mutateAppointments(); };
   const selectedAppointment = visibleSelection && withCheckoutNames(visibleSelection, selectedPhotoDetail.data);
   const withSelectedNames = (rows: ReadonlyArray<Appointment>) =>
     rows.map((row) => (row.id === selectedAppointment?.id ? selectedAppointment : row));
@@ -355,7 +362,7 @@ export function AdminAppointmentsComponent({
         },
         selectedAppointment.version,
       ).catch((thrown: unknown) => {
-        if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+        if (isStaleAppointmentRefusal(thrown)) reloadSelected();
         throw thrown;
       });
       await selectedPhotoDetail.mutate();
@@ -410,7 +417,7 @@ export function AdminAppointmentsComponent({
     } catch (thrown) {
       setLifecycleError(explain(thrown, t("error.lifecycle")));
       // Changed on another device: reload so the panel offers what the status allows now.
-      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+      if (isStaleAppointmentRefusal(thrown)) reloadSelected();
     } finally {
       setLifecyclePending(null);
     }
@@ -440,11 +447,11 @@ export function AdminAppointmentsComponent({
       if (thrown instanceof ApiClientError && thrown.code === "INVALID_APPOINTMENT_TRANSITION") {
         // The visit finished, was cancelled or expired elsewhere: reload so the panel shows its status.
         setAssignError(t("error.assignClosed"));
-        void mutateAppointments();
+        reloadSelected();
         return;
       }
       setAssignError(explain(thrown, t("error.assign")));
-      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+      if (isStaleAppointmentRefusal(thrown)) reloadSelected();
     } finally {
       setAssignSubmitting(false);
     }
@@ -469,10 +476,10 @@ export function AdminAppointmentsComponent({
       );
       notifySuccess(tc("actualServicesUpdated"));
       setIsActualOpen(false);
-      void mutateAppointments();
+      reloadSelected();
     } catch (thrown) {
       setActualError(explain(thrown, t("error.actualServices")));
-      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+      if (isStaleAppointmentRefusal(thrown)) reloadSelected();
     } finally {
       setActualSubmitting(false);
     }
@@ -514,11 +521,12 @@ export function AdminAppointmentsComponent({
         selectedAppointment.version,
       );
       notifySuccess(tc("appointmentCancelled"));
+      void selectedPhotoDetail.mutate();
       await mutateAppointments();
       setIsCancelOpen(false);
     } catch (thrown) {
       setCancelError(explain(thrown, t("error.cancel")));
-      if (isStaleAppointmentRefusal(thrown)) void mutateAppointments();
+      if (isStaleAppointmentRefusal(thrown)) reloadSelected();
     } finally {
       setCancelPending(false);
     }
