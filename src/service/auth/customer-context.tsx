@@ -15,7 +15,11 @@ import {
   readCustomerSession,
   writeCustomerSession,
 } from "./customer-session-store";
-import { createCustomerTokenRefresher } from "./customer-token-refresher";
+import {
+  createCustomerTokenRefresher,
+  isCustomerSessionDead,
+  refreshCustomerSessionOnce,
+} from "./customer-token-refresher";
 import { authService } from "./service";
 import type {
   AuthenticatedCustomer,
@@ -99,31 +103,37 @@ export function CustomerAuthProvider({ children }: Readonly<{ children: ReactNod
     }
   }, [clearSession]);
 
-  // Exchange the stored refresh token for a live access token on boot. A
-  // failure here means the token was revoked, rotated behind our back, or
-  // simply expired — all of which mean "sign in again".
+  // Retry transient boot failures when connectivity or focus returns.
   useEffect(() => {
+    if (status === "authenticated") return;
     let cancelled = false;
-    void (async () => {
+    const restore = async () => {
       const stored = readCustomerSession();
       if (!stored) {
-        if (!cancelled) clearSession();
+        clearSession();
         return;
       }
       try {
-        const session = await authService.refreshSession({
-          refreshToken: stored.refreshToken,
-        });
+        const session = await refreshCustomerSessionOnce(stored.refreshToken);
+        if (!cancelled) adoptSession(session);
+      } catch (error) {
         if (cancelled) return;
-        adoptSession(session);
-      } catch {
-        if (!cancelled) clearSession();
+        if (isCustomerSessionDead(error)) clearSession();
+        else setStatus("anonymous");
       }
-    })();
+    };
+    if (status === "restoring") {
+      void restore();
+    } else if (readCustomerSession()) {
+      window.addEventListener("online", restore);
+      window.addEventListener("focus", restore);
+    }
     return () => {
       cancelled = true;
+      window.removeEventListener("online", restore);
+      window.removeEventListener("focus", restore);
     };
-  }, [adoptSession, clearSession]);
+  }, [adoptSession, clearSession, status]);
 
   // Hand the API client a way to renew the access token when it expires an
   // hour into the visit, so a signed-in customer can still book (CLIENT-53).

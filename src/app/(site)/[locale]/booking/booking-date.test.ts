@@ -11,11 +11,11 @@ describe("bookingCalendarDate", () => {
     expect(bookingCalendarDate(now, "UTC")).toBe("2026-09-21");
   });
 
-  it("uses the local calendar fields when no valid branch timezone is available", () => {
-    const localNow = new Date(2026, 8, 22, 0, 15);
+  it("uses Tokyo when the branch timezone is missing or invalid", () => {
+    const now = new Date("2026-09-21T15:00:00.000Z");
 
-    expect(bookingCalendarDate(localNow)).toBe("2026-09-22");
-    expect(bookingCalendarDate(localNow, "Not/A-Timezone")).toBe("2026-09-22");
+    expect(bookingCalendarDate(now)).toBe("2026-09-22");
+    expect(bookingCalendarDate(now, "Not/A-Timezone")).toBe("2026-09-22");
   });
 });
 

@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 import { _ActionBar, isBookingPath } from "./ActionBar";
 import { _ShellNav, type ShellNavData } from "./component";
 
+const route = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", async (load) => ({
+  ...(await load<object>()),
+  useSearchParams: () => new URLSearchParams(route.search),
+}));
+
 const on = {
   toggleTheme: vi.fn(),
   toggleMenu: vi.fn(),
@@ -208,6 +214,17 @@ describe("customer header in Japanese", () => {
 });
 
 describe("phone action bar", () => {
+  it("keeps only the selected branch in both booking links", () => {
+    route.search = "branchId=branch-b&serviceId=old";
+    try {
+      const href = 'href="/vi/booking/services?branchId=branch-b"';
+      expect(render()).toContain(href);
+      expect(renderSite(<_ActionBar label="Quick" bookingLabel="Book" />)).toContain(href);
+    } finally {
+      route.search = "";
+    }
+  });
+
   it("is one full-width Đặt lịch, with no language switcher", () => {
     expect(renderSite(<_ActionBar label="Đặt lịch nhanh" bookingLabel="Đặt lịch" />)).toBe(
       '<nav aria-label="Đặt lịch nhanh" class="site-actionbar"><a class="site-btn site-btn--primary site-btn--block" href="/vi/booking/services">Đặt lịch</a></nav>',

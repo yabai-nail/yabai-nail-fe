@@ -6,17 +6,19 @@ import { formatPrice } from "@/components/site/format";
 import { useSiteLocale } from "@/i18n/site/use-site-locale";
 import type { BranchServiceAddonGroup } from "@/service";
 
-import { minimumSelections } from "./public-booking-addons";
+import { minimumSelections, togglePublicAddonSelection } from "./public-booking-addons";
 
 interface PublicServiceAddonPickerProps {
   readonly groups: ReadonlyArray<BranchServiceAddonGroup>;
   readonly selectedOptionIds: ReadonlyArray<string>;
+  readonly disabled?: boolean;
   readonly onToggle: (groupCode: string, optionId: string) => void;
 }
 
 export function PublicServiceAddonPicker({
   groups,
   selectedOptionIds,
+  disabled,
   onToggle,
 }: PublicServiceAddonPickerProps) {
   const t = useTranslations("site.booking.addons");
@@ -54,15 +56,20 @@ export function PublicServiceAddonPicker({
             <div className="grid gap-3 sm:grid-cols-2">
               {group.options.map((option) => {
                 const active = selected.has(option.id);
+                // At the limit, replacements (including "none") can still be valid.
+                const blocked = !option.available || (
+                  group.selectionMode === "MULTIPLE" && !active && count >= group.maxSelections &&
+                  togglePublicAddonSelection([group], group.code, option.id, selectedOptionIds) === selectedOptionIds
+                );
                 return (
                   <button
                     key={option.id}
                     type="button"
-                    disabled={!option.available}
+                    disabled={disabled || blocked}
                     aria-pressed={active}
                     onClick={() => onToggle(group.code, option.id)}
                     className={`site-chip min-h-12 flex-wrap justify-between gap-3 px-4 py-3 text-left ${
-                      !option.available
+                      blocked
                         ? "cursor-not-allowed border-[var(--site-rule)] text-muted"
                         : active
                           ? "border-accent bg-accent-soft text-foreground"

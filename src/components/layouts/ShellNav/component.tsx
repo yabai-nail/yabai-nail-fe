@@ -7,8 +7,9 @@ import {
 import { Link } from "@/i18n/site/navigation";
 import type { RefObject } from "react";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { ButtonLink, LanguageSwitcher } from "@/components/site";
+import { LanguageSwitcher } from "@/components/site";
 import type { SiteBranch } from "@/components/site/data";
+import { BookingLink } from "./BookingLink";
 import { MobileMenu } from "./MobileMenu";
 
 /** One destination shown in the primary navigation. */
@@ -156,13 +157,13 @@ export const _ShellNav = ({ props, on, menuButtonRef }: ShellNavProps) => {
               </span>
             ) : null}
 
-            <ButtonLink
+            <BookingLink
               href={props.bookingHref}
               ariaCurrent={props.isBookingCurrent ? "page" : undefined}
               className="site-header-book"
             >
               {props.bookingLabel}
-            </ButtonLink>
+            </BookingLink>
 
             <button
               ref={menuButtonRef}

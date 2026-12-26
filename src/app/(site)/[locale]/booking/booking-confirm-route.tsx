@@ -18,6 +18,7 @@ import {
   DataText,
   EmptyState,
   ErrorState,
+  LoadingText,
   PageHead,
   PriceTag,
   SITE_RICH_TAGS,
@@ -79,7 +80,7 @@ const BookingConfirmRoute = () => {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<
-    null | { code: string; startsAt: string; timeZone: string | null }
+    null | { code: string; startsAt: string; timeZone: string | null; total?: number }
   >(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   // One submitter per page: it remembers a half-finished booking so a retry
@@ -101,23 +102,40 @@ const BookingConfirmRoute = () => {
   const serviceIdsQuery = bookingServiceIds.join(",");
   const addonSelectionComplete =
     !loadingAddons && !addonsError && addonConfiguration !== undefined && addonSelection.complete;
-  const { data: staffList } = useBranchEligibleStaff(
+  const {
+    data: staffList,
+    isLoading: loadingStaff,
+    error: staffError,
+    mutate: refreshStaff,
+  } = useBranchEligibleStaff(
     addonSelectionComplete ? branchId : null,
     serviceIdsQuery ? { serviceIds: serviceIdsQuery } : undefined,
   );
 
   useEffect(() => {
-    // Defer until after hydration so the server's timezone can never become the
-    // browser default. Re-run when branch data supplies the business timezone.
-    const timer = window.setTimeout(() => {
-      const today = bookingCalendarDate(new Date(), branch?.timezone);
-      setMinimumDate(today);
-      setMaximumDate(addBookingDays(today, BOOKING_WINDOW_DAYS));
-      setDate((current) =>
-        !customerChangedDate.current || !current || current < today ? today : current,
-      );
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let timer: number;
+    let previousDay = "";
+    const updateCalendar = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      const today = bookingCalendarDate(now, branch?.timezone);
+      if (today !== previousDay) {
+        previousDay = today;
+        setMinimumDate(today);
+        setMaximumDate(addBookingDays(today, BOOKING_WINDOW_DAYS));
+        setDate((current) =>
+          !customerChangedDate.current || !current || current < today ? today : current,
+        );
+      }
+      // Check at minute boundaries so midnight is observed in the branch's zone.
+      timer = window.setTimeout(updateCalendar, 60_000 - (now.getTime() % 60_000));
+    };
+    timer = window.setTimeout(updateCalendar, 0);
+    document.addEventListener("visibilitychange", updateCalendar);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateCalendar);
+    };
   }, [branch?.timezone]);
 
   const availabilityQuery = useMemo(() => {
@@ -136,8 +154,6 @@ const BookingConfirmRoute = () => {
   // Slot times are shown in the zone the API built them in (QUESTION-CLIENT-13).
   const slotTimeZone = availability?.branchTimeZone ?? branch?.timezone ?? null;
   const selectedSlot = chosenStartAt(slotPick, availabilityQuery);
-  // Read from the latest availability, so a booking uses the slot's current staff options.
-  const chosenSlot = slots.find((slot) => slot.startAt === selectedSlot && slot.available) ?? null;
 
   // The menu's sale object, so this step shows the price the menu showed (CLIENT-8).
   const sale = service ? (toSiteService(service, locale)?.sale ?? null) : null;
@@ -145,11 +161,6 @@ const BookingConfirmRoute = () => {
   const shownTotal = service
     ? (onSale ? onSale.price : service.price) + addonSelection.addedPrice
     : 0;
-  // After a refused press, the server's price for this very draft replaces the menu's.
-  const repricedTotal =
-    branchId && chosenSlot
-      ? booking.repricedTotal({ branchId, serviceIds: bookingServiceIds, slot: chosenSlot, staffId })
-      : null;
 
   // Missing route params → send the customer back to step 1 with a note.
   if (!branchId || !serviceId) {
@@ -185,6 +196,9 @@ const BookingConfirmRoute = () => {
         <SiteWrap className="pb-[calc(var(--site-padb)+var(--site-bar))]">
           <div className="measure">
             <p className="site-rule-bottom t-body py-6 font-medium">{when}</p>
+            {confirmation.total != null ? (
+              <p className="site-rule-bottom py-6"><PriceTag price={confirmation.total} /></p>
+            ) : null}
             <p className="site-rule-bottom t-small break-words py-6 text-muted">
               {t("confirmation.bookingNumber", { id: confirmation.code })}
             </p>
@@ -215,6 +229,10 @@ const BookingConfirmRoute = () => {
     );
   }
 
+  const draft = { branchId, serviceIds: bookingServiceIds, staffId, shownTotal, phone, note };
+  const chosenSlot = booking.heldSlot(draft, selectedSlot)
+    ?? slots.find((slot) => slot.startAt === selectedSlot && slot.available);
+  const repricedTotal = chosenSlot ? booking.repricedTotal({ ...draft, slot: chosenSlot }) : null;
   const canSubmit =
     Boolean(chosenSlot) &&
     addonSelectionComplete &&
@@ -227,18 +245,11 @@ const BookingConfirmRoute = () => {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const booked = await booking.submit({
-        branchId,
-        serviceIds: bookingServiceIds,
-        slot: chosenSlot,
-        staffId,
-        shownTotal,
-        phone,
-        note,
-      });
+      const booked = await booking.submit({ ...draft, slot: chosenSlot });
       setConfirmation({
         code: appointmentCode(booked.id),
         startsAt: booked.startsAt,
+        total: booked.total,
         timeZone: booked.branchTimeZone ?? slotTimeZone,
       });
     } catch (error) {
@@ -311,10 +322,11 @@ const BookingConfirmRoute = () => {
           <PublicServiceAddonPicker
             groups={addonGroups}
             selectedOptionIds={selectedOptionIds}
+            disabled={submitting}
             onToggle={(groupCode, optionId) => {
-              setSelectedOptionIds((current) =>
-                togglePublicAddonSelection(addonGroups, groupCode, optionId, current),
-              );
+              const next = togglePublicAddonSelection(addonGroups, groupCode, optionId, selectedOptionIds);
+              if (next === selectedOptionIds) return;
+              setSelectedOptionIds(next);
               setStaffId(null);
               setSlotPick(null);
             }}
@@ -324,9 +336,18 @@ const BookingConfirmRoute = () => {
         {/* Staff picker */}
         <section aria-label={t("stepTwo.staffLabel")} className="mt-8">
           <h2 className="t-name">{t("stepTwo.staffHeading")}</h2>
+          {loadingStaff ? (
+            <p role="status" className="t-body mt-4 text-muted"><LoadingText /></p>
+          ) : staffError ? (
+            <ErrorState
+              title={t.has("stepTwo.staffError") ? t("stepTwo.staffError") : t("errors.network")}
+              onRetry={() => void refreshStaff()}
+            />
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
+              disabled={submitting}
               aria-pressed={staffId === null}
               onClick={() => {
                 setStaffId(null);
@@ -344,6 +365,7 @@ const BookingConfirmRoute = () => {
               <button
                 type="button"
                 key={staff.id}
+                disabled={submitting}
                 aria-pressed={staffId === staff.id}
                 onClick={() => {
                   setStaffId(staff.id);
@@ -368,6 +390,7 @@ const BookingConfirmRoute = () => {
             <span className="t-label">{t("stepTwo.date")}</span>
             <input
               type="date"
+              disabled={submitting}
               value={date}
               min={minimumDate || undefined}
               max={maximumDate || undefined}
@@ -410,7 +433,7 @@ const BookingConfirmRoute = () => {
                     <li key={slot.startAt}>
                       <button
                         type="button"
-                        disabled={disabled}
+                        disabled={submitting || disabled}
                         aria-pressed={selected}
                         onClick={() => setSlotPick(slotChoice(availabilityQuery, slot.startAt))}
                         className={`site-chip w-full justify-center px-3 py-2 tabular-nums ${
@@ -439,6 +462,7 @@ const BookingConfirmRoute = () => {
               <span className="t-label text-foreground">{t("stepTwo.name")}</span>
               <input
                 type="text"
+                disabled={submitting}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t("stepTwo.namePlaceholder")}
@@ -449,6 +473,7 @@ const BookingConfirmRoute = () => {
               <span className="t-label text-foreground">{t("stepTwo.phone")}</span>
               <input
                 type="tel"
+                disabled={submitting}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder={t("stepTwo.phonePlaceholder")}
@@ -459,6 +484,7 @@ const BookingConfirmRoute = () => {
           <label className="mt-4 flex flex-col gap-2">
             <span className="t-label text-foreground">{t("stepTwo.note")}</span>
             <textarea
+              disabled={submitting}
               value={note}
               onChange={(event) => setNote(event.target.value)}
               rows={2}
