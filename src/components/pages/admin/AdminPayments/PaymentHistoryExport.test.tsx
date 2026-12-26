@@ -17,7 +17,7 @@ vi.mock("@/service", () => ({
   useAdminBranch: () => ({ branchId: "branch-1" }),
   useAdminBranchDetail: () => ({ data: { id: "branch-1", name: "HIRO", timezone: "Asia/Tokyo" } }),
   useAdminPermission: () => service.canRead,
-  useAdminPayments: (branchId: string | null, query: unknown) => { service.payments(branchId, query); return { data: { items: [] }, isLoading: false, mutate: vi.fn() }; },
+  useAdminPayments: service.payments,
   useAdminReportExport: (exportId: string | null) => service.exportStatus(exportId),
 }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
@@ -31,9 +31,27 @@ const exportButton = () => screen.getByRole("button", { name: /Xuất Excel/ });
 
 beforeEach(() => {
   service.canRead = true;
+  service.payments.mockReturnValue({ data: { items: [] }, isLoading: false, mutate: vi.fn() });
   service.exportStatus.mockReturnValue({ data: undefined, mutate: vi.fn() });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("payment history summary", () => {
+  it.each([
+    { isLoading: true, data: undefined },
+    { isLoading: false, data: { items: [] }, error: new Error("failed") },
+  ])("shows placeholders until the list loads successfully", (result) => {
+    service.payments.mockReturnValue(result);
+    show();
+    expect(screen.getAllByText("\u2014")).toHaveLength(4);
+  });
+
+  it("shows zero totals for a successfully loaded empty list", () => {
+    show();
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getAllByText("\u00a50")).toHaveLength(3);
+  });
+});
 
 describe("payment history Excel export", () => {
   it("queues PAYMENT_HISTORY with exactly the list's current filters", async () => {

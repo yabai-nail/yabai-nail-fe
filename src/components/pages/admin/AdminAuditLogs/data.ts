@@ -1,5 +1,6 @@
 import type { Translator } from "@/i18n/config";
 import type { AdminAuditLog } from "@/service";
+import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { matchesSearch } from "@/lib/admin-search";
 
 export type AuditEntry = {
@@ -8,13 +9,14 @@ export type AuditEntry = {
   readonly actor: string;
   readonly target: string;
   readonly branch?: string;
+  readonly timeZone?: string;
   readonly createdAt: string;
 };
 
 /** Tên hiển thị tra được từ các danh sách chạy song song (tài khoản / chi nhánh). */
 export type AuditLookups = {
   readonly accounts?: ReadonlyMap<string, { readonly displayName?: string; readonly role?: string }>;
-  readonly branches?: ReadonlyMap<string, { readonly name?: string }>;
+  readonly branches?: ReadonlyMap<string, { readonly name?: string; readonly timezone?: string }>;
   readonly staff?: ReadonlyMap<string, { readonly displayName?: string }>;
   readonly services?: ReadonlyMap<string, { readonly name?: string }>;
 };
@@ -86,14 +88,15 @@ export function adaptAuditLog(log: AdminAuditLog, lookups: AuditLookups, t: Tran
 
   const metadataBranchId = (log.metadata as { branchId?: unknown } | undefined)?.branchId;
   const branchId = typeof metadataBranchId === "string" ? metadataBranchId : undefined;
-  const branchName = branchId ? lookups.branches?.get(branchId)?.name : undefined;
+  const branch = branchId ? lookups.branches?.get(branchId) : undefined;
 
   return {
     id: log.id,
     action: log.action,
     actor,
     target,
-    branch: branchId ? (branchName ?? t("unknownBranch")) : undefined,
+    branch: branchId ? (branch?.name ?? t("unknownBranch")) : undefined,
+    timeZone: branch?.timezone,
     createdAt: log.createdAt,
   };
 }
@@ -118,10 +121,11 @@ export function filterAuditEntries(
 
 export { paginate } from "@/lib/admin-pagination";
 
-export function formatAuditTime(iso: string): string {
+export function formatAuditTime(iso: string, locale: string, timeZone: string = SALON_TIME_ZONE): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("vi-VN", {
+  return date.toLocaleString(locale, {
+    timeZone,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

@@ -18,7 +18,7 @@ export type PaymentSettlementSummary = Readonly<{
   cashChange: number | null;
 }>;
 
-export function InvoicePreviewModal({ invoice, branchId, totals, settlement, onClose }: Readonly<{ invoice: CheckoutInvoice; branchId: string; totals: PaymentTotals; settlement?: PaymentSettlementSummary | null; onClose: () => void }>) {
+export function InvoicePreviewModal({ invoice, branchId, totals, settlement, paymentsFailed, onClose }: Readonly<{ invoice: CheckoutInvoice; branchId: string; totals: PaymentTotals; settlement: PaymentSettlementSummary | null; paymentsFailed?: boolean; onClose: () => void }>) {
   const t = useTranslations("admin.payments");
   const format = useFormatter();
   const tMethod = useTranslations("admin.paymentMethod");
@@ -26,11 +26,13 @@ export function InvoicePreviewModal({ invoice, branchId, totals, settlement, onC
   const branch = useAdminBranchDetail(branchId);
   const when = t("invoice.at", { date: invoice.appointment.date, time: invoice.appointment.time });
   // Never print a partial receipt or a cached branch from a different appointment.
-  if (branch.error || !branch.data || branch.data.id !== branchId || !branch.data.name.trim() || !branch.data.address?.trim()) {
-    return <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}><Modal.Backdrop><Modal.Container size="md"><Modal.Dialog><Modal.Header><Modal.Heading>{t("invoice.title")}</Modal.Heading></Modal.Header><Modal.Body><p role={branch.isLoading ? "status" : "alert"}>{tBranch(branch.isLoading ? "loading" : "loadFailed")}</p></Modal.Body><Modal.Footer><Button onPress={onClose}>{t("invoice.close")}</Button><Button isDisabled onPress={onClose}>{t("invoice.print")}</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>;
+  if (!settlement || branch.error || !branch.data || branch.data.id !== branchId || !branch.data.name.trim() || !branch.data.address?.trim()) {
+    const loading = !settlement ? !paymentsFailed : branch.isLoading;
+    const message = !settlement ? t(loading ? "history.loading" : "history.loadFailed") : tBranch(loading ? "loading" : "loadFailed");
+    return <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}><Modal.Backdrop><Modal.Container size="md"><Modal.Dialog><Modal.Header><Modal.Heading>{t("invoice.title")}</Modal.Heading></Modal.Header><Modal.Body><p role={loading ? "status" : "alert"}>{message}</p></Modal.Body><Modal.Footer><Button onPress={onClose}>{t("invoice.close")}</Button><Button isDisabled onPress={onClose}>{t("invoice.print")}</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>;
   }
 
-  const paid = settlement && settlement.status !== "unpaid";
+  const paid = settlement.status !== "unpaid";
   const otherDiscount = Math.max(0, totals.discount - invoice.pointsRequested);
   const paidAt = settlement?.paidAt ? format.dateTime(new Date(settlement.paidAt), { dateStyle: "short", timeStyle: "short", timeZone: branch.data.timezone ?? "Asia/Tokyo" }) : null;
   const statusLabel = settlement?.status === "paid" ? t("invoice.statusPaid") : settlement?.status === "partially_refunded" ? t("invoice.statusPartiallyRefunded") : settlement?.status === "refunded" ? t("invoice.statusRefunded") : t("invoice.statusUnpaid");

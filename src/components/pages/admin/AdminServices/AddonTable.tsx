@@ -12,8 +12,7 @@ import type { ServiceListState } from "./useServiceListState";
 /**
  * The add-on catalogue as one table, built like the services table beside it: sortable
  * headers, a group column that filters the way the category column does, and the same
- * show/hide switch. The group is a property of the add-on itself (`addonGroup`) and has no
- * display name of its own yet, so the raw code is what the column shows.
+ * show/hide switch. The column and filter share the same group labels.
  */
 export function AddonTable({
   services,
@@ -43,6 +42,7 @@ export function AddonTable({
   onDelete?: (service: SalonService) => void;
 }>) {
   const t = useTranslations("admin.services");
+  const groupLabels = new Map(groupOptions.map(({ value, label }) => [value, label]));
   const sortProps = { sort: list.sort, onSortChange: list.setSort };
   return (
     <div className="overflow-x-auto">
@@ -91,7 +91,7 @@ export function AddonTable({
                 </div>
               </td>
               <td className="whitespace-nowrap px-3 py-2">
-                <span className="rounded-md bg-admin-soft px-2 py-1 font-mono text-xs text-admin-ink">{addon.addonGroup ?? UNGROUPED}</span>
+                <span className="rounded-md bg-admin-soft px-2 py-1 text-xs text-admin-ink">{groupLabels.get(addon.addonGroup ?? UNGROUPED)}</span>
               </td>
               <td className="whitespace-nowrap px-3 py-2 font-semibold">{formatMoney(addon.price)}<ServiceTierNote service={addon} tierNames={tierNames} /></td>
               <td className="whitespace-nowrap px-3 py-2">{t("table.durationValue", { minutes: addon.durationMinutes })}</td>

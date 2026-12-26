@@ -8,6 +8,8 @@ const harness = vi.hoisted(() => ({
   setStaffSkills: vi.fn(),
   mutateSkills: vi.fn(),
   skillsVersion: 4,
+  skillsError: false,
+  skillsLoading: false,
   canWrite: true,
 }));
 
@@ -38,8 +40,8 @@ vi.mock("@/service", () => ({
   },
   adminService: { setStaffSkills: harness.setStaffSkills },
   useAdminPermission: () => harness.canWrite,
-  useAdminServices: () => ({ data: { items: [{ id: "gel", name: "Gel", active: true }, { id: "old", name: "Old", active: false }] } }),
-  useStaffSkills: () => ({ data: { staffId: "s1", skills: [{ skillId: "gel" }, { skillId: "old" }], version: harness.skillsVersion }, mutate: harness.mutateSkills }),
+  useAdminServices: () => ({ data: { items: [{ id: "gel", name: "Gel", active: true, durationMinutes: 90 }, { id: "old", name: "Old", active: false }] } }),
+  useStaffSkills: () => ({ error: harness.skillsError, isLoading: harness.skillsLoading, data: { staffId: "s1", skills: [{ skillId: "gel" }, { skillId: "old" }], version: harness.skillsVersion }, mutate: harness.mutateSkills }),
 }));
 
 import { ApiClientError } from "@/service";
@@ -80,11 +82,28 @@ beforeEach(() => {
   harness.preset = { 0: new Set(["gel"]) };
   harness.writes = [];
   harness.skillsVersion = 4;
+  harness.skillsError = false;
+  harness.skillsLoading = false;
   harness.canWrite = true;
   vi.clearAllMocks();
 });
 
 describe("saving skills (C3, CLIENT-21, CLIENT-25)", () => {
+  it.each(["loading", "failed"])("blocks a pending edit while the skills read is %s", (state) => {
+    harness.skillsError = state === "failed";
+    harness.skillsLoading = state === "loading";
+    const tree = StaffSkillsPanel({ staffId: "s1" });
+    expect(JSON.stringify(tree)).toContain(harness.skillsError ? "error" : "compensation.loading");
+    expect(findButton(tree, "skills.clearAll")).toBeUndefined();
+    expect(findButton(tree, "skills.selectAll")).toBeUndefined();
+    findButton(tree, "skills.submit")!();
+    expect(harness.setStaffSkills).not.toHaveBeenCalled();
+  });
+
+  it("uses the translated service duration", () => {
+    expect(JSON.stringify(StaffSkillsPanel({ staffId: "s1" }))).toContain("durationValue(minutes=90)");
+  });
+
   it.each([
     ["unchanged", null, false, true],
     ["edited", new Set(["gel"]), false, true],

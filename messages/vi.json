@@ -1503,6 +1503,7 @@
         "featuredRequiresPublic": "Bật công khai trước khi chọn dịch vụ nổi bật."
       },
       "addonsTab": {
+        "groups": { "NAIL_REMOVAL": "Tháo móng", "CHARM": "Đính charm", "ART": "Vẽ móng" },
         "label": "Tùy chọn bổ sung",
         "description": "Các tùy chọn khách có thể thêm vào một dịch vụ, nhóm theo mã nhóm. Việc gán tùy chọn cho từng dịch vụ nằm trong màn chỉnh sửa dịch vụ đó.",
         "create": "Tạo tùy chọn",

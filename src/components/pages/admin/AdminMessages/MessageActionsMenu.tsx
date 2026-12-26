@@ -5,7 +5,7 @@ import { Button, Dropdown, Modal } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { notifySuccess } from "@/lib/app-toast";
+import { notifyError, notifySuccess } from "@/lib/app-toast";
 import type { ChatTextMessage } from "./data";
 import { availableMessageActions, type MessageActionKey } from "./message-actions";
 
@@ -30,9 +30,14 @@ export function MessageActionsMenu({
 
   const icons: Record<MessageActionKey, typeof TrashIcon> = { copy: DocumentDuplicateIcon, recall: ArrowUturnLeftIcon, hide: TrashIcon };
 
-  const choose = (key: MessageActionKey) => {
+  const choose = async (key: MessageActionKey) => {
     if (key === "copy") {
-      void navigator.clipboard?.writeText(message.content).then(() => notifySuccess(t("copied")), () => undefined);
+      try {
+        await navigator.clipboard.writeText(message.content);
+        notifySuccess(t("copied"));
+      } catch {
+        notifyError(t("copy"), t("failed"));
+      }
       return;
     }
     setConfirming(key);
@@ -54,12 +59,12 @@ export function MessageActionsMenu({
       <Dropdown onOpenChange={(open) => { if (open) setNow(Date.now()); }}>
         <Dropdown.Trigger
           aria-label={t("menu")}
-          className="grid size-7 shrink-0 place-items-center rounded-full text-admin-muted opacity-0 outline-none transition-opacity hover:bg-admin-soft hover:text-admin-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-admin-accent group-hover:opacity-100 aria-expanded:opacity-100"
+          className="grid size-7 shrink-0 place-items-center rounded-full text-admin-muted opacity-0 any-pointer-coarse:opacity-100 outline-none transition-opacity hover:bg-admin-soft hover:text-admin-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-admin-accent group-hover:opacity-100 aria-expanded:opacity-100"
         >
           <EllipsisHorizontalIcon aria-hidden className="size-5" />
         </Dropdown.Trigger>
         <Dropdown.Popover placement="bottom" className="admin-shell">
-          <Dropdown.Menu aria-label={t("menu")} onAction={(key) => choose(String(key) as MessageActionKey)}>
+          <Dropdown.Menu aria-label={t("menu")} onAction={(key) => void choose(String(key) as MessageActionKey)}>
             {actions.map((key) => {
               const Icon = icons[key];
               return (

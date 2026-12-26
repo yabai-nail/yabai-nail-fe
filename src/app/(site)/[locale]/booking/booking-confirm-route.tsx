@@ -17,6 +17,7 @@ import {
   ButtonLink,
   DataText,
   EmptyState,
+  ErrorState,
   PageHead,
   PriceTag,
   SITE_RICH_TAGS,
@@ -51,7 +52,12 @@ const BookingConfirmRoute = () => {
   const serviceId = params.get("serviceId");
 
   const { data: branch } = useBranch(branchId);
-  const { data: service, mutate: refreshService } = useBranchService(branchId, serviceId);
+  const {
+    data: service,
+    isLoading: loadingService,
+    error: serviceError,
+    mutate: refreshService,
+  } = useBranchService(branchId, serviceId);
   const {
     data: addonConfiguration,
     isLoading: loadingAddons,
@@ -191,9 +197,26 @@ const BookingConfirmRoute = () => {
     );
   }
 
+  if (!service) {
+    return (
+      <main id="main" className="flex-1">
+        <PageHead eyebrow={t("stepTwo.step")} title={t.rich("stepTwo.title", SITE_RICH_TAGS)} />
+        <SiteSection className="pt-0" busy={loadingService}>
+          {loadingService ? (
+            <p role="status" className="t-body">{t("stepOne.loading")}</p>
+          ) : (
+            <ErrorState
+              title={t(serviceError ? "stepOne.loadError" : "errors.serviceUnavailable")}
+              onRetry={() => void refreshService()}
+            />
+          )}
+        </SiteSection>
+      </main>
+    );
+  }
+
   const canSubmit =
     Boolean(chosenSlot) &&
-    Boolean(service) &&
     addonSelectionComplete &&
     name.trim().length >= 2 &&
     phone.trim().length >= 8 &&
@@ -283,9 +306,7 @@ const BookingConfirmRoute = () => {
         {loadingAddons ? (
           <p className="t-body mt-6 text-muted">{t("stepTwo.loadingAddons")}</p>
         ) : addonsError ? (
-          <p role="alert" className="t-body mt-6 text-danger">
-            {t("stepTwo.addonsError")}
-          </p>
+          <ErrorState title={t("stepTwo.addonsError")} onRetry={() => void refreshAddons()} />
         ) : (
           <PublicServiceAddonPicker
             groups={addonGroups}

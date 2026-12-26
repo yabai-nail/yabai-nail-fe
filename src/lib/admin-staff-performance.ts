@@ -9,6 +9,8 @@
 // second, and answers `null` rather than `0` when the field is absent — a
 // missing number and a real zero are different facts on a money screen.
 
+import { isoDateInTimeZone } from "./salon-date";
+
 export type StaffPerformanceRow = {
   readonly staffId: string;
   readonly displayName: string | null;
@@ -46,10 +48,8 @@ function readString(source: Record<string, unknown>, keys: ReadonlyArray<string>
 }
 
 /** `YYYY-MM` for the month `now` falls in — the `period` query the read model takes. */
-export function currentMonthPeriod(now: Date): string {
-  const year = now.getUTCFullYear();
-  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
+export function currentMonthPeriod(now: Date, timeZone?: string): string {
+  return isoDateInTimeZone(now, timeZone).slice(0, 7);
 }
 
 export function readStaffPerformanceRows(

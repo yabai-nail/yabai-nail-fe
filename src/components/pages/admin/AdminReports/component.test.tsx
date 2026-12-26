@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => ({
   customersQuery: undefined as unknown,
   exportStatus: undefined as { status: string; errorCode?: string } | undefined,
   create: vi.fn(),
+  download: vi.fn(),
 }));
 
 vi.mock("react", async (load) => ({
@@ -18,6 +19,7 @@ vi.mock("react", async (load) => ({
     const value = slot in harness.states ? harness.states[slot] : typeof initial === "function" ? (initial as () => unknown)() : initial;
     return [value, (next: unknown) => harness.writes.push({ slot, value: next })];
   },
+  useRef: (initial: unknown) => ({ current: initial }),
   useMemo: (compute: () => unknown) => compute(),
 }));
 vi.mock("next-intl", () => ({
@@ -29,7 +31,7 @@ vi.mock("@/lib/salon-date", async (load) => ({ ...await load<typeof import("@/li
 vi.mock("@/service", () => {
   const list = () => ({ data: { items: [] } });
   return {
-    adminService: { createReportExport: harness.create, reportExportDownloadUrl: vi.fn() },
+    adminService: { createReportExport: harness.create, reportExportDownloadUrl: harness.download },
     useAdminPermission: () => true,
     useAdminAccounts: list,
     useAdminBranchList: list,
@@ -107,6 +109,33 @@ describe("report exports", () => {
     (create.onPress as () => void)();
     await Promise.resolve();
     expect(harness.create).toHaveBeenCalledWith(expect.objectContaining({ reportType: "REVENUE_SUMMARY", locale: "en" }));
+  });
+
+  it.each(["QUEUED", "FAILED", "READY"])("only offers a link for a ready export (%s)", (status) => {
+    harness.exportStatus = { status };
+    const tree = render({ [SLOT.exportInfo]: { exportId: "e1", status: "QUEUED" } });
+    expect(Boolean(find(tree, (props) => props.children === "getLink"))).toBe(status === "READY");
+  });
+
+  it("ignores a creation that completes after a range change", async () => {
+    harness.create.mockResolvedValue({ exportId: "old", status: "READY" });
+    const tree = render();
+    (find(tree, (props) => props.children === "createExport")!.onPress as () => void)();
+    (find(tree, (props) => props.id === "report-to")!.onChange as (day: string) => void)("2026-12-01");
+    harness.writes = [];
+    await Promise.resolve();
+    expect(harness.writes).toEqual([]);
+  });
+
+  it("ignores a link that arrives after a tab change", async () => {
+    harness.download.mockResolvedValue({ signedUrl: "old" });
+    const tree = render({ [SLOT.exportInfo]: { exportId: "e1", status: "READY" } });
+    (find(tree, (props) => props.children === "getLink")!.onPress as () => void)();
+    expect(harness.download).toHaveBeenCalledWith("e1");
+    (find(tree, (props) => props.children === "kind.staff")!.onPress as () => void)();
+    harness.writes = [];
+    await Promise.resolve();
+    expect(harness.writes).toEqual([]);
   });
 
   it("names why a build failed (CLIENT-41)", () => {

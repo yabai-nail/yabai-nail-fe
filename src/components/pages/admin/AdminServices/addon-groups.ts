@@ -1,3 +1,4 @@
+import type { Translator } from "@/i18n/config";
 import type {
   AdminBranch,
   AdminServiceAddonConfigurationInput,
@@ -35,6 +36,14 @@ export type AddonSource = {
 
 /** Group code fallback for an add-on service created without one. */
 export const UNGROUPED = "OTHER";
+
+export function addonGroupLabel(code: string, t: Translator): string {
+  if (code === UNGROUPED) return t("paymentMethod.other");
+  const key = `services.addonsTab.groups.${code === "REMOVAL" ? "NAIL_REMOVAL" : code}`;
+  if (t.has(key)) return t(key);
+  // Custom codes are entered by the salon and may have no catalogue entry.
+  return code.slice(0, 1) + code.slice(1).toLowerCase().replaceAll("_", " ");
+}
 
 const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
 

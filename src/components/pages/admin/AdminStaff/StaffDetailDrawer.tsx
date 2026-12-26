@@ -46,6 +46,7 @@ function TabIndicator() {
 export function StaffDetailDrawer({
   member,
   branchId,
+  timeZone,
   period,
   members,
   onSelect,
@@ -55,6 +56,7 @@ export function StaffDetailDrawer({
 }: Readonly<{
   member: StaffMember;
   branchId?: string;
+  timeZone?: string;
   period: string;
   members: readonly { id: string; name: string }[];
   onSelect: (id: string) => void;
@@ -137,12 +139,12 @@ export function StaffDetailDrawer({
                       <StaffShiftsPanel branchId={branchId} staffId={member.id} />
                     </Tabs.Panel>
                     <Tabs.Panel id="performance" hidden={activeTab !== "performance"} shouldForceMount className={styles.panel}>
-                      <StaffPerformancePanel branchId={branchId} staffId={member.id} />
+                      <StaffPerformancePanel branchId={branchId} timeZone={timeZone} staffId={member.id} />
                     </Tabs.Panel>
                   </>
                 ) : null}
                 <Tabs.Panel id="orders" hidden={activeTab !== "orders"} shouldForceMount className={styles.panel}>
-                  <RecentOrdersTable branchId={member.branchId} staffId={member.id} staffName={member.name} />
+                  <RecentOrdersTable branchId={member.branchId} timeZone={timeZone} staffId={member.id} staffName={member.name} />
                 </Tabs.Panel>
               </div>
             </Drawer.Body>

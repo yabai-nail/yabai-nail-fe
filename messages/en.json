@@ -1503,6 +1503,7 @@
         "featuredRequiresPublic": "Make the service public before featuring it."
       },
       "addonsTab": {
+        "groups": { "NAIL_REMOVAL": "Nail removal", "CHARM": "Charms", "ART": "Nail art" },
         "label": "Add-ons",
         "description": "Options a customer can add to a service, grouped by group code. Assigning them to a service happens while editing that service.",
         "create": "New add-on",

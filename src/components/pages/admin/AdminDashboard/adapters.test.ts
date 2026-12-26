@@ -40,6 +40,8 @@ const t = Object.assign(
   { has: (key: string) => KNOWN_METHODS.has(key) },
 ) as unknown as Translator;
 
+const tStatus = Object.assign((key: string) => `status.${key}`, { has: () => true });
+
 /** Only the payment methods the catalogue actually names. */
 const KNOWN_METHODS = new Set(["cash", "card", "paypay", "bank_transfer", "transfer", "other"]);
 
@@ -131,7 +133,7 @@ describe("pendingAppointmentCount", () => {
     const kpi = { total: 3, confirmed: 0, inService: 0, completed: 2 };
     const [appointments] = buildDashboardMetrics(kpi, false, false, t, []);
     expect(appointments.detail).toBe("breakdown.line(confirmed=0,inService=0,completed=2,tail=)");
-    expect(buildActivityItems({ kpi, alerts: [] }, t)).toEqual([]);
+    expect(buildActivityItems({ kpi, alerts: [] }, t, tStatus)).toEqual([]);
   });
 });
 
@@ -301,7 +303,7 @@ describe("monthly summary", () => {
 
 describe("buildActivityItems", () => {
   it("returns nothing before the dashboard resolves", () => {
-    expect(buildActivityItems(undefined, t)).toEqual([]);
+    expect(buildActivityItems(undefined, t, tStatus)).toEqual([]);
   });
 
   it("derives pending-confirmation, alert and yesterday-revenue entries", () => {
@@ -309,7 +311,7 @@ describe("buildActivityItems", () => {
       kpi: fullKpi,
       alerts: [{ id: "a1", startsAt: "2026-08-24T03:00:00.000Z", status: "PENDING_CONFIRMATION" }],
       branchTimeZone: "Asia/Ho_Chi_Minh",
-    }, t);
+    }, t, tStatus);
 
     expect(items.map((item) => item.id)).toEqual([
       "pending-appointments",
@@ -317,12 +319,13 @@ describe("buildActivityItems", () => {
       "previous-revenue",
     ]);
     expect(items[0].title).toBe("alert.pendingTitle(count=1)");
+    expect(items[1].detail).toBe("status.PENDING");
     expect(items[1].time).toBe("10:00");
     expect(items[2].detail).toContain("6.630.000");
   });
 
   it("emits an empty feed when nothing needs attention", () => {
-    expect(buildActivityItems({ kpi: bareKpi, alerts: [] }, t)).toEqual([]);
+    expect(buildActivityItems({ kpi: bareKpi, alerts: [] }, t, tStatus)).toEqual([]);
   });
 });
 

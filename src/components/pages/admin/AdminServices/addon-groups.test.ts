@@ -1,6 +1,9 @@
+import { createTranslator, type Messages } from "next-intl";
 import { describe, expect, it } from "vitest";
+import messages from "../../../../../messages/ja.json";
 
 import {
+  addonGroupLabel,
   buildAddonGroups,
   createAddonDrafts,
   groupAddonCatalog,
@@ -245,6 +248,16 @@ describe("buildAddonGroups", () => {
 });
 
 describe("groupAddonCatalog on the screen service shape", () => {
+  it("labels built-in groups and makes custom codes readable without changing filter values", () => {
+    const t = Object.assign((key: string) => `translated.${key}`, { has: (key: string) => !key.includes("CUSTOM") });
+    const [[code]] = groupAddonCatalog([{ addonGroup: null }]);
+    expect(code).toBe("OTHER");
+    const ja = createTranslator<Messages>({ locale: "ja", messages: messages.admin });
+    expect(addonGroupLabel(code, ja)).toBe(messages.admin.paymentMethod.other);
+    expect(addonGroupLabel("REMOVAL", t)).toBe("translated.services.addonsTab.groups.NAIL_REMOVAL");
+    expect(addonGroupLabel("CUSTOM_GROUP", t)).toBe("Custom group");
+  });
+
   it("groups any row that carries an addonGroup, not just the catalogue DTO", () => {
     const rows = [
       { id: "s1", addonGroup: "NAIL_REMOVAL" },

@@ -2,7 +2,7 @@
 
 import { Button, Card } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AdminDateField } from "@/components/blocks/admin/AdminDateField";
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
 import { useApiErrorText } from "@/lib/api-error-text";
@@ -78,6 +78,7 @@ export function AdminReportsComponent() {
   const servicesList = useAdminServices(undefined, needsServiceLookup);
   const staffList = useAdminStaff(undefined, needsStaffLookup);
 
+  const exportRequest = useRef(0);
   const [exportInfo, setExportInfo] = useState<AdminReportExport | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -85,6 +86,9 @@ export function AdminReportsComponent() {
   // Live status of the created export, by id — a build can still be running when
   // the create call returns, so the row reflects the freshest read.
   const exportStatus = useAdminReportExport(exportInfo?.exportId ?? null);
+
+  const status = exportStatus.data?.status ?? exportInfo?.status;
+  const ready = canExport && status === "READY" && !exportBusy;
 
   const reportByKind = { revenue, branches, customers, staff } as const;
   const active = reportByKind[kind];
@@ -94,12 +98,8 @@ export function AdminReportsComponent() {
 
   const cards = useMemo(() => metricCards(revenue.data, t), [revenue.data, t]);
 
-  const rawRows = useMemo<ReadonlyArray<Record<string, unknown>>>(() => {
-    if (kind === "revenue") {
-      return (revenue.data?.rows ?? []) as ReadonlyArray<Record<string, unknown>>;
-    }
-    return (active.data?.rows ?? []) as ReadonlyArray<Record<string, unknown>>;
-  }, [kind, revenue.data, active.data]);
+  const activeRows = active.data?.rows;
+  const rawRows = useMemo(() => (activeRows ?? []) as ReadonlyArray<Record<string, unknown>>, [activeRows]);
 
   const rows = useMemo(() => resolveReportIdentifiers(rawRows, {
     branches: new Map((branchesList.data?.items ?? []).map((item) => [item.id, item.name] as const)),
@@ -111,51 +111,58 @@ export function AdminReportsComponent() {
   const columns = useMemo(() => tableColumns(rows), [rows]);
   const { items: pagedRows, page: currentPage, pageCount } = paginate(rows, page, 12);
 
-  const changeKind = (next: ReportKind) => {
-    setRequestedKind(next);
-    setPage(1);
+  // Invalidate both pending requests, even if the reader returns to the same filters.
+  const resetExport = () => {
+    exportRequest.current += 1;
+    setExportBusy(false);
     setExportInfo(null);
     setDownloadUrl(null);
     setExportError(null);
+  };
+
+  const changeKind = (next: ReportKind) => {
+    setRequestedKind(next);
+    setPage(1);
+    resetExport();
   };
 
   // A new range is a new report: start from its first page, with no export of the old one.
   const changeRange = (next: { from: string; to: string }) => {
     setRange(next);
     setPage(1);
-    setExportInfo(null);
-    setDownloadUrl(null);
-    setExportError(null);
+    resetExport();
   };
 
   const createExport = async () => {
-    if (!exportPeriod) return;
+    if (!canExport || !exportPeriod || exportBusy) return;
+    resetExport();
+    const request = exportRequest.current;
     setExportBusy(true);
-    setExportError(null);
-    setDownloadUrl(null);
     try {
       const info = await adminService.createReportExport({
         reportType: exportKindOf[kind],
         locale: exportLocaleOf(locale),
         filters: exportPeriod,
       });
+      if (request !== exportRequest.current) return;
       notifySuccess(tc("reportExportCreated"));
       setExportInfo(info);
     } catch (err) {
-      setExportError(explain(err, t("createFailed")));
+      if (request === exportRequest.current) setExportError(explain(err, t("createFailed")));
     } finally {
-      setExportBusy(false);
+      if (request === exportRequest.current) setExportBusy(false);
     }
   };
 
   const fetchDownloadUrl = async () => {
-    if (!exportInfo) return;
+    if (!ready || !exportInfo) return;
+    const request = ++exportRequest.current;
     setExportError(null);
     try {
       const res = await adminService.reportExportDownloadUrl(exportInfo.exportId);
-      setDownloadUrl(res.signedUrl);
+      if (request === exportRequest.current) setDownloadUrl(res.signedUrl);
     } catch (err) {
-      setExportError(explain(err, t("linkFailed")));
+      if (request === exportRequest.current) setExportError(explain(err, t("linkFailed")));
     }
   };
 
@@ -193,7 +200,7 @@ export function AdminReportsComponent() {
           />
           {canExport && exportInfo ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
-              {t("exportLine", { status: exportStatusLabel((exportStatus.data?.status as string | undefined) ?? exportInfo.status, t) })}
+              {t("exportLine", { status: exportStatusLabel(status, t) })}
               <button type="button" className="underline" onClick={() => void exportStatus.mutate()}>{t("refresh")}</button>
             </span>
           ) : null}
@@ -201,7 +208,7 @@ export function AdminReportsComponent() {
           {canExport && exportInfo && exportStatus.data?.status === "FAILED" ? (
             <span role="alert" className="text-xs text-admin-danger">{tx(exportFailureKey(exportStatus.data.errorCode))}</span>
           ) : null}
-          {canExport && downloadUrl ? (
+          {ready && downloadUrl ? (
             <a
               href={downloadUrl}
               target="_blank"
@@ -210,7 +217,7 @@ export function AdminReportsComponent() {
             >
               {t("download")}
             </a>
-          ) : exportInfo && !downloadUrl ? (
+          ) : ready && exportInfo ? (
             <Button size="sm" variant="ghost" className="rounded-lg" onPress={() => void fetchDownloadUrl()}>
               {t("getLink")}
             </Button>

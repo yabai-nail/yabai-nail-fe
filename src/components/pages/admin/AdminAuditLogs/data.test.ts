@@ -129,7 +129,11 @@ describe("audit log derivation", () => {
     expect(row).toMatchObject({ actor: "system", target: "Webhook" });
   });
 
+  it("uses salon time when the log has no branch", () => {
+    expect(formatAuditTime("2026-09-26T16:30:00Z", "ja")).toBe("2026/09/27 01:30");
+  });
+
   it("returns the raw string when the timestamp is unparseable", () => {
-    expect(formatAuditTime("not-a-date")).toBe("not-a-date");
+    expect(formatAuditTime("not-a-date", "ja")).toBe("not-a-date");
   });
 });
