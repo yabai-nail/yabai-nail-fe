@@ -123,6 +123,7 @@ export function createPublicBookingSubmitter(
 ) {
   let attempt: {
     readonly draft: string;
+    readonly slot: AvailabilitySlot;
     quote: BookingQuote | null;
     key: string | null;
     created: Appointment | null;
@@ -134,6 +135,13 @@ export function createPublicBookingSubmitter(
     return repriced?.draft === priceKey(draft) ? repriced.total : null;
   }
 
+  // A held slot may vanish or list a different first technician after a refresh.
+  function heldSlot(draft: Omit<PublicBookingDraft, "slot">, startAt: string | null) {
+    if (!attempt?.created || attempt.slot.startAt !== startAt) return null;
+    const identity = JSON.stringify(buildPublicAppointmentInput({ ...draft, slot: attempt.slot }, null));
+    return identity === attempt.draft ? attempt.slot : null;
+  }
+
   async function submit(draft: PublicBookingDraft): Promise<Appointment> {
     if (!CUSTOMER_PHONE_PATTERN.test(normalisePublicContactPhone(draft.phone))) {
       throw new ApiClientError({ code: "INVALID_BOOKING_INPUT", message: "Phone number is not valid.", status: 422, retryable: false });
@@ -142,7 +150,9 @@ export function createPublicBookingSubmitter(
     // A changed draft drops the price revealed for the old one.
     if (repriced?.draft !== priceKey(draft)) repriced = null;
     const identity = JSON.stringify(buildPublicAppointmentInput(draft, null));
-    if (attempt?.draft !== identity) attempt = { draft: identity, quote: null, key: null, created: null };
+    if (attempt?.draft !== identity) {
+      attempt = { draft: identity, slot: draft.slot, quote: null, key: null, created: null };
+    }
     const current = attempt;
 
     if (!current.created) {
@@ -189,7 +199,7 @@ export function createPublicBookingSubmitter(
     return { ...created, ...confirmed };
   }
 
-  return { submit, repricedTotal };
+  return { submit, repricedTotal, heldSlot };
 }
 
 /** A picked slot, remembered with the availability query it was picked from. */

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/site/navigation";
-import { ButtonLink } from "@/components/site";
+import { BookingLink } from "./BookingLink";
 
 const BOOKING_HREF = "/booking/services";
 
@@ -12,9 +12,9 @@ export const isBookingPath = (pathname: string) => pathname === "/booking" || pa
 /** Pure bar: one full-width "Đặt lịch" fixed at the bottom, under 640 px only (design.md section 7.1). */
 export const _ActionBar = ({ label, bookingLabel }: { readonly label: string; readonly bookingLabel: string }) => (
   <nav aria-label={label} className="site-actionbar">
-    <ButtonLink href={BOOKING_HREF} block>
+    <BookingLink href={BOOKING_HREF} block>
       {bookingLabel}
-    </ButtonLink>
+    </BookingLink>
   </nav>
 );
 
