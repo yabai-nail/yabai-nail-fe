@@ -273,11 +273,13 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
   const payments = useAdminAppointmentPayments(branchId, appointmentId);
   const [latestCapture, setLatestCapture] = useState<{ appointmentId: string; payment: AdminAppointmentPayment } | null>(null);
   const settlement = useMemo(
-    () => buildEffectivePaymentSettlementSummary(
-      payments.data?.items ?? [],
-      latestCapture?.appointmentId === appointmentId ? latestCapture.payment : null,
-    ),
-    [appointmentId, latestCapture, payments.data?.items],
+    () => {
+      // A payment just taken on this screen stays paid even when the list fails to reload.
+      const captured = latestCapture?.appointmentId === appointmentId ? latestCapture.payment : null;
+      if (!captured && (payments.error || payments.isLoading || !payments.data)) return null;
+      return buildEffectivePaymentSettlementSummary(payments.data?.items ?? [], captured);
+    },
+    [appointmentId, latestCapture, payments.data, payments.error, payments.isLoading],
   );
   const lookups = useMemo(() => ({
     customers: new Map((customersData?.items ?? []).map((c) => [c.id, c] as const)),
@@ -299,7 +301,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         (value, timeZone) => format.dateTime(value, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }),
         branch.data?.timezone,
       );
-      if (settlement.status !== "unpaid") {
+      if (settlement && settlement.status !== "unpaid") {
         return {
           ...invoice,
           paymentMethod: toPaymentMethod(settlement.method),
@@ -355,7 +357,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
   const amountReceivedState = invoice?.paymentMethod && invoice.paymentMethod !== "cash" && totals
     ? calculateAmountReceivedState(totals.grandTotal, amountReceived)
     : { amountReceived: null, error: null };
-  const canConfirmPayment = Boolean(canCreatePayment && invoice?.paymentMethod && !cashState.error && !amountReceivedState.error);
+  const canConfirmPayment = Boolean(canCreatePayment && settlement?.status === "unpaid" && invoice?.paymentMethod && !cashState.error && !amountReceivedState.error);
 
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
@@ -572,6 +574,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
           {t("submitting")}
         </p>
       ) : null}
+      {payments.error && !settlement ? <p role="alert" className="mb-4 text-sm text-admin-danger">{t("history.loadFailed")}</p> : null}
       {confirmError ? (
         <p role="alert" className="mb-4 rounded-lg border border-admin-danger/40 bg-admin-surface px-4 py-2 text-xs text-admin-danger">
           {confirmError}
@@ -593,7 +596,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
           {t("cashResult", { tendered: formatMoney(cashResult.tendered), change: formatMoney(cashResult.change) })}
         </p>
       ) : null}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(28rem,1fr)_18rem]">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[17rem_minmax(28rem,1fr)_18rem]">
         <CustomerAppointmentPanel
           invoice={invoice}
           appointmentStatus={appointment.status}
@@ -601,10 +604,10 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
         <ServiceCheckoutPanel invoice={invoice} branchId={appointment.branchId} services={serviceCatalog} additionalServices={additionalServices} lockedAdditionalItemIds={lockedAdditionalItemIds} canEdit={canEditServices} onSave={persistServices}>
           <div className="border-t border-admin-border px-4 py-4"><div className="mb-3 flex items-center gap-2"><span className="grid size-6 place-items-center rounded-md border border-admin-accent text-xs font-bold text-admin-accent">3</span><h2 className="font-bold text-admin-ink">{t("step3")}</h2></div><PaymentMethodPicker value={invoice.paymentMethod} isDisabled={!canCreatePayment || invoice.status === "paid"} onChange={(method) => { const result = setPaymentMethod(invoice, method); if (result.ok) setInvoice(result.value); }} />{invoice.paymentMethod === "cash" && totals.grandTotal > 0 && invoice.status !== "paid" ? <CashTenderPanel amountDue={totals.grandTotal} value={cashTendered} disabled={!canCreatePayment} onChange={setCashTendered} /> : null}{invoice.paymentMethod && invoice.paymentMethod !== "cash" && totals.grandTotal > 0 && invoice.status !== "paid" ? <AmountReceivedPanel amountDue={totals.grandTotal} value={amountReceived} disabled={!canCreatePayment} onChange={setAmountReceived} /> : null}<div className="mt-4 flex items-center justify-between border-t border-admin-border pt-4"><span className="text-sm font-semibold text-admin-ink">{t("grandTotalLabel")}</span><strong className="text-xl text-admin-accent">{formatMoney(totals.grandTotal)}</strong></div></div>
         </ServiceCheckoutPanel>
-        <PaymentSummaryPanel key={`${invoice.manualDiscount}:${invoice.discountReason}:${invoice.orderNote}`} invoice={paymentInvoice} totals={totals} canAdjust={canAdjust} canUsePoints={canCreatePayment} canConfirmPayment={canConfirmPayment} canCreateReview={canCreateReview} onSaveAdjustments={persistAdjustments} onConfirm={prepareConfirmation} onDraftDiscountChange={(value) => setDraftDiscount(value === null || !appointmentId ? null : { appointmentId, value })} onDraftPointsChange={(value) => setDraftPoints(appointmentId ? { appointmentId, value } : null)} onPreview={() => setIsPreviewOpen(true)} onReview={() => setIsReviewOpen(true)} />
+        <PaymentSummaryPanel key={`${invoice.manualDiscount}:${invoice.discountReason}:${invoice.orderNote}`} invoice={paymentInvoice} totals={totals} canAdjust={canAdjust} canUsePoints={canCreatePayment} canConfirmPayment={canConfirmPayment && !confirmPending} canCreateReview={canCreateReview} onSaveAdjustments={persistAdjustments} onConfirm={prepareConfirmation} onDraftDiscountChange={(value) => setDraftDiscount(value === null || !appointmentId ? null : { appointmentId, value })} onDraftPointsChange={(value) => setDraftPoints(appointmentId ? { appointmentId, value } : null)} onPreview={() => setIsPreviewOpen(true)} onReview={() => setIsReviewOpen(true)} />
       </div>
       {isConfirmOpen ? <PaymentConfirmationDialog invoice={paymentInvoice} totals={totals} cashTendered={cashTendered} amountReceived={amountReceived} isServerBacked={isServerBacked} onClose={() => setIsConfirmOpen(false)} onConfirm={handleConfirm} /> : null}
-      {isPreviewOpen ? <InvoicePreviewModal invoice={paymentInvoice} branchId={appointment.branchId} totals={totals} settlement={settlement} onClose={() => setIsPreviewOpen(false)} /> : null}
+      {isPreviewOpen ? <InvoicePreviewModal invoice={paymentInvoice} branchId={appointment.branchId} totals={totals} settlement={settlement} paymentsFailed={Boolean(payments.error)} onClose={() => setIsPreviewOpen(false)} /> : null}
       {isReviewOpen ? <PaymentReviewDialog customer={invoice.customer} onClose={() => setIsReviewOpen(false)} onSubmit={handleReviewSubmit} /> : null}
     </AdminPageLayout>
   );

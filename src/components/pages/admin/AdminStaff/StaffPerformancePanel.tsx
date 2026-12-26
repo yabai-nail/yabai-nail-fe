@@ -18,9 +18,11 @@ const MISSING = "—";
 export function StaffPerformancePanel({
   branchId,
   staffId,
-}: Readonly<{ branchId: string; staffId: string }>) {
+  timeZone,
+}: Readonly<{ branchId: string; staffId: string; timeZone?: string }>) {
   const t = useTranslations("admin.staff");
-  const [period, setPeriod] = useState(() => currentMonthPeriod(new Date()));
+  const [chosenPeriod, setPeriod] = useState<string | null>(null);
+  const period = chosenPeriod ?? currentMonthPeriod(new Date(), timeZone);
   const query = useAdminPayroll({ branchId, period });
   const row = query.data?.rows.find((item) => item.staffId === staffId);
 

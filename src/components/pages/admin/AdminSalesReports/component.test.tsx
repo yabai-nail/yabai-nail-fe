@@ -6,6 +6,8 @@ const harness = vi.hoisted(() => ({
   nextState: 0,
   writes: [] as Array<{ slot: number; value: unknown }>,
   page: { items: [] as unknown[], pageInfo: { hasNextPage: false, endCursor: null } } as Record<string, unknown>,
+  loading: false,
+  error: false,
   staff: [] as unknown[],
   user: { id: "manager-account" } as { id: string } | null,
   query: undefined as Record<string, unknown> | undefined,
@@ -24,7 +26,7 @@ vi.mock("react", async (load) => ({
   },
   useMemo: (compute: () => unknown) => compute(),
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((key: string) => key, { has: () => true }) }));
+vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => Object.assign((key: string) => key, { has: () => true }) }));
 vi.mock("@heroui/react", () => ({
   Button: "button",
   Card: Object.assign("card", { Header: "header", Content: "section", Footer: "footer" }),
@@ -47,7 +49,7 @@ vi.mock("@/service", () => ({
   useAdminStaff: () => ({ data: { items: harness.staff } }),
   useAdminSalesReports: (query: Record<string, unknown> | undefined) => {
     harness.query = query;
-    return { data: harness.page, isLoading: false, error: null, mutate: harness.reload };
+    return { data: harness.page, isLoading: harness.loading, error: harness.error, mutate: harness.reload };
   },
   useAdminSalesReportPreview: () => ({}),
   useAuth: () => ({ user: harness.user }),
@@ -89,8 +91,33 @@ beforeEach(() => {
   harness.writes = [];
   harness.page = { items: [pending], pageInfo: { hasNextPage: false, endCursor: null } };
   harness.staff = [];
+  harness.loading = false;
+  harness.error = false;
   harness.user = { id: "manager-account" };
   vi.clearAllMocks();
+});
+
+function hasText(node: ReactNode, text: string): boolean {
+  if (Array.isArray(node)) return node.some((child) => hasText(child, text));
+  if (node && typeof node === "object" && "props" in node) return hasText((node as Element).props.children, text);
+  return node === text;
+}
+
+it.each(["loading", "failed"])("withholds amounts and the empty state while %s", (state) => {
+  harness.page = { items: state === "failed" ? [pending] : [] };
+  harness.loading = state === "loading";
+  harness.error = state === "failed";
+  const tree = render();
+  expect(hasText(tree, "\u2014")).toBe(true);
+  expect(hasText(tree, "\u00a50")).toBe(false);
+  expect(hasText(tree, "empty")).toBe(false);
+  expect(hasText(tree, "Dec 1, 2026")).toBe(false);
+});
+
+it("shows the localized date and a genuine zero when no reports are approved", () => {
+  const tree = render();
+  expect(hasText(tree, "Dec 1, 2026")).toBe(true);
+  expect(hasText(tree, "\u00a50")).toBe(true);
 });
 
 describe("batch decisions (C8)", () => {

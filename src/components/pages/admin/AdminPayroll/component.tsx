@@ -13,6 +13,7 @@ import { notifySuccess } from "@/lib/app-toast";
 import {
   adminService,
   useAdminBranch,
+  useAdminBranchList,
   useAdminPayroll,
   useAdminPermission,
   useAdminReportExport,
@@ -33,12 +34,16 @@ type ExportKind = "PAYROLL_MONTHLY" | "SALES_REPORTS_MONTHLY";
  */
 export function AdminPayrollComponent() {
   const { branchId } = useAdminBranch();
-  const [period, setPeriod] = useState(() => currentMonth());
+  const branches = useAdminBranchList();
+  const timeZone = branches.data?.items.find((branch) => branch.id === branchId)?.timezone;
+  const [chosenPeriod, setPeriod] = useState<string | null>(null);
+  const period = chosenPeriod ?? currentMonth(timeZone);
   // A queued file belongs to one branch/month. Changing either discards its UI and polling.
-  return <PayrollSheet key={`${branchId}:${period}`} branchId={branchId} period={period} setPeriod={setPeriod} />;
+  return <PayrollSheet key={`${branchId}:${period}`} branchId={branchId} timeZone={timeZone} period={period} setPeriod={setPeriod} />;
 }
 
-function PayrollSheet({ branchId, period, setPeriod }: {
+function PayrollSheet({ branchId, timeZone, period, setPeriod }: {
+  readonly timeZone?: string;
   readonly branchId: string | null;
   readonly period: string;
   readonly setPeriod: (period: string) => void;
@@ -212,7 +217,7 @@ function PayrollSheet({ branchId, period, setPeriod }: {
                     <td className="px-3 py-3 text-right font-bold text-admin-ink">{formatMoney(row.payable)}</td>
                     <td className="px-3 py-3">
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}>{t(`status.${row.status}`)}</span>
-                      {row.status === "PAID" && paidOnDate(row) ? <div className="mt-1 text-xs text-admin-muted">{t("paidOn", { date: paidOnDate(row) ?? "" })}</div> : null}
+                      {row.status === "PAID" && paidOnDate(row, timeZone) ? <div className="mt-1 text-xs text-admin-muted">{t("paidOn", { date: paidOnDate(row, timeZone) ?? "" })}</div> : null}
                       {row.pendingCount > 0 ? (
                         <div className="mt-1">
                           <span className="inline-flex rounded-full bg-admin-soft px-2 py-0.5 text-xs font-semibold text-admin-warning">{t("pendingBadge", { count: row.pendingCount })}</span>

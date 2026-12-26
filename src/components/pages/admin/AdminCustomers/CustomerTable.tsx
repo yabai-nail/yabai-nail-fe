@@ -1,14 +1,21 @@
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Avatar, Button, Chip } from "@heroui/react";
 import { formatNumber, formatMoney } from "@/lib/admin-format";
+import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { customerRankLabel, type Customer } from "./data";
 
-export function CustomerTable({ customers, selectedId, onSelect }: Readonly<{
+export function CustomerTable({ customers, timeZone = SALON_TIME_ZONE, selectedId, onSelect }: Readonly<{
   customers: ReadonlyArray<Customer>;
+  timeZone?: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }>) {
   const t = useTranslations("admin.customers");
+  const format = useFormatter();
+  const lastVisit = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "\u2014" : format.dateTime(date, { dateStyle: "medium", timeStyle: "short", timeZone });
+  };
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[700px] text-left text-sm">
@@ -51,7 +58,7 @@ export function CustomerTable({ customers, selectedId, onSelect }: Readonly<{
                 </Button>
               </td>
               <td className="px-3 py-2 whitespace-nowrap">{customer.phone}{customer.phoneVerified === false ? <span className="block text-xs font-semibold text-admin-danger">{t("phoneUnverified")}</span> : null}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{customer.lastVisit}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{lastVisit(customer.lastVisit)}</td>
               <td className="px-3 py-2 whitespace-nowrap font-medium">{formatMoney(customer.totalSpend)}</td>
               <td className="px-3 py-2 whitespace-nowrap">{formatNumber(customer.points)} pt</td>
               <td className="px-3 py-2"><Chip size="sm" variant="soft" color={customer.rank === "gold" ? "warning" : "default"}><Chip.Label>{customerRankLabel(customer.rank, t)}</Chip.Label></Chip></td>

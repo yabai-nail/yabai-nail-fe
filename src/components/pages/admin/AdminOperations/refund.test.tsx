@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
+  failed: "",
   appointmentQueries: [] as unknown[][],
   branch: { timezone: "Asia/Tokyo" } as { timezone: string } | undefined,
   states: [] as unknown[],
@@ -43,13 +44,13 @@ vi.mock("@/service", () => ({
   adminService: { payment: harness.payment, refundPayment: harness.refund },
   useAdminBranch: () => ({ branchId: "branch" }),
   useAdminPermission: (permission: string) => permission === "refund.create.branch",
-  useAdminBranchDetail: () => ({ data: harness.branch, isLoading: !harness.branch }),
+  useAdminBranchDetail: () => ({ error: harness.failed === "branch", data: harness.branch, isLoading: !harness.branch }),
   useAdminAppointments: (...args: unknown[]) => {
     harness.appointmentQueries.push(args);
-    return { data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } };
+    return { error: harness.failed === "appointments", data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } };
   },
   useAdminCustomers: () => ({ data: { items: [] } }),
-  useAdminAppointmentPayments: () => ({ data: { items: [{ id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 }] }, mutate: harness.reload }),
+  useAdminAppointmentPayments: () => ({ error: harness.failed === "payments", data: { items: [{ id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 }] }, mutate: harness.reload }),
   useAdminPaymentRefund: () => ({}),
 }));
 
@@ -90,6 +91,7 @@ const sentKeys = () => harness.refund.mock.calls.map((call) => call[4]);
 
 beforeEach(() => {
   harness.branch = { timezone: "Asia/Tokyo" };
+  harness.failed = "";
   harness.refs = [];
   harness.writes = [];
   vi.resetAllMocks();
@@ -100,6 +102,15 @@ beforeEach(() => {
 describe("refund picker (CLIENT-36)", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it.each(["branch", "appointments", "payments"])("shows a %s failure and blocks refunds even with cached data", (failed) => {
+    harness.failed = failed;
+    const tree = form();
+    const message = failed === "payments" ? "history.loadFailed" : "loadFailed";
+    expect(find(tree, (element) => element.props.children === message)).toBeDefined();
+    const button = find(tree, (element) => element.props.children === "refund.heading" && !!element.props.onPress);
+    expect(button?.props).toMatchObject({ isDisabled: true });
   });
 
   it("E3-WEB-2: waits for the branch timezone before querying the refund window", () => {

@@ -2,7 +2,7 @@
 
 import { CheckIcon, LockClosedIcon, PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon, ArrowUturnLeftIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Modal } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
@@ -25,7 +25,7 @@ import {
   type AdminSalesReport,
   type AdminSalesReportDecision,
 } from "@/service";
-import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, approvedSummary, currentMonth, decidableIds, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, reportErrorKey, selfApprovalSkips } from "./data";
+import { REPORT_FETCH_LIMIT, REPORT_PAGE_SIZE, approvedSummary, currentMonth, decidableIds, formatReportDate, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, reportErrorKey, selfApprovalSkips } from "./data";
 import { RejectModal } from "./RejectModal";
 import { ReportModal } from "./ReportModal";
 
@@ -45,6 +45,7 @@ interface TailPages {
  * of a shift.
  */
 export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initialStatus?: string }> = {}) {
+  const locale = useLocale();
   const t = useTranslations("admin.salesReports");
   const explainApi = useApiErrorText();
   const canApprove = useAdminPermission("sales.report.approve.branch");
@@ -95,13 +96,14 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
       }
     : undefined;
   const queryKey = JSON.stringify(query ?? {});
-  const { data, isLoading, error, mutate } = useAdminSalesReports(query, Boolean(query));
+  const { data: reports, isLoading, error, mutate } = useAdminSalesReports(query, Boolean(query));
 
   // The API pages by cursor and caps a page at 100; the first page comes from SWR, further
   // pages are appended here under the same filter key and dropped the moment a filter changes.
+  const data = isLoading || error ? undefined : reports;
   const tail = pages && pages.key === queryKey ? pages : null;
-  const items = useMemo(() => [...(data?.items ?? []), ...(tail?.items ?? [])], [data, tail]);
-  const hasNextPage = tail ? tail.hasNextPage : Boolean(data?.pageInfo?.hasNextPage);
+  const items = useMemo(() => data ? [...data.items, ...(tail?.items ?? [])] : [], [data, tail]);
+  const hasNextPage = data && (tail ? tail.hasNextPage : Boolean(data.pageInfo?.hasNextPage));
   const endCursor = tail ? tail.endCursor : data?.pageInfo?.endCursor ?? null;
 
   const refresh = () => {
@@ -183,8 +185,8 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
 
   const selectedDecidable = decidableIds(items, selected);
   const { items: visible, page: currentPage, pageCount } = paginate(items, page, REPORT_PAGE_SIZE);
-  const summary = approvedSummary(items, data?.totals);
-  const reportCount = listedCount(items, data?.totals);
+  const summary = data ? approvedSummary(items, data.totals) : null;
+  const reportCount = data ? listedCount(items, data.totals) : "\u2014";
   const selectable = visible.filter((row) => !row.locked && !row.refundOfReportId && row.status === "PENDING");
   const allVisibleSelected = selectable.length > 0 && selectable.every((row) => selected.has(row.id));
   const toggleVisible = () => {
@@ -250,7 +252,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
                 {t("actions.dayLabel")}
                 <input type="date" value={dayToApprove} onChange={(event) => setDayToApprove(event.target.value)} className="min-h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink" />
               </span>
-              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || busy !== null || dayToApprove === ""} onPress={() => void decideMany({ decision: "APPROVE", date: dayToApprove })}>
+              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || !data || busy !== null || dayToApprove === ""} onPress={() => void decideMany({ decision: "APPROVE", date: dayToApprove })}>
                 {t("actions.approveDay")}
               </Button>
             </label>
@@ -264,11 +266,11 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
       <Card className="min-w-0 gap-0 overflow-hidden rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
         <Card.Header className="flex flex-row flex-wrap items-center gap-x-4 gap-y-1 border-b border-admin-border px-4 py-3 text-xs text-admin-muted">
           <span>{t("summary.count", { count: reportCount })}</span>
-          <span>{t("summary.approvedBasis", { count: summary.count })}</span>
-          <span>{t("summary.gross")}: <strong className="text-admin-ink">{formatMoney(summary.grossTotal)}</strong></span>
-          <span>{t("summary.fee")}: <strong className="text-admin-ink">{formatMoney(summary.feeTotal)}</strong></span>
-          <span>{t("summary.staff")}: <strong className="text-admin-accent">{formatMoney(summary.staffTotal)}</strong></span>
-          <span>{t("summary.salon")}: <strong className="text-admin-ink">{formatMoney(summary.salonTotal)}</strong></span>
+          <span>{t("summary.approvedBasis", { count: summary?.count ?? "\u2014" })}</span>
+          <span>{t("summary.gross")}: <strong className="text-admin-ink">{summary ? formatMoney(summary.grossTotal) : "\u2014"}</strong></span>
+          <span>{t("summary.fee")}: <strong className="text-admin-ink">{summary ? formatMoney(summary.feeTotal) : "\u2014"}</strong></span>
+          <span>{t("summary.staff")}: <strong className="text-admin-accent">{summary ? formatMoney(summary.staffTotal) : "\u2014"}</strong></span>
+          <span>{t("summary.salon")}: <strong className="text-admin-ink">{summary ? formatMoney(summary.salonTotal) : "\u2014"}</strong></span>
         </Card.Header>
         <Card.Content className="min-w-0 overflow-x-auto p-0">
           <table className="w-full min-w-[960px] border-collapse text-sm">
@@ -290,7 +292,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
               </tr>
             </thead>
             <tbody>
-              {visible.length === 0 ? (
+              {!data ? null : visible.length === 0 ? (
                 <tr><td colSpan={11} className="px-4 py-10 text-center text-sm text-admin-muted">{t("empty")}</td></tr>
               ) : (
                 visible.map((row) => (
@@ -299,7 +301,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
                       <input type="checkbox" className="accent-admin-accent" aria-label={t("columns.select")} disabled={row.locked || Boolean(row.refundOfReportId) || row.status !== "PENDING"} checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} />
                     </td>
                     <td className="px-3 py-3 text-admin-ink">
-                      <div>{row.reportDate}</div>
+                      <div>{formatReportDate(row.reportDate, locale)}</div>
                       {row.servedAt ? <div className="text-xs text-admin-muted">{row.servedAt}</div> : null}
                     </td>
                     <td className="px-3 py-3 text-admin-ink">{staffName(row.staffId)}</td>
@@ -346,7 +348,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
           </table>
         </Card.Content>
         <Card.Footer className="flex flex-wrap items-center justify-between gap-3 border-t border-admin-border px-4 py-3 text-xs text-admin-muted">
-          <span>{t("pagination", { shown: visible.length, total: items.length })}</span>
+          <span>{data ? t("pagination", { shown: visible.length, total: items.length }) : "\u2014"}</span>
           <div className="flex items-center gap-3">
             {hasNextPage ? (
               <Button size="sm" variant="outline" className="rounded-lg" isDisabled={busy !== null} onPress={() => void loadMore()}>{t("actions.loadMore")}</Button>
@@ -380,7 +382,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
                   <Modal.Heading className="text-base font-bold text-admin-ink">{t("confirmDeleteTitle")}</Modal.Heading>
                 </Modal.Header>
                 <Modal.Body className="px-5 py-4 text-sm text-admin-ink">
-                  {t("confirmDeleteBody", { date: deleting.reportDate, amount: formatMoney(deleting.grossAmount) })}
+                  {t("confirmDeleteBody", { date: formatReportDate(deleting.reportDate, locale), amount: formatMoney(deleting.grossAmount) })}
                 </Modal.Body>
                 <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
                   <Button variant="ghost" className="rounded-lg" isDisabled={busy !== null} onPress={() => setDeleting(null)}>{t("modal.cancel")}</Button>

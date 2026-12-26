@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/admin-format";
 import { todayAtSalon } from "@/lib/salon-date";
 import type { Translator } from "@/i18n/config";
 import type { AdminDashboardKpi, RevenueReport } from "@/service";
+import { appointmentStatusLabel, normalizeAppointmentStatus } from "../AdminAppointments/status";
 import type { DashboardMetric, MetricIcon, MetricTone, StaffMember } from "./data";
 
 export const MISSING = "—";
@@ -377,6 +378,7 @@ export type ActivitySource = {
 export function buildActivityItems(
   data: ActivitySource | undefined,
   t: Translator,
+  tStatus: Translator,
 ): ReadonlyArray<NotificationItem> {
   if (!data) return [];
   const items: NotificationItem[] = [];
@@ -397,7 +399,7 @@ export function buildActivityItems(
       id: `alert-${alert.id}`,
       kind: "reminder",
       title: t("alert.needsAction"),
-      detail: alert.status,
+      detail: appointmentStatusLabel(normalizeAppointmentStatus(alert.status), tStatus),
       time: formatClock(alert.startsAt, data.branchTimeZone),
     });
   }

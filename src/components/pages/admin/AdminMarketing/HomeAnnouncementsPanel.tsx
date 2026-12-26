@@ -46,6 +46,7 @@ function HomeAnnouncementsEditor({
   onConflict,
 }: Readonly<{ data: AdminHomeAnnouncements; canWrite: boolean; onSaved: (next: AdminHomeAnnouncements) => void; onConflict: () => void }>) {
   const t = useTranslations("admin.marketing.announcements");
+  const tAudit = useTranslations("admin.auditLogs");
   const branches = useAdminBranchList();
   const branchNames = new Map((branches.data?.items ?? []).map((branch) => [branch.id, branch.name] as const));
   const [items, setItems] = useState<ReadonlyArray<AnnouncementDraft>>(() => toAnnouncementDrafts(data.items));
@@ -74,7 +75,7 @@ function HomeAnnouncementsEditor({
     }
   };
   const scope = (item: AnnouncementDraft) =>
-    item.branchIds.length ? item.branchIds.map((id) => branchNames.get(id) ?? id).join(", ") : t("allBranches");
+    item.branchIds.length ? item.branchIds.map((id) => branchNames.get(id)?.trim() || tAudit("unknownBranch")).join(", ") : t("allBranches");
   const window = (item: AnnouncementDraft) =>
     item.startDate || item.endDate ? t("window", { from: item.startDate || t("openStart"), to: item.endDate || t("openEnd") }) : t("always");
 

@@ -40,8 +40,11 @@ describe("paidOnDate (CLIENT-45)", () => {
     // Paid at 08:30 in Japan on 1 Oct: the UTC instant still reads 30 Sep.
     expect(paidOnDate({ paidOn: "2026-10-01", paidAt: "2026-09-30T23:30:00.000Z" })).toBe("2026-10-01");
   });
-  it("falls back to the instant's date on an API without paidOn", () => {
-    expect(paidOnDate({ paidAt: "2026-09-30T23:30:00.000Z" })).toBe("2026-09-30");
+  it("falls back to the branch date on an API without paidOn", () => {
+    const row = { paidAt: "2026-09-30T15:30:00.000Z" };
+    expect(paidOnDate(row)).toBe("2026-10-01");
+    expect(paidOnDate(row, "Asia/Ho_Chi_Minh")).toBe("2026-09-30");
+    expect(paidOnDate({ paidAt: "invalid" })).toBeNull();
     expect(paidOnDate({ paidOn: null, paidAt: null })).toBeNull();
   });
 });

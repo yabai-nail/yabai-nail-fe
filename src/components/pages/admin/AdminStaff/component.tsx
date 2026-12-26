@@ -89,7 +89,6 @@ export function AdminStaffComponent({
   const canWriteStaff = useAdminPermission("staff.write.branch");
   // The API allows the hard delete to the owner alone, so only the owner sees the button.
   const canDeleteStaff = useAuth().user?.role === "OWNER";
-  const period = useMemo(() => currentMonthPeriod(new Date()), []);
   const [filter, setFilter] = useState<StaffFilter>("all");
   // The roster opens on every branch this admin may see and narrows from there. Asking for
   // the header's branch by default made a transfer look like a deletion — the member dropped
@@ -106,11 +105,13 @@ export function AdminStaffComponent({
   });
   // The period figures are per branch, so they follow the filter and otherwise the header.
   const kpiBranchId = branchFilter || branchId;
+  const branches = useAdminBranchList();
+  const timeZone = branches.data?.items.find((branch) => branch.id === kpiBranchId)?.timezone;
+  const period = currentMonthPeriod(new Date(), timeZone);
   const performance = useAdminStaffPerformance(kpiBranchId, { period });
   // The roster is org-level, so a row needs to say which salon it belongs to.
   // The roster carries only `branchId`; the names come from the branch list the
   // header selector already reads.
-  const branches = useAdminBranchList();
   const branchNameById = useMemo(
     () => new Map((branches.data?.items ?? []).map((branch) => [branch.id, branch.name] as const)),
     [branches.data],
@@ -329,6 +330,7 @@ export function AdminStaffComponent({
         <StaffDetailDrawer
           member={detailedStaff}
           branchId={detailedStaff.branchId}
+          timeZone={branches.data?.items.find((branch) => branch.id === detailedStaff.branchId)?.timezone}
           period={period}
           members={visibleStaff}
           onSelect={setSelectedId}
