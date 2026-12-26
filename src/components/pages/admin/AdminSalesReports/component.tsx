@@ -252,7 +252,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
                 {t("actions.dayLabel")}
                 <input type="date" value={dayToApprove} onChange={(event) => setDayToApprove(event.target.value)} className="min-h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink" />
               </span>
-              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || busy !== null || dayToApprove === ""} onPress={() => void decideMany({ decision: "APPROVE", date: dayToApprove })}>
+              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || !data || busy !== null || dayToApprove === ""} onPress={() => void decideMany({ decision: "APPROVE", date: dayToApprove })}>
                 {t("actions.approveDay")}
               </Button>
             </label>

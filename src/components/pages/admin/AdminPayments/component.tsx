@@ -357,7 +357,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
   const amountReceivedState = invoice?.paymentMethod && invoice.paymentMethod !== "cash" && totals
     ? calculateAmountReceivedState(totals.grandTotal, amountReceived)
     : { amountReceived: null, error: null };
-  const canConfirmPayment = Boolean(canCreatePayment && invoice?.paymentMethod && !cashState.error && !amountReceivedState.error);
+  const canConfirmPayment = Boolean(canCreatePayment && settlement?.status === "unpaid" && invoice?.paymentMethod && !cashState.error && !amountReceivedState.error);
 
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
@@ -574,6 +574,7 @@ function AdminCheckoutComponent({ appointmentId }: { readonly appointmentId: str
           {t("submitting")}
         </p>
       ) : null}
+      {payments.error && !settlement ? <p role="alert" className="mb-4 text-sm text-admin-danger">{t("history.loadFailed")}</p> : null}
       {confirmError ? (
         <p role="alert" className="mb-4 rounded-lg border border-admin-danger/40 bg-admin-surface px-4 py-2 text-xs text-admin-danger">
           {confirmError}

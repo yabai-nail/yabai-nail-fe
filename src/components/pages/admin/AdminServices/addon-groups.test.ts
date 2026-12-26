@@ -254,7 +254,7 @@ describe("groupAddonCatalog on the screen service shape", () => {
     expect(code).toBe("OTHER");
     const ja = createTranslator<Messages>({ locale: "ja", messages: messages.admin });
     expect(addonGroupLabel(code, ja)).toBe(messages.admin.paymentMethod.other);
-    expect(addonGroupLabel("REMOVAL", t)).toBe("translated.services.addonsTab.groups.NAIL_REMOVAL");
+    expect(addonGroupLabel("NAIL_REMOVAL", t)).toBe("translated.services.addonsTab.groups.NAIL_REMOVAL");
     expect(addonGroupLabel("CUSTOM_GROUP", t)).toBe("Custom group");
   });
 

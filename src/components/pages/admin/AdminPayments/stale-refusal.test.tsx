@@ -86,6 +86,16 @@ it.each([
   expect(preview.paymentsFailed).toBe(Boolean(payments.error));
 });
 
+it.each([
+  { isLoading: true, error: undefined, data: undefined },
+  { isLoading: false, error: new Error("failed"), data: undefined },
+])("does not allow a payment while the visit's payments are unknown", (payments) => {
+  harness.states[1] = { ...initialCheckoutInvoice, status: "draft", paymentMethod: "cash", pointsRequested: 0 };
+  harness.states[5] = "50000";
+  harness.payments.mockReturnValueOnce(payments);
+  expect(find(checkout(), "PaymentSummaryPanel")!.props.canConfirmPayment).toBe(false);
+});
+
 it("E3-CO-7: checkout contains no developer banner", () => {
   function text(node: ReactNode): string {
     if (typeof node === "string") return node;

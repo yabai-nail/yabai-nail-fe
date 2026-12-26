@@ -98,17 +98,16 @@ export function AdminReportsComponent() {
 
   const cards = useMemo(() => metricCards(revenue.data, t), [revenue.data, t]);
 
-  const activeRows = active.data?.rows;
-  const rawRows = useMemo(() => (activeRows ?? []) as ReadonlyArray<Record<string, unknown>>, [activeRows]);
+  const rawRows = (active.data?.rows ?? []) as ReadonlyArray<Record<string, unknown>>;
 
-  const rows = useMemo(() => resolveReportIdentifiers(rawRows, {
+  const rows = resolveReportIdentifiers(rawRows, {
     branches: new Map((branchesList.data?.items ?? []).map((item) => [item.id, item.name] as const)),
     customers: new Map((accountsList.data?.items ?? []).map((item) => [item.id, item.displayName ?? t("unnamedCustomer")] as const)),
     services: new Map((servicesList.data?.items ?? []).map((item) => [item.id, item.name] as const)),
     staff: new Map((staffList.data?.items ?? []).map((item) => [item.id, item.displayName ?? t("unnamedStaff")] as const)),
-  }, t), [rawRows, branchesList.data, accountsList.data, servicesList.data, staffList.data, t]);
+  }, t);
 
-  const columns = useMemo(() => tableColumns(rows), [rows]);
+  const columns = tableColumns(rows);
   const { items: pagedRows, page: currentPage, pageCount } = paginate(rows, page, 12);
 
   // Invalidate both pending requests, even if the reader returns to the same filters.
@@ -135,8 +134,8 @@ export function AdminReportsComponent() {
 
   const createExport = async () => {
     if (!canExport || !exportPeriod || exportBusy) return;
-    resetExport();
-    const request = exportRequest.current;
+    const request = ++exportRequest.current;
+    setExportError(null);
     setExportBusy(true);
     try {
       const info = await adminService.createReportExport({
@@ -147,6 +146,7 @@ export function AdminReportsComponent() {
       if (request !== exportRequest.current) return;
       notifySuccess(tc("reportExportCreated"));
       setExportInfo(info);
+      setDownloadUrl(null);
     } catch (err) {
       if (request === exportRequest.current) setExportError(explain(err, t("createFailed")));
     } finally {
