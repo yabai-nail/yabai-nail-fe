@@ -2863,6 +2863,7 @@
       "form": {
         "editTitle": "Edit appointment",
         "addTitle": "Add appointment",
+        "changedElsewhere": "This appointment was just changed elsewhere: {staff}, {date} {time}. I have checked the staff and time.",
         "subtitle": "Check the staff member and the time before saving.",
         "missing": "This branch has no {items} yet. Add them before creating an appointment.",
         "missingCustomers": "customers",

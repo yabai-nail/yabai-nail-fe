@@ -112,6 +112,16 @@ export function AppointmentFormModal({
   const [errors, setErrors] = useState<AppointmentDraftErrors>({});
   const [formMessage, setFormMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [draftVersion, setDraftVersion] = useState(appointment?.version);
+  const [reviewed, setReviewed] = useState<boolean | null>(null);
+  const needsReview = reviewed === false;
+  if (appointment && appointment.version !== draftVersion) {
+    setDraftVersion(appointment.version);
+    setDraft(appointment);
+    setReviewed(false);
+    setErrors({});
+    setFormMessage("");
+  }
   // Add-on choices live here, not in the draft, since they only apply when creating. The
   // picker reports the total extra duration/price and whether every required group is satisfied.
   const [addon, setAddon] = useState<AppointmentAddonSummary>({ ids: [], requiredSkillIds: [], addedMinutes: 0, addedPrice: 0, complete: Boolean(appointment) });
@@ -131,6 +141,7 @@ export function AppointmentFormModal({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || needsReview) return;
     const submission: AppointmentDraft = { ...draft, endTime: effectiveEnd, addonIds: addon.ids };
     const nextErrors = validateAppointmentDraft(submission, t, lastBookableDate(new Date(), timeZone));
     setErrors(nextErrors);
@@ -215,11 +226,17 @@ export function AppointmentFormModal({
                 <Field id="appointment-staff" label={t("form.staff")} error={errors.staff} isControlLabelled={false}><AdminSelectField label={t("form.staff")} fullWidth isInvalid={Boolean(errors.staff)} describedBy={errors.staff ? "appointment-staff-error" : undefined} value={draft.staff.id} onChange={(value) => setDraft({ ...draft, staff: eligibleStaff.find((item) => item.id === value) ?? draft.staff })} options={eligibleStaff.map((item) => ({ value: item.id, label: item.name }))} /></Field>
                 {eligibleStaff.length === 0 ? <p role="alert" className="text-sm text-admin-danger">{t("form.missingStaff")}</p> : null}
                 {!appointment ? <div className="sm:col-span-2"><Field id="appointment-note" label={t("form.note")}><textarea id="appointment-note" className={`${fieldClassName} min-h-24 py-2`} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} placeholder={t("form.notePlaceholder")} /></Field></div> : null}
+                {appointment && reviewed !== null ? (
+                  <label className="flex items-center gap-2 rounded-lg bg-admin-soft p-3 text-sm text-admin-ink sm:col-span-2">
+                    <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} className="size-4 accent-admin-accent" />
+                    <span role="alert">{t("form.changedElsewhere", { staff: appointment.staff.name, date: appointment.date, time: appointment.startTime })}</span>
+                  </label>
+                ) : null}
                 {formMessage ? <p role="alert" className="rounded-lg bg-admin-soft px-3 py-2 text-sm text-admin-accent sm:col-span-2">{formMessage}</p> : null}
               </Modal.Body>
               <Modal.Footer className="border-t border-admin-border px-5 py-4">
                 <Button type="button" variant="outline" className="rounded-lg border-admin-border" isDisabled={submitting} onPress={onClose}>{t("form.close")}</Button>
-                <Button type="submit" variant="primary" className="rounded-lg" isDisabled={submitting || !addon.complete || !eligibleStaff.some((member) => member.id === draft.staff.id)}>{submitting ? t("form.saving") : appointment ? t("form.save") : t("form.create")}</Button>
+                <Button type="submit" variant="primary" className="rounded-lg" isDisabled={submitting || needsReview || !addon.complete || !eligibleStaff.some((member) => member.id === draft.staff.id)}>{submitting ? t("form.saving") : appointment ? t("form.save") : t("form.create")}</Button>
               </Modal.Footer>
             </form>
             )}

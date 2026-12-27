@@ -8,7 +8,7 @@ import { AppointmentFormModal } from "./AppointmentFormModal";
 import type { AppointmentFormOptions } from "./AppointmentFormModal";
 import type { AvailabilityResponse } from "@/service/booking/types";
 
-const mocks = vi.hoisted(() => ({ availability: vi.fn(), quote: vi.fn(), confirmPhone: vi.fn(), locale: "en" }));
+const mocks = vi.hoisted(() => ({ addons: vi.fn(), availability: vi.fn(), quote: vi.fn(), confirmPhone: vi.fn(), locale: "en" }));
 vi.mock("@/service/booking/service", () => ({ bookingService: mocks }));
 vi.mock("next-intl", () => ({
   useLocale: () => mocks.locale,
@@ -30,7 +30,7 @@ const addonData = { groups: [{ code: "EXTRAS", nameVi: "Extras", selectionMode: 
 vi.mock("@/service", () => ({
   adminService: { confirmCustomerPhone: mocks.confirmPhone },
   useAdminCustomerLookup: () => ({}),
-  useAdminServiceAddons: () => ({ data: addonData }),
+  useAdminServiceAddons: mocks.addons,
 }));
 
 const customer = { id: "customer", name: "Customer One", initials: "CO", phone: "0900000000", birthday: "", segment: "regular" as const, preference: "", visits: 0, totalSpend: 0 };
@@ -44,8 +44,9 @@ const availability: AvailabilityResponse = { branchId: "branch", branchTimeZone:
 function mount(overrides: Partial<Parameters<typeof AppointmentFormModal>[0]> = {}) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const props = { appointment: null, appointments: [], defaultDate: "2026-12-13", timeZone: "Asia/Tokyo", branchId: "branch", options, onClose: vi.fn(), onSubmit, ...overrides };
-  const view = render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><AppointmentFormModal {...props} /></SWRConfig>);
-  return { ...view, onSubmit: props.onSubmit };
+  const form = () => <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><AppointmentFormModal {...props} /></SWRConfig>;
+  const view = render(form());
+  return { ...view, refresh: () => view.rerender(form()), onSubmit: props.onSubmit };
 }
 const createButton = () => screen.getByRole("button", { name: "form.create" }) as HTMLButtonElement;
 const summary = () => screen.getByRole("complementary", { name: "booking.summary" });
@@ -53,12 +54,88 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-12T00:00:00Z"));
   mocks.locale = "en";
+  mocks.addons.mockReset().mockReturnValue({ data: addonData });
   mocks.availability.mockReset().mockResolvedValue(availability);
   mocks.quote.mockReset().mockResolvedValue({ total: 4900, subtotal: 4900, currency: "JPY", lineItems: [{ id: "base", name: "Manicure", amount: 4900, originalAmount: 5500, durationMinutes: 50, sale: null }] });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("create appointment booking flow", () => {
+  it("requires review of refreshed staff and time before saving", async () => {
+    const appointment = { id: "visit", version: 1, date: "2026-12-13", startTime: "09:00", endTime: "09:50", customer, service: options.services[0], staff: options.staff[0], status: "confirmed" as const, note: "" };
+    const props = { appointments: [], defaultDate: appointment.date, branchId: "branch", options, onClose: vi.fn(), onSubmit: vi.fn() };
+    const view = render(<AppointmentFormModal {...props} appointment={appointment} />);
+    fireEvent.change(screen.getByLabelText("form.startTime"), { target: { value: "10:00" } });
+    const updated = { ...appointment, version: 2, date: "2026-12-14", startTime: "11:00", endTime: "11:50", staff: options.staff[1] };
+    view.rerender(<AppointmentFormModal {...props} appointment={updated} />);
+    expect(screen.getByLabelText("form.staff")).toHaveProperty("value", "b");
+    expect(screen.getByLabelText("form.date")).toHaveProperty("value", updated.date);
+    expect(screen.getByLabelText("form.startTime")).toHaveProperty("value", updated.startTime);
+    const save = screen.getByRole("button", { name: "form.save" });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.submit(save.closest("form")!);
+    expect(props.onSubmit).not.toHaveBeenCalled();
+    const review = screen.getByRole("checkbox", { name: /form.changedElsewhere/ });
+    fireEvent.click(review);
+    expect(screen.getByRole("checkbox", { name: /form.changedElsewhere/ })).toHaveProperty("checked", true);
+    fireEvent.click(save);
+    await waitFor(() => expect(props.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ staff: updated.staff, startTime: updated.startTime })));
+  });
+
+  it("keeps the customer a message opened the form for", async () => {
+    mount({ initialCustomerId: customer.id });
+    fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
+    expect(screen.getByRole("radio", { name: /Customer One/ }).getAttribute("aria-checked")).toBe("true");
+    expect(createButton().disabled).toBe(false);
+  });
+
+  it("requires a customer click for a walk-in", async () => {
+    mount();
+    fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
+    expect(createButton().disabled).toBe(true);
+    const choice = screen.getByRole("radio", { name: /Customer One/ });
+    expect(choice.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(choice);
+    expect(createButton().disabled).toBe(false);
+  });
+
+  it("leaves no hidden customer after a failed search", async () => {
+    const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
+    expect(createButton().disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("form.customerSearch"), { target: { value: "missing" } });
+    expect(screen.getByText("form.customerEmpty")).toBeDefined();
+    expect(screen.getByRole("status").textContent).toContain("validation.customer");
+    expect(createButton().disabled).toBe(true);
+    expect(summary().textContent).not.toContain(customer.name);
+    expect(within(summary()).getByText("validation.customer")).toBeDefined();
+    fireEvent.submit(createButton().closest("form")!);
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("form.customerSearch"), { target: { value: "" } });
+    expect(createButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
+    expect(createButton().disabled).toBe(false);
+  });
+
+  it("retries failed add-ons without losing the booking draft", async () => {
+    const mutate = vi.fn();
+    mocks.addons.mockReturnValue({ error: new Error("Offline"), mutate });
+    const view = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
+    fireEvent.change(screen.getByLabelText("form.note"), { target: { value: "Walk-in" } });
+    expect(screen.getByRole("alert").textContent).toContain("addons.loadFailed");
+    expect(screen.queryByText("booking.loadingSlots")).toBeNull();
+    expect(mocks.availability).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "booking.retry" }));
+    expect(mutate).toHaveBeenCalledOnce();
+    mocks.addons.mockReturnValue({ data: addonData });
+    view.refresh();
+    fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
+    fireEvent.click(createButton());
+    await waitFor(() => expect(view.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ customer, note: "Walk-in" })));
+  });
+
   it("renders service cards with category, duration and price, and only lets FREE times be selected", async () => {
     mount();
     expect(screen.queryByRole("combobox", { name: "form.service" })).toBeNull();
@@ -74,6 +151,7 @@ describe("create appointment booking flow", () => {
 
   it("submits the server-ranked first technician in ANY mode and shows the assignment and quote", async () => {
     const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     expect(within(summary()).getByText(/booking.assignedStaff Blair/)).toBeDefined();
     await waitFor(() => expect(summary().textContent).toContain("4.900"));
@@ -85,6 +163,7 @@ describe("create appointment booking flow", () => {
     const onCustomerConfirmed = vi.fn();
     mocks.confirmPhone.mockReset().mockRejectedValueOnce(new Error("mismatch")).mockResolvedValue({ id: "customer", phoneVerified: true });
     mount({ options: { ...options, customers: [{ ...customer, phoneVerified: false }] }, onCustomerConfirmed });
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     expect(within(screen.getByRole("radio", { name: /Customer One/ })).getByText("phoneUnverified")).toBeDefined();
     expect(createButton().disabled).toBe(true);
@@ -105,6 +184,7 @@ describe("create appointment booking flow", () => {
   it("supports keyboard technician selection and submits that technician instead of the ANY ranking", async () => {
     const user = userEvent.setup();
     const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     await screen.findByRole("radio", { name: "09:00" });
     screen.getByRole("radio", { name: "booking.anyStaff" }).focus();
     await user.keyboard("{ArrowDown}");
@@ -115,6 +195,7 @@ describe("create appointment booking flow", () => {
   });
   it.each(["service", "staff", "date", "addon"])("reloads availability and clears a stale time after changing %s", async (change) => {
     mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     mocks.availability.mockResolvedValue({ ...availability, slots: [] });
     if (change === "service") fireEvent.click(screen.getByRole("option", { name: /Pedicure/ }));
@@ -130,6 +211,7 @@ describe("create appointment booking flow", () => {
 
   it("requires a named technician for other time and keeps the manual start and note", async () => {
     const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "booking.otherTime" }));
     expect(createButton().disabled).toBe(true);
     expect(screen.getByText("booking.otherTimeStaffRequired")).toBeDefined();
@@ -143,6 +225,7 @@ describe("create appointment booking flow", () => {
 
   it("shows the existing conflict message when the server refuses a manual time", async () => {
     mount({ onSubmit: vi.fn().mockRejectedValue(Object.assign(new Error("Conflict"), { code: "SLOT_NO_LONGER_AVAILABLE", status: 409 })) });
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "booking.otherTime" }));
     fireEvent.click(screen.getByRole("radio", { name: "Blair" }));
     await waitFor(() => expect(createButton().disabled).toBe(false));
@@ -153,6 +236,7 @@ describe("create appointment booking flow", () => {
   it("falls back to displayed base + add-on prices and shows their names and duration", async () => {
     mocks.quote.mockRejectedValue(new Error("Not deployed"));
     const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(screen.getByRole("button", { name: /Extra polish/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     await waitFor(() => expect(summary().textContent).toContain("6.200"));
@@ -274,6 +358,7 @@ describe("booking revision 2", () => {
       { ...freeSlot, staffOptions: query.staffId ? [freeSlot.staffOptions[1]] : freeSlot.staffOptions },
     ] }));
     const { onSubmit } = mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     fireEvent.click(screen.getByRole("radio", { name: "Alex" }));
     await waitFor(() => expect(createButton().disabled).toBe(false));
@@ -348,6 +433,7 @@ describe("calendar locale and refreshed selection", () => {
   it("does not revive an invalidated time when returning to cached ANY availability", async () => {
     mocks.availability.mockImplementation((query) => Promise.resolve(query.staffId ? { ...availability, slots: [] } : availability));
     mount();
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(await screen.findByRole("radio", { name: "09:00" }));
     fireEvent.click(screen.getByRole("radio", { name: "Alex" }));
     await screen.findByText("booking.emptySlots");
@@ -374,6 +460,7 @@ describe("branch opening hours in the booking modal", () => {
 
   it("localizes a 422 refusal of a manual time", async () => {
     mount({ onSubmit: vi.fn().mockRejectedValue(Object.assign(new Error("Outside hours"), { code: "OUTSIDE_OPENING_HOURS", status: 422 })) });
+    fireEvent.click(screen.getByRole("radio", { name: /Customer One/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "booking.otherTime" }));
     fireEvent.click(screen.getByRole("radio", { name: "Blair" }));
     await waitFor(() => expect(createButton().disabled).toBe(false));

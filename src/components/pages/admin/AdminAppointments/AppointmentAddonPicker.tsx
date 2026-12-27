@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { Button } from "@heroui/react";
 import { formatMoney } from "@/lib/admin-format";
 import { useAdminServiceAddons } from "@/service";
 import type { AdminServiceAddonGroup, AdminServiceAddonRuleItem } from "@/service";
@@ -20,6 +21,7 @@ export type AppointmentAddonSummary = Readonly<{
   addedMinutes: number;
   addedPrice: number;
   complete: boolean;
+  loadFailed?: boolean;
   items?: ReadonlyArray<{ id: string; name: string; price: number; durationMinutes: number }>;
 }>;
 
@@ -72,7 +74,10 @@ export function AppointmentAddonPicker({
   onChange: (summary: AppointmentAddonSummary) => void;
 }>) {
   const locale = useLocale();
-  const { data } = useAdminServiceAddons(serviceId || null);
+  const t = useTranslations("admin.services");
+  const tAppointments = useTranslations("admin.appointments");
+  const { data, error, mutate, isValidating } = useAdminServiceAddons(serviceId || null);
+  const loadFailed = Boolean(error);
   const [selected, setSelected] = useState<ReadonlyArray<string>>(initialIds);
 
   // Keep an unavailable required group so the form remains incomplete instead of sending an invalid payload.
@@ -95,7 +100,7 @@ export function AppointmentAddonPicker({
           }
         }
       }
-      const complete = Boolean(data) && groups.every((group) => {
+      const complete = !loadFailed && Boolean(data) && groups.every((group) => {
         const count = group.items.filter((item) => ids.includes(item.addonServiceId)).length;
         const withinMax = group.maxSelections ? count <= group.maxSelections : true;
         return count >= requiredMin(group) && withinMax;
@@ -107,9 +112,9 @@ export function AppointmentAddonPicker({
         id: item.addonServiceId, name: (locale === "ja" ? item.addon.nameJa : item.addon.name) || item.addon.name,
         price: itemPrice(item, branchId), durationMinutes: itemMinutes(item, branchId),
       })));
-      return { ids, requiredSkillIds, addedMinutes, addedPrice, complete, items };
+      return { ids, requiredSkillIds, addedMinutes, addedPrice, complete, loadFailed, items };
     },
-    [groups, branchId, data, locale],
+    [groups, branchId, data, locale, loadFailed],
   );
 
   // Keep the form's duration/price/validity in step with the current choice. Choices are reset
@@ -118,6 +123,14 @@ export function AppointmentAddonPicker({
     onChange(summarise(selected));
   }, [selected, summarise, onChange]);
 
+  if (loadFailed) {
+    return (
+      <div role="alert" className="space-y-2 rounded-lg border border-admin-border p-4 text-sm text-admin-danger">
+        <p>{t("addons.loadFailed")}</p>
+        <Button type="button" variant="outline" className="rounded-lg" isDisabled={isValidating} onPress={() => void mutate()}>{tAppointments("booking.retry")}</Button>
+      </div>
+    );
+  }
   if (groups.length === 0) return null;
 
   const selectedSet = new Set(selected);

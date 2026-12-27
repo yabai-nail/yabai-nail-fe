@@ -2855,6 +2855,7 @@
       "form": {
         "editTitle": "予約を編集",
         "addTitle": "予約を追加",
+        "changedElsewhere": "この予約は別の画面で変更されました（{staff}、{date} {time}）。スタッフと時間を確認しました。",
         "subtitle": "保存する前にスタッフと時間をご確認ください。",
         "missing": "この店舗にはまだ{items}がありません。予約を作成する前に追加してください。",
         "missingCustomers": "顧客",

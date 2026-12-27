@@ -10,7 +10,7 @@ import type {
 
 export function initialAppointmentCustomer(customers: ReadonlyArray<AppointmentCustomer>, customerId?: string): AppointmentCustomer {
   // An explicit message customer must never fall back to an unrelated first row.
-  return (customerId ? customers.find((customer) => customer.id === customerId) : customers[0])
+  return customers.find((customer) => customer.id === customerId)
     ?? { id: "", name: "", initials: "", phone: "", birthday: "", segment: "regular", preference: "", visits: 0, totalSpend: 0 };
 }
 

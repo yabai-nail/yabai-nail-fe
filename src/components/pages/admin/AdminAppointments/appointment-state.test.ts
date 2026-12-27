@@ -49,7 +49,10 @@ it("prefills the exact message customer, never the first unrelated branch custom
   expect(initialAppointmentCustomer([], customer.id).id).toBe("");
   // Exact detail lookup adds a customer outside the paginated branch list.
   expect(initialAppointmentCustomer([customer, other], customer.id)).toEqual(customer);
-  expect(initialAppointmentCustomer([other, customer])).toEqual(other);
+});
+
+it("starts without a walk-in customer", () => {
+  expect(initialAppointmentCustomer([customer]).id).toBe("");
 });
 const maiLinh = { id: "staff-1", name: "Mai Linh", initials: "ML" };
 const thaoVy = { id: "staff-2", name: "Thảo Vy", initials: "TV" };

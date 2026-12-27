@@ -38,6 +38,18 @@ describe("reassign list (CLIENT-30)", () => {
     expect(confirmDisabled(html)).toBe(true);
   });
 
+  it("blocks confirmation on load error even with a cached technician", () => {
+    hooks.candidates.mockReturnValue({ data: { items: [{ id: appointment.staff.id }] }, error: new Error("Offline") });
+    const html = render();
+    expect(confirmDisabled(html)).toBe(true);
+    expect(html).toContain("loadingFailed");
+  });
+
+  it("blocks confirmation while refreshing cached candidates", () => {
+    hooks.candidates.mockReturnValue({ data: { items: [{ id: appointment.staff.id }] }, isValidating: true });
+    expect(confirmDisabled(render())).toBe(true);
+  });
+
   it("confirms a listed technician", () => {
     listing(appointment.staff.id, "free-technician");
     expect(confirmDisabled(render())).toBe(false);
