@@ -77,7 +77,7 @@ export function AdminOperationsComponent() {
         width and the rest share the grid below it.
       */}
       <div className="grid gap-4">
-        {canRefund ? <RefundForm branchId={branchId} /> : null}
+        {canRefund ? <RefundForm key={branchId} branchId={branchId} /> : null}
         <div className="grid gap-4 lg:grid-cols-2">
           {canResolveQueue ? <CheckInForm branchId={branchId} /> : null}
           {canResolveQueue ? <MembershipForm branchId={branchId} /> : null}
@@ -94,10 +94,13 @@ function useAction() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = async (task: () => Promise<string | null>) => {
-    setBusy(true);
+  const clearFeedback = () => {
     setError(null);
     setMessage(null);
+  };
+  const run = async (task: () => Promise<string | null>) => {
+    setBusy(true);
+    clearFeedback();
     try {
       setMessage(await task());
     } catch (err) {
@@ -106,7 +109,7 @@ function useAction() {
       setBusy(false);
     }
   };
-  return { busy, message, error, run };
+  return { busy, message, error, run, clearFeedback };
 }
 
 function Feedback({ message, error }: Readonly<{ message: string | null; error: string | null }>) {
@@ -145,11 +148,10 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const completedFrom = chosenFrom ?? defaultRefundFrom(todayAtSalon(branchTimeZone));
   // Wait for the branch's time zone before choosing the first refund window.
   const appointments = useAdminAppointments(branch.data ? branchId : null, refundPickerQuery(completedFrom, branchTimeZone));
-  const { busy, message, error, run } = useAction();
+  const { busy, message, error, run, clearFeedback } = useAction();
   // Kept across failed attempts of one draft and dropped once a refund succeeds.
   const refundKey = useRef<RefundDraftKey | null>(null);
   const refund = useAdminPaymentRefund(branchId, refundTarget?.paymentId ?? null, refundTarget?.refundId ?? null);
-  const amount = parseMoney(amountText);
   const customerNames = new Map((customers.data?.items ?? []).map((customer) => [
     customer.id,
     customer.displayName ?? customer.name ?? t("unnamedCustomer"),
@@ -178,7 +180,12 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const transactions = selected && !payments.error ? payments.data?.items ?? [] : [];
   const selectedCapture = transactions.find((payment) => payment.id === paymentId && payment.kind !== "REFUND" && payment.status === "SUCCEEDED");
   const remaining = selectedCapture ? refundableBalance(selectedCapture, transactions) : 0;
-  const disabled = busy || !selectedCapture || amount <= 0 || amount > remaining || reason.trim().length < 2;
+  const zeroCapture = selectedCapture?.amount === 0;
+  const amount = zeroCapture ? 0 : parseMoney(amountText);
+  const validAmount = zeroCapture
+    ? !transactions.some((payment) => payment.kind === "REFUND" && payment.parentPaymentId === selectedCapture.id)
+    : amount > 0 && amount <= remaining;
+  const disabled = busy || !selectedCapture || !validAmount || reason.trim().length < 2;
   const statusLabel = (status: string) => {
     const code = status.toUpperCase();
     return tStatus.has(code) ? tStatus(code) : status;
@@ -192,12 +199,23 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
     return tMethod.has(code) ? tMethod(code) : method;
   };
 
+  function pickPayment(id: string) {
+    if (busy || (id && id === paymentId)) return;
+    setPaymentId(id);
+    setAmountText("");
+    setReason("");
+    setRefundTarget(null);
+    clearFeedback();
+  }
+
   function pickAppointment(id: string) {
+    if (busy) return;
     setAppointmentId(id);
-    setPaymentId("");
+    pickPayment("");
   }
 
   function pickFrom(day: string) {
+    if (busy) return;
     setChosenFrom(day);
     setPage(1);
     pickAppointment("");
@@ -207,7 +225,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
     <Card className="gap-3 rounded-lg border-admin-border bg-admin-surface p-5 shadow-none">
       <h2 className="text-sm font-bold text-admin-ink">{t("refund.heading")}</h2>
 
-      <div className="grid gap-1">
+      <div className="grid gap-1" inert={busy}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={labelClass}>{t("refund.paidAppointment")}</span>
           <div className="flex items-center gap-2">
@@ -247,6 +265,7 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
                       <Button
                         variant="ghost"
                         className="h-auto min-h-10 justify-start rounded-lg px-1 font-semibold"
+                        isDisabled={busy}
                         onPress={() => pickAppointment(appointment.id)}
                       >
                         {customerNames.get(appointment.customerId) ?? t("unnamedCustomer")}
@@ -310,14 +329,14 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
                     className={`cursor-pointer transition-colors hover:bg-admin-soft/60 ${
                       payment.id === paymentId ? "bg-admin-soft" : ""
                     }`}
-                    onClick={() => { if (payment.kind !== "REFUND" && payment.status === "SUCCEEDED") setPaymentId(payment.id); }}
+                    onClick={() => { if (payment.kind !== "REFUND" && payment.status === "SUCCEEDED") pickPayment(payment.id); }}
                   >
                     <td className="px-3 py-2 text-right">
                       <Button
                         variant="ghost"
-                        isDisabled={payment.kind === "REFUND" || payment.status !== "SUCCEEDED"}
+                        isDisabled={busy || payment.kind === "REFUND" || payment.status !== "SUCCEEDED"}
                         className="h-auto min-h-10 justify-end rounded-lg px-1 font-semibold"
-                        onPress={() => setPaymentId(payment.id)}
+                        onPress={() => pickPayment(payment.id)}
                       >
                         {payment.kind === "REFUND" ? `−${formatMoney(payment.amount)}` : formatMoney(payment.amount)}
                       </Button>
@@ -340,11 +359,11 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1">
           <label className={labelClass} htmlFor="ops-refund-amount">{t("refund.amount")}</label>
-          <input id="ops-refund-amount" className={inputClass} value={amountText} onChange={(event) => setAmountText(event.target.value)} placeholder={t("refund.amount")} inputMode="numeric" />
+          <input id="ops-refund-amount" className={inputClass} value={zeroCapture ? "0" : amountText} readOnly={zeroCapture} disabled={busy} onChange={(event) => setAmountText(event.target.value)} placeholder={t("refund.amount")} inputMode="numeric" />
         </div>
         <div className="grid gap-1">
           <label className={labelClass} htmlFor="ops-refund-reason">{t("refund.reason")}</label>
-          <input id="ops-refund-reason" className={inputClass} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("refund.reason")} />
+          <input id="ops-refund-reason" className={inputClass} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} placeholder={t("refund.reason")} />
         </div>
       </div>
 

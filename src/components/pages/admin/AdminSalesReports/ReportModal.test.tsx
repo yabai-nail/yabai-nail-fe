@@ -2,8 +2,8 @@ import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminSalesReport } from "@/service";
 
-const harness = vi.hoisted(() => ({ states: [] as unknown[], initials: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
-vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useState: (initial: unknown) => { harness.initials.push(initial); return [harness.states[harness.next++], vi.fn()]; } }));
+const harness = vi.hoisted(() => ({ draftKey: { current: null }, states: [] as unknown[], initials: [] as unknown[], next: 0, preview: vi.fn(), create: vi.fn(), update: vi.fn() }));
+vi.mock("react", async (load) => ({ ...await load<typeof import("react")>(), useRef: () => harness.draftKey, useState: (initial: unknown) => { harness.initials.push(initial); return [harness.states[harness.next++], vi.fn()]; } }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@heroui/react", () => ({ Button: "button", Modal: Object.assign("dialog", { Backdrop: "backdrop", Container: "container", Dialog: "dialog", Header: "header", Heading: "h1", Body: "main", Footer: "footer" }) }));
 vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
@@ -24,7 +24,20 @@ function render(edit: boolean, course: string, addon: string, status: AdminSales
   return ReportModal({ report: edit ? { id: "report", staffId: "staff", version: 3, status } as AdminSalesReport : null, staffOptions: [{ id: "staff", name: "Staff" }], onClose: vi.fn(), onSaved: vi.fn() });
 }
 const text = (tree: ReactNode, value: string) => find(tree, (node) => node.props.children === value);
-beforeEach(() => { vi.clearAllMocks(); harness.preview.mockReturnValue({ data: { grossAmount: 10000, platformFee: 500, staffAmount: 5000, salonAmount: 4500, staffRatePercent: 55 } }); harness.create.mockResolvedValue({}); harness.update.mockResolvedValue({}); });
+beforeEach(() => { vi.clearAllMocks(); harness.draftKey.current = null; harness.preview.mockReturnValue({ data: { grossAmount: 10000, platformFee: 500, staffAmount: 5000, salonAmount: 4500, staffRatePercent: 55 } }); harness.create.mockResolvedValue({}); harness.update.mockResolvedValue({}); });
+
+it("reuses the report key only for retries of the same draft", async () => {
+  harness.create.mockRejectedValueOnce(new Error("timeout")).mockRejectedValueOnce(new Error("timeout"));
+  for (const course of ["8,000", "8000", "9000", "9000"]) {
+    text(render(false, course, ""), "submit")!.props.onPress!();
+    await Promise.resolve();
+  }
+  const [first, retry, changed, afterSuccess] = harness.create.mock.calls.map((call) => call[1]);
+  expect(first).toEqual(expect.any(String));
+  expect(retry).toBe(first);
+  expect(changed).not.toBe(first);
+  expect(afterSuccess).not.toBe(changed);
+});
 
 describe.each([false, true])("shared report form edit=%s", (edit) => {
   it.each([["-1", "2000"], ["1.5", "2000"], ["12abc", "2000"], ["8000", "-1"], ["8000", "2.5"], ["8000", "abc"]])("blocks invalid %s/%s at preview AND submit", async (course, addon) => {

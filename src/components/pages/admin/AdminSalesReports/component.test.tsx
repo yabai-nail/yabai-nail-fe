@@ -44,7 +44,7 @@ vi.mock("@/service", () => ({
   },
   adminService: { deleteSalesReport: harness.remove, decideSalesReports: harness.decideMany },
   useAdminBranch: () => ({ branchId: "hiro" }),
-  useAdminBranchList: () => ({ data: { items: [{ id: "hiro", timezone: "Asia/Tokyo" }] } }),
+  useAdminBranchList: () => ({ data: { items: [{ id: "hiro", name: "Hiroshima", timezone: "Asia/Tokyo" }] } }),
   useAdminPermission: () => true,
   useAdminStaff: () => ({ data: { items: harness.staff } }),
   useAdminSalesReports: (query: Record<string, unknown> | undefined) => {
@@ -69,6 +69,20 @@ function action(node: ReactNode, label: string): (() => void) | undefined {
     if ((children === label || Array.isArray(children) && children.includes(label)) && element.props.onPress) return element.props.onPress;
     return action(children, label);
   }
+}
+
+function findElement(node: ReactNode, type: string): ReactElement<{ value?: string; min?: string; max?: string; onChange?: (value: string) => void; children?: ReactNode }> | undefined {
+  if (Array.isArray(node)) return node.map((child) => findElement(child, type)).find(Boolean);
+  if (node && typeof node === "object" && "props" in node) {
+    const element = node as Element;
+    return element.type === type ? element : findElement(element.props.children, type);
+  }
+}
+
+function rerender() {
+  for (const { slot, value } of harness.writes) harness.states[slot] = value;
+  harness.nextState = 0;
+  return AdminSalesReportsComponent();
 }
 
 const SLOT = { deleting: 11, actionError: 13 } as const;
@@ -121,9 +135,32 @@ it("shows the localized date and a genuine zero when no reports are approved", (
 });
 
 describe("batch decisions (C8)", () => {
+  it("keeps the approval day inside the viewed month", () => {
+    const tree = render({ 0: "2026-03", 14: "2026-03-31" });
+    findElement(tree, "month-picker")!.props.onChange!("2024-02");
+    const field = findElement(rerender(), "input")!;
+    expect(field.props).toMatchObject({ value: "2024-02-01", min: "2024-02-01", max: "2024-02-29" });
+  });
+
+  it("confirms branch, day and all staff before approving a filtered day", () => {
+    harness.decideMany.mockResolvedValue({ decided: 2, skipped: [] });
+    const tree = render({ 0: "2026-12", 1: "staff", 14: "2026-12-03" });
+    action(tree, "actions.approveDay")!();
+    expect(harness.decideMany).not.toHaveBeenCalled();
+    const dialog = findElement(rerender(), "dialog")!;
+    for (const value of ["Hiroshima", "Dec 3, 2026", "filters.allStaff"]) expect(hasText(dialog, value)).toBe(true);
+    action(dialog, "modal.cancel")!();
+    expect(findElement(rerender(), "dialog")).toBeUndefined();
+    expect(harness.decideMany).not.toHaveBeenCalled();
+    action(rerender(), "actions.approveDay")!();
+    action(rerender(), "actions.approve")!();
+    expect(harness.decideMany).toHaveBeenCalledWith({ decision: "APPROVE", branchId: "hiro", date: "2026-12-03" });
+  });
+
   it("says which reports stayed pending because they are the manager's own", async () => {
     harness.decideMany.mockResolvedValue({ decided: 3, skipped: [{ id: "mine", reason: "SELF_APPROVAL_FORBIDDEN" }] });
     action(render(), "actions.approveDay")!();
+    action(rerender(), "actions.approve")!();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(harness.decideMany).toHaveBeenCalledWith(expect.objectContaining({ decision: "APPROVE", branchId: "hiro" }));
     expect(harness.writes).toContainEqual({ slot: SLOT.actionError, value: "selfApprovalSkipped" });
@@ -132,6 +169,7 @@ describe("batch decisions (C8)", () => {
   it("adds no such line when nothing of the manager's own was skipped", async () => {
     harness.decideMany.mockResolvedValue({ decided: 3, skipped: [{ id: "old", reason: "LOCKED" }] });
     action(render(), "actions.approveDay")!();
+    action(rerender(), "actions.approve")!();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(harness.writes).not.toContainEqual({ slot: SLOT.actionError, value: "selfApprovalSkipped" });
   });

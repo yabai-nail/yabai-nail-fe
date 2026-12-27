@@ -52,9 +52,11 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
   const canWrite = useAdminPermission("sales.report.write.branch");
   const { branchId } = useAdminBranch();
   const branches = useAdminBranchList();
-  const timeZone = branches.data?.items.find((branch) => branch.id === branchId)?.timezone;
+  const branch = branches.data?.items.find((item) => item.id === branchId);
+  const timeZone = branch?.timezone;
 
-  const [period, setPeriod] = useState(() => currentMonth());
+  const [chosenPeriod, setPeriod] = useState<string | null>(null);
+  const period = chosenPeriod ?? currentMonth(timeZone);
   const [staffId, setStaffId] = useState("all");
   const [platform, setPlatform] = useState("all");
   // The overview's pending tile opens the page already filtered to pending (CLIENT-42).
@@ -70,7 +72,8 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
   const [deleting, setDeleting] = useState<AdminSalesReport | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [dayToApprove, setDayToApprove] = useState(() => todayAtSalon());
+  const [chosenDay, setDayToApprove] = useState<string | null>(null);
+  const [confirmDay, setConfirmDay] = useState<{ branchId: string; date: string } | null>(null);
 
   const staff = useAdminStaff(branchId ? { branchId, limit: 100 } : undefined, Boolean(branchId));
   const staffOptions = useMemo(
@@ -83,6 +86,9 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
   const staffName = (id: string) => staffOptions.find((option) => option.id === id)?.name ?? t("unknownStaff");
 
   const bounds = isMonth(period) ? monthBounds(period) : null;
+  const today = todayAtSalon(timeZone);
+  const dayToApprove = chosenDay ?? (today.startsWith(period) ? today : bounds?.from ?? "");
+  const validDay = bounds && dayToApprove >= bounds.from && dayToApprove <= bounds.to;
   const query = branchId && bounds
     ? {
         branchId,
@@ -212,7 +218,7 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
           <MonthPicker
             value={period}
             ariaLabel={t("filters.month")}
-            onChange={(next) => { setPeriod(next); setPage(1); setSelected(new Set()); }}
+            onChange={(next) => { setPeriod(next); setDayToApprove(null); setPage(1); setSelected(new Set()); }}
           />
         </div>
         <div className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">
@@ -250,9 +256,11 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
             <label className="ml-auto flex items-end gap-2 text-xs font-semibold text-admin-muted">
               <span className="flex flex-col gap-1">
                 {t("actions.dayLabel")}
-                <input type="date" value={dayToApprove} onChange={(event) => setDayToApprove(event.target.value)} className="min-h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink" />
+                <input type="date" min={bounds?.from} max={bounds?.to} value={dayToApprove} onChange={(event) => setDayToApprove(event.target.value)} className="min-h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink" />
               </span>
-              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || !data || busy !== null || dayToApprove === ""} onPress={() => void decideMany({ decision: "APPROVE", date: dayToApprove })}>
+              <Button variant="outline" className="rounded-lg" isDisabled={!branchId || !data || busy !== null || !validDay} onPress={() => {
+                if (branchId && validDay) setConfirmDay({ branchId, date: dayToApprove });
+              }}>
                 {t("actions.approveDay")}
               </Button>
             </label>
@@ -372,6 +380,31 @@ export function AdminSalesReportsComponent({ initialStatus }: Readonly<{ initial
             else void decideMany({ decision: "REJECT", reason, reportIds: targets.map((row) => row.id) });
           }}
         />
+      ) : null}
+      {canApprove && confirmDay && confirmDay.branchId === branchId && confirmDay.date === dayToApprove ? (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setConfirmDay(null); }}>
+          <Modal.Backdrop>
+            <Modal.Container size="sm" placement="center">
+              <Modal.Dialog className="rounded-xl border border-admin-border bg-admin-surface">
+                <Modal.Header className="border-b border-admin-border px-5 py-4">
+                  <Modal.Heading className="text-base font-bold text-admin-ink">{t("actions.approveDay")}</Modal.Heading>
+                </Modal.Header>
+                <Modal.Body className="px-5 py-4 text-sm text-admin-ink">
+                  <p>{branch?.name || branchId}</p>
+                  <p>{formatReportDate(confirmDay.date, locale)}</p>
+                  <strong>{t("filters.allStaff")}</strong>
+                </Modal.Body>
+                <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
+                  <Button variant="ghost" className="rounded-lg" onPress={() => setConfirmDay(null)}>{t("modal.cancel")}</Button>
+                  <Button variant="primary" className="rounded-lg" isDisabled={!data || busy !== null || !validDay} onPress={() => {
+                    setConfirmDay(null);
+                    void decideMany({ decision: "APPROVE", date: confirmDay.date });
+                  }}>{t("actions.approve")}</Button>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        </Modal>
       ) : null}
       {deleting ? (
         <Modal isOpen onOpenChange={(open) => { if (!open && busy === null) setDeleting(null); }}>

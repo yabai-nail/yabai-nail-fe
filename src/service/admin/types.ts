@@ -1747,6 +1747,8 @@ export interface AdminPayrollRow {
   readonly periodVersion: number | null;
   /** This technician's reports in the month still waiting for a decision; the API refuses Pay while above 0. */
   readonly pendingCount: number;
+  /** Other months (YYYY-MM) whose original reports must be decided first; absent on an older API. */
+  readonly pendingMonths?: ReadonlyArray<string>;
 }
 
 export interface AdminPayrollTotals {

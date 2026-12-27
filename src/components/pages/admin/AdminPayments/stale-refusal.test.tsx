@@ -23,7 +23,7 @@ vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
 vi.mock("@/service", () => ({
   adminService: { requestAppointmentPaymentQuote: harness.quote, recordAppointmentPayment: harness.record, updateAppointmentCheckoutAdjustments: harness.adjust, setAppointmentActualServices: harness.services },
   useAdminAppointment: () => ({
-    data: { id: "a1", customerId: "c1", branchId: "hiro", staffId: "s1", serviceIds: ["svc"], startsAt: "2026-12-10T01:00:00.000Z", endsAt: "2026-12-10T02:00:00.000Z", status: "AWAITING_PAYMENT", total: 8000, discount: 0, version: 5 },
+    data: { id: "a1", customerId: "c1", branchId: "hiro", staffId: "s1", serviceIds: ["svc"], services: [{ serviceId: "svc", unitPrice: 8000 }], startsAt: "2026-12-10T01:00:00.000Z", endsAt: "2026-12-10T02:00:00.000Z", status: "AWAITING_PAYMENT", total: 8000, discount: 0, version: 5 },
     error: undefined,
     isLoading: false,
     mutate: harness.reload,
@@ -66,6 +66,45 @@ beforeEach(() => {
   harness.states = [];
   harness.setters = [];
   harness.payments.mockReturnValue({ data: { items: [] }, mutate: vi.fn() });
+});
+
+it("withholds printing while the appointment total differs from the capture", () => {
+  harness.states[3] = true;
+  harness.payments.mockReturnValueOnce({ data: { items: [{ id: "paid", kind: "CAPTURE", status: "SUCCEEDED", amount: 7000, method: "VISA" }] } });
+  const preview = find(checkout(), "InvoicePreviewModal")!.props;
+  expect(preview.settlement).toBeNull();
+  expect(preview.paymentsFailed).toBe(true);
+});
+
+it("keeps the just-captured points and balance during local refresh", () => {
+  const invoice = find(checkout(), "PaymentSummaryPanel")!.props.invoice as typeof initialCheckoutInvoice;
+  harness.states[0] = { appointmentId: "a1", payment: { id: "paid", kind: "CAPTURE", status: "SUCCEEDED", amount: 7500, method: "VISA" } };
+  harness.states[1] = { ...invoice, status: "paid", paymentMethod: "visa", pointsRequested: 500, benefitDiscount: 500, discount: 500, customer: { ...invoice.customer, pointBalance: 100 } };
+  harness.states[3] = true;
+  harness.slot = 0;
+  expect(find(checkout(), "InvoicePreviewModal")!.props).toMatchObject({
+    invoice: { pointsRequested: 500, customer: { pointBalance: 100 } },
+    totals: { grandTotal: 7500 },
+    settlement: { capturedAmount: 7500 },
+  });
+});
+
+it("drops local checkout edits when another device captures payment", () => {
+  const { invoice } = find(checkout(), "PaymentSummaryPanel")!.props;
+  harness.states[1] = { ...(invoice as typeof initialCheckoutInvoice), paymentMethod: "cash" };
+  harness.states[3] = true;
+  harness.states[7] = { appointmentId: "a1", value: 1000 };
+  harness.states[8] = { appointmentId: "a1", value: 500 };
+  harness.slot = 0;
+  expect(find(checkout(), "InvoicePreviewModal")!.props.totals).toMatchObject({ grandTotal: 6500 });
+
+  harness.payments.mockReturnValueOnce({ data: { items: [{ id: "paid", kind: "CAPTURE", status: "SUCCEEDED", amount: 8000, method: "VISA" }] } });
+  harness.slot = 0;
+  expect(find(checkout(), "InvoicePreviewModal")!.props).toMatchObject({
+    invoice: { status: "paid", paymentMethod: "visa", manualDiscount: 0, pointsRequested: 0 },
+    totals: { grandTotal: 8000, discount: 0 },
+    settlement: { capturedAmount: 8000 },
+  });
 });
 
 it.each([false, true])("allows a valid cash payment only when confirmation is idle (pending: %s)", (pending) => {

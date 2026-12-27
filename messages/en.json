@@ -2035,6 +2035,7 @@
       "paidOn": "Paid on {date}",
       "pendingBadge": "{count} pending",
       "payBlocked": "Approve or reject every pending report before paying.",
+      "payBlockedMonths": "Approve or reject the original reports of {months} before paying.",
       "inactive": "Inactive",
       "totals": "Branch total",
       "empty": "This branch has no technicians.",
