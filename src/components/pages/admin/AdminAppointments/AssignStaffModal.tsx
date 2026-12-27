@@ -23,7 +23,8 @@ export function AssignStaffModal({
   error?: string | null;
 }>) {
   const t = useTranslations("admin.appointments");
-  const { data, isLoading, error: loadError } = useAdminAppointmentAllocationCandidates(
+  const tStaff = useTranslations("admin.staff");
+  const { data, isLoading, isValidating, error: loadError } = useAdminAppointmentAllocationCandidates(
     branchId,
     appointment.id,
   );
@@ -32,7 +33,7 @@ export function AssignStaffModal({
   const [note, setNote] = useState<string>("");
   // CLIENT-30: the API lists only technicians free for this slot, and the one already assigned
   // may not be among them, so once the list loads only a listed technician can be confirmed.
-  const chosenId = loadError || candidates.some((candidate) => candidate.id === staffId) ? staffId : "";
+  const chosenId = !loadError && !isLoading && !isValidating && candidates.some((candidate) => candidate.id === staffId) ? staffId : "";
 
   return (
     <Modal isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -56,7 +57,7 @@ export function AssignStaffModal({
                 <p className="text-xs text-admin-muted">{t("assign.loading")}</p>
               ) : loadError ? (
                 <p role="alert" className="text-xs text-admin-danger">
-                  {t("assign.loadFailed")}
+                  {tStaff("loadingFailed")}
                 </p>
               ) : candidates.length === 0 ? (
                 <p className="text-xs text-admin-muted">{t("assign.empty")}</p>
@@ -109,7 +110,7 @@ export function AssignStaffModal({
               <Button
                 variant="primary"
                 className="rounded-lg"
-                onPress={() => onConfirm(chosenId, note.trim())}
+                onPress={() => { if (chosenId) onConfirm(chosenId, note.trim()); }}
                 isDisabled={submitting || !chosenId}
               >
                 {submitting ? t("assign.busy") : t("assign.submit")}

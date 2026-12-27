@@ -155,10 +155,10 @@ export function withCheckoutNames(appointment: Appointment, detail: ServerAppoin
   const staff = detail.checkoutStaff;
   return {
     ...appointment,
-    customer: customer?.displayName
+    customer: customer?.displayName && customer.id === appointment.customer.id
       ? { ...appointment.customer, name: customer.displayName, initials: deriveInitials(customer.displayName), phone: customer.phone }
       : appointment.customer,
-    staff: staff?.displayName
+    staff: staff?.displayName && staff.id === appointment.staff.id
       ? { ...appointment.staff, name: staff.displayName, initials: deriveInitials(staff.displayName) }
       : appointment.staff,
   };
@@ -291,11 +291,6 @@ export function AdminAppointmentsComponent({
       staff,
     };
   }, [branchId, customers, servicesData, staffData, categoriesData, lookups, t]);
-  const source = useMemo<ReadonlyArray<Appointment>>(
-    () => (data?.appointments ?? []).map((row) => toFixtureAppointment(row, lookups, t, timeZone)),
-    [data, lookups, t, timeZone],
-  );
-  const appointments = source;
   // The calendar opens on the salon's today. It used to open on
   // DEFAULT_APPOINTMENT_DATE — the date the demo fixtures were written for —
   // so the screen asked the API for 16/08/2026 and looked empty forever.
@@ -310,9 +305,9 @@ export function AdminAppointmentsComponent({
   // adjust-state-on-input pattern instead of useEffect + setState.
   const [drilldownConsumed, setDrilldownConsumed] = useState(false);
   if (initialSelectedId && !drilldownConsumed) {
-    const target =
-      (data?.appointments ?? []).find((row) => row.id === initialSelectedId) ??
-      deepLinkAppointment.data;
+    const row = data?.appointments.find((item) => item.id === initialSelectedId);
+    const detail = deepLinkAppointment.data;
+    const target = detail?.id === initialSelectedId && (!row || detail.version > row.version) ? detail : row;
     if (target) {
       setDrilldownConsumed(true);
       setSelectedDate(toDatePart(target.startsAt, timeZone));
@@ -320,6 +315,13 @@ export function AdminAppointmentsComponent({
   }
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(() => initialCreate ? "create" : null);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const selectedPhotoDetail = useAdminAppointment(branchId, selectedId);
+  const detail = selectedPhotoDetail.data?.id === selectedId ? selectedPhotoDetail.data : undefined;
+  // Resolve the selected version before filtering by day/status or computing totals.
+  const appointments = useMemo(() => (data?.appointments ?? []).map((row) => {
+    const latest = detail?.id === row.id && detail.version > row.version ? detail : row;
+    return withCheckoutNames(toFixtureAppointment(latest, lookups, t, timeZone), detail);
+  }), [data, detail, lookups, t, timeZone]);
   const visibleDayAppointments = useMemo(
     () => filterAppointments(appointments, { date: selectedDate, status }),
     [appointments, selectedDate, status],
@@ -328,15 +330,11 @@ export function AdminAppointmentsComponent({
     const inRange = getAppointmentsInRange(appointments, viewRange.start, viewRange.end);
     return status === "all" ? inRange : inRange.filter((appointment) => appointment.status === status);
   }, [appointments, status, viewRange]);
-  const selectedPhotoDetail = useAdminAppointment(branchId, selectedId);
   // A visit that left the calendar's range stays open from its own detail read, so an open dialog
   // keeps acting on it instead of on a neighbour.
-  const visibleSelection = appointments.find((row) => row.id === selectedId)
-    ?? (selectedId && selectedPhotoDetail.data?.id === selectedId ? toFixtureAppointment(selectedPhotoDetail.data, lookups, t, timeZone) : null);
+  const selectedAppointment = appointments.find((row) => row.id === selectedId)
+    ?? (detail ? withCheckoutNames(toFixtureAppointment(detail, lookups, t, timeZone), detail) : null);
   const reloadSelected = () => { void selectedPhotoDetail.mutate(); void mutateAppointments(); };
-  const selectedAppointment = visibleSelection && withCheckoutNames(visibleSelection, selectedPhotoDetail.data);
-  const withSelectedNames = (rows: ReadonlyArray<Appointment>) =>
-    rows.map((row) => (row.id === selectedAppointment?.id ? selectedAppointment : row));
   const dayAppointments = useMemo(
     () => filterAppointments(appointments, { date: selectedDate, status: "all" }),
     [appointments, selectedDate],
@@ -557,14 +555,14 @@ export function AdminAppointmentsComponent({
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
         <section className="min-w-0" aria-label={t("regionList")}>
-          <AppointmentList appointments={withSelectedNames(visibleDayAppointments)} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
+          <AppointmentList appointments={visibleDayAppointments} selectedId={selectedAppointment?.id ?? null} onSelect={setSelectedId} />
           <AppointmentSummary summary={summary} />
         </section>
 
         <AppointmentCalendar
           dayRange={dayRange}
           view={view}
-          appointments={withSelectedNames(visibleCalendarAppointments)}
+          appointments={visibleCalendarAppointments}
           selectedDate={selectedDate}
           selectedId={selectedAppointment?.id ?? null}
           onSelect={setSelectedId}
@@ -616,9 +614,9 @@ export function AdminAppointmentsComponent({
         </aside>
       </div>
 
-      {formMode && ((formMode === "create" && canCreate) || (formMode === "edit" && canReschedule)) ? (
+      {formMode && ((formMode === "create" && canCreate) || (formMode === "edit" && canReschedule && selectedAppointment)) ? (
         <AppointmentFormModal
-          key={`${formMode}-${branchId}-${selectedAppointment?.id ?? "new"}-${selectedDate}-${prefillCustomerId ?? ""}-${Boolean(customerPrefillMessage)}-${formOptions.customers[0]?.id ?? "loading"}-${formOptions.services[0]?.id ?? "loading"}-${formOptions.staff[0]?.id ?? "loading"}`}
+          key={formMode === "edit" ? `edit-${branchId}-${selectedAppointment?.id}` : `${formMode}-${branchId}-${selectedAppointment?.id ?? "new"}-${selectedDate}-${prefillCustomerId ?? ""}-${Boolean(customerPrefillMessage)}-${formOptions.customers[0]?.id ?? "loading"}-${formOptions.services[0]?.id ?? "loading"}-${formOptions.staff[0]?.id ?? "loading"}`}
           appointment={formMode === "edit" ? selectedAppointment : null}
           appointments={appointments}
           defaultDate={selectedDate}

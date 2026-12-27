@@ -63,12 +63,16 @@ export function AppointmentCustomerPicker({
         <MagnifyingGlassIcon className="size-4 shrink-0 text-admin-muted" />
         <input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            if (value) onChange("");
+          }}
           placeholder={t("form.customerSearch")}
           aria-label={t("form.customerSearch")}
           className="min-w-0 flex-1 bg-transparent text-sm font-normal text-admin-ink outline-none placeholder:text-admin-muted"
         />
       </div>
+      {term && !value ? <p role="status" className="px-3 py-2 text-xs text-admin-muted">{t("validation.customer")}</p> : null}
       <div role="radiogroup" aria-label={t("form.customer")} className="max-h-56 overflow-y-auto">
         {filtered.length === 0 ? (
           <p className="px-3 py-6 text-center text-xs font-normal text-admin-muted">{t("form.customerEmpty")}</p>

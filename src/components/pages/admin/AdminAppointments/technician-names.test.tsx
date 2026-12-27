@@ -9,7 +9,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 // The grants a STAFF login carries (role template): no customer.read.branch, no staff.read.branch.
-const TECHNICIAN = new Set(["calendar.read.assigned", "appointment.read.assigned", "appointment.checkin.branch", "payment.create.assigned"]);
+const TECHNICIAN = new Set(["calendar.read.assigned", "appointment.read.assigned", "appointment.checkin.branch", "appointment.service.start.assigned", "payment.create.assigned"]);
 const ROW = { id: "a1", customerId: "c1", branchId: "hiro", staffId: "s1", serviceIds: ["svc"], startsAt: "2026-12-10T01:00:00.000Z", endsAt: "2026-12-10T02:00:00.000Z", status: "BOOKED", total: 0, discount: 0, version: 4 };
 
 vi.mock("react", async (load) => ({
@@ -55,6 +55,7 @@ function render() {
   harness.nextState = 0;
   const tree = AdminAppointmentsComponent({ initialSelectedId: "a1" });
   return {
+    actions: find(tree, "AppointmentDetailPanel")?.props.lifecycleActions,
     panel: find(tree, "AppointmentDetailPanel")?.props.appointment as Named,
     rows: find(tree, "AppointmentList")?.props.appointments as ReadonlyArray<Named>,
   };
@@ -72,6 +73,19 @@ describe("a technician's appointments screen (CLIENT-13)", () => {
     expect(harness.customers).toHaveBeenCalled();
     for (const [branchId] of harness.customers.mock.calls) expect(branchId).toBeNull();
     for (const [, enabled] of harness.staff.mock.calls) expect(enabled).toBe(false);
+  });
+
+  it("uses the newer visit for the panel, actions and list", () => {
+    harness.detail = { ...ROW, version: 5, status: "CHECKED_IN" };
+    const { panel, rows, actions } = render();
+    expect(panel).toMatchObject({ version: 5, status: "checked_in" });
+    expect(actions).toEqual(["service-start"]);
+    expect(rows[0]).toMatchObject({ version: 5, status: "checked_in" });
+  });
+
+  it("keeps the newer row and its technician when detail lags", () => {
+    harness.detail = { ...ROW, version: 3, status: "CHECKED_IN", staffId: "old", checkoutStaff: { id: "old", displayName: "Old" } };
+    expect(render().panel).toMatchObject({ version: 4, staff: { id: "s1", name: "Hana Sato" } });
   });
 
   it("names the technician from the calendar's resources", () => {

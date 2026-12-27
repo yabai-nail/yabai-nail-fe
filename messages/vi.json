@@ -2871,6 +2871,7 @@
       "form": {
         "editTitle": "Chỉnh sửa lịch hẹn",
         "addTitle": "Thêm lịch hẹn",
+        "changedElsewhere": "Lịch này vừa được thay đổi ở nơi khác: {staff}, {date} {time}. Tôi đã xem lại nhân viên và thời gian.",
         "subtitle": "Kiểm tra nhân viên và thời gian trước khi lưu.",
         "missing": "Chi nhánh này chưa có {items}. Hãy thêm trước khi tạo lịch hẹn.",
         "missingCustomers": "khách hàng",

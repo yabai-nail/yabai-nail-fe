@@ -133,7 +133,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_18rem]">
           <fieldset disabled={submitting} className="min-w-0 space-y-6">
             <Step number={1} title={t("form.customer")}>
-              <AppointmentCustomerPicker branchId={branchId} customers={options.customers} value={customer.id} onChange={(id) => setCustomer(options.customers.find((item) => item.id === id) ?? customer)} />
+              <AppointmentCustomerPicker branchId={branchId} customers={options.customers} value={customer.id} onChange={(id) => setCustomer(initialAppointmentCustomer(options.customers, id))} />
               {branchId && customer.phoneVerified === false ? (
                 <CustomerPhoneConfirm key={customer.id} branchId={branchId} customerId={customer.id} onConfirmed={() => {
                   setCustomer((current) => current.id === customer.id ? { ...current, phoneVerified: true } : current);
@@ -162,7 +162,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
                       <div className="max-w-xs"><AdminTimeField id="appointment-start" ariaLabel={t("form.startTime")} value={manualStart} onChange={setManualStart} isInvalid={Boolean(errors.startTime)} describedBy={errors.startTime ? "appointment-opening-hours appointment-start-error" : "appointment-opening-hours"} /></div>
                       {!chosenStaff ? <p className="text-sm text-admin-accent">{t("booking.otherTimeStaffRequired")}</p> : null}
                     </div>
-                  ) : grid.isLoading || grid.isValidating || !addon.complete ? (
+                  ) : addon.loadFailed ? null : grid.isLoading || grid.isValidating || !addon.complete ? (
                     <p role="status" className="rounded-lg bg-admin-soft p-4 text-sm text-admin-muted">{t("booking.loadingSlots")}</p>
                   ) : grid.error ? (
                     <div role="alert" className="space-y-2 rounded-lg border border-admin-border p-4 text-sm text-admin-danger"><p>{t("booking.slotsFailed")}</p><Button type="button" variant="outline" className="rounded-lg" onPress={() => void grid.mutate()}>{t("booking.retry")}</Button></div>
@@ -220,7 +220,7 @@ export function AppointmentCreateForm({ appointments, defaultDate, timeZone, bra
           <aside aria-label={t("booking.summary")} className="space-y-4 rounded-xl border border-admin-border bg-admin-surface p-4 md:sticky md:top-0">
             <h2 className="font-bold text-admin-ink">{t("booking.summary")}</h2>
             <dl className="space-y-4 text-sm text-admin-ink">
-              <SummaryRow label={t("form.customer")}><span className="font-semibold">{customer.name}</span>{customer.phone ? <span className="block text-xs tabular-nums text-admin-muted">{customer.phone}</span> : null}</SummaryRow>
+              <SummaryRow label={t("form.customer")}><span className="font-semibold">{customer.name || t("validation.customer")}</span>{customer.phone ? <span className="block text-xs tabular-nums text-admin-muted">{customer.phone}</span> : null}</SummaryRow>
               <SummaryRow label={t("form.service")}>
                 <span className="flex justify-between gap-3"><span>{service.name}</span><span className="shrink-0 tabular-nums">{formatMoney(priced?.lineItems.find((line) => line.id === service.id)?.amount ?? service.unitPrice ?? 0)}</span></span>
                 {addon.items?.map((item) => <span key={item.id} className="mt-2 flex justify-between gap-3 text-xs text-admin-muted"><span>{item.name}</span><span className="shrink-0 tabular-nums">{formatMoney(priced?.lineItems.find((line) => line.id === item.id)?.amount ?? item.price)}</span></span>)}
