@@ -93,7 +93,7 @@ function PayrollSheet({ branchId, timeZone, period, setPeriod }: {
         await adminService.unlockPayroll(branchId, action.row.staffId, period);
         notifySuccess(t("unlocked", { name: action.row.displayName }));
       }
-      void sheet.mutate();
+      await sheet.mutate();
     } catch (thrown) {
       setActionError(explain(thrown));
       // A report was filed or decided after the sheet loaded: reload it so the row shows the count
@@ -227,7 +227,7 @@ function PayrollSheet({ branchId, timeZone, period, setPeriod }: {
                     <td className="px-3 py-3">
                       <div className="flex justify-end gap-1">
                         {canPay && row.status !== "PAID" ? (
-                          <Button size="sm" variant="primary" className="rounded-lg" onPress={() => setConfirm({ kind: "pay", row })} isDisabled={busy !== null || row.pendingCount > 0}>{t("actions.pay")}</Button>
+                          <Button size="sm" variant="primary" className="rounded-lg" onPress={() => setConfirm({ kind: "pay", row })} isDisabled={busy !== null || Boolean(sheet.error) || row.pendingCount > 0}>{t("actions.pay")}</Button>
                         ) : null}
                         {canUnlock && row.status === "PAID" ? (
                           <Button size="sm" variant="outline" className="rounded-lg" isDisabled={busy !== null} onPress={() => setConfirm({ kind: "unlock", row })}>
@@ -236,7 +236,7 @@ function PayrollSheet({ branchId, timeZone, period, setPeriod }: {
                         ) : null}
                       </div>
                       {canPay && row.status !== "PAID" && row.pendingCount > 0 ? (
-                        <p className="mt-1 text-right text-xs text-admin-muted">{t("payBlocked")}</p>
+                        <p className="mt-1 text-right text-xs text-admin-muted">{row.pendingMonths?.length ? t("payBlockedMonths", { months: row.pendingMonths.join(", ") }) : t("payBlocked")}</p>
                       ) : null}
                     </td>
                   </tr>

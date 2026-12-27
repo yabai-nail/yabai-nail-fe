@@ -2034,6 +2034,7 @@
       "paidOn": "{date} 支払",
       "pendingBadge": "承認待ち {count}件",
       "payBlocked": "承認待ちの報告をすべて承認または却下してから支払ってください。",
+      "payBlockedMonths": "{months} の元の報告を承認または却下してから支払ってください。",
       "inactive": "退職",
       "totals": "店舗合計",
       "empty": "この店舗にスタッフがいません。",

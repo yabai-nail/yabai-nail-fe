@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({
   branchId: "hiro",
   rows: [] as unknown[],
+  loadError: false,
   states: [] as unknown[],
   nextState: 0,
   writes: [] as Array<{ slot: number; value: unknown }>,
@@ -45,7 +46,7 @@ vi.mock("@/service", () => ({
   useAdminBranchList: () => ({ data: { items: [{ id: "hiro", timezone: "Asia/Ho_Chi_Minh" }] } }),
   useAdminBranch: () => ({ branchId: harness.branchId }),
   useAdminPermission: () => true,
-  useAdminPayroll: () => ({ data: { rows: harness.rows }, mutate: harness.reload }),
+  useAdminPayroll: () => ({ error: harness.loadError, data: { rows: harness.rows }, mutate: harness.reload }),
   useAdminReportExport: () => ({ data: harness.exportStatus, mutate: vi.fn() }),
 }));
 
@@ -103,6 +104,7 @@ function deferred<T>() {
 beforeEach(() => {
   harness.branchId = "hiro";
   harness.rows = [];
+  harness.loadError = false;
   harness.states = [];
   harness.nextState = 0;
   harness.writes = [];
@@ -154,12 +156,41 @@ describe("pending reports block Pay", () => {
     expect(hasText(tree, "payBlocked")).toBe(true);
   });
 
+  it("names the month to approve when a refund waits for an earlier month's report", () => {
+    harness.rows = [{ ...open, pendingCount: 1, pendingMonths: ["2026-08"] }];
+    expect(hasText(sheet(), "payBlockedMonths")).toBe(true);
+  });
+
   it("enables Pay and shows no count once every report is decided", () => {
     harness.rows = [open];
     const tree = sheet();
     expect(button(tree, "actions.pay")?.props.isDisabled).toBe(false);
     expect(hasText(tree, "pendingBadge")).toBe(false);
     expect(hasText(tree, "payBlocked")).toBe(false);
+  });
+
+  it("blocks Pay on a cached row after refresh fails", () => {
+    harness.rows = [open];
+    harness.loadError = true;
+    expect(button(sheet(), "actions.pay")?.props.isDisabled).toBe(true);
+  });
+
+  it("keeps Pay locked until the refreshed row arrives", async () => {
+    harness.rows = [open];
+    const paid = { ...open, status: "PAID" };
+    const refresh = deferred<{ rows: typeof paid[] }>();
+    harness.pay.mockResolvedValueOnce(paid);
+    harness.reload.mockReturnValueOnce(refresh.promise);
+    action(sheet(false, { kind: "pay", row: open }), "confirm.pay.action")!();
+    await Promise.resolve();
+    expect(harness.reload).toHaveBeenCalled();
+    expect(harness.writes).toContainEqual({ slot: 1, value: open.staffId });
+    expect(harness.writes).not.toContainEqual({ slot: 1, value: null });
+    harness.rows = [paid];
+    refresh.resolve({ rows: [paid] });
+    await refresh.promise;
+    expect(harness.writes).toContainEqual({ slot: 1, value: null });
+    expect(button(sheet(), "actions.pay")).toBeUndefined();
   });
 
   it("explains a Pay refused for a report filed after the sheet loaded, and reloads the sheet", async () => {

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   failed: "",
+  busy: false,
+  transactions: [] as unknown[],
   appointmentQueries: [] as unknown[][],
   branch: { timezone: "Asia/Tokyo" } as { timezone: string } | undefined,
   states: [] as unknown[],
@@ -47,17 +49,18 @@ vi.mock("@/service", () => ({
   useAdminBranchDetail: () => ({ error: harness.failed === "branch", data: harness.branch, isLoading: !harness.branch }),
   useAdminAppointments: (...args: unknown[]) => {
     harness.appointmentQueries.push(args);
-    return { error: harness.failed === "appointments", data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" }] } };
+    return { error: harness.failed === "appointments", data: { items: [{ id: "appointment", customerId: "customer", status: "COMPLETED", total: 6000, startsAt: "2026-12-01T05:00:00Z" },
+      { id: "other-visit", customerId: "other", status: "COMPLETED", total: 5000, startsAt: "2026-12-01T06:00:00Z" }] } };
   },
   useAdminCustomers: () => ({ data: { items: [] } }),
-  useAdminAppointmentPayments: () => ({ error: harness.failed === "payments", data: { items: [{ id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 }] }, mutate: harness.reload }),
+  useAdminAppointmentPayments: () => ({ error: harness.failed === "payments", data: { items: harness.transactions }, mutate: harness.reload }),
   useAdminPaymentRefund: () => ({}),
 }));
 
 import { ApiClientError } from "@/service";
 import { AdminOperationsComponent } from "./component";
 
-type Element = ReactElement<{ children?: ReactNode; onPress?: () => void }>;
+type Element = ReactElement<{ children?: ReactNode; onPress?: () => void; onClick?: () => void; id?: string; isDisabled?: boolean }>;
 
 function find(node: ReactNode, predicate: (element: Element) => boolean): Element | undefined {
   if (Array.isArray(node)) {
@@ -77,7 +80,7 @@ const ERROR_SLOT = 9;
 function form(amount = "3000", reason = "Khách đổi ý", from: string | null = null): ReactNode {
   harness.nextState = 0;
   harness.nextRef = 0;
-  harness.states = ["appointment", "capture", amount, reason, null, 1, from, false, null, null];
+  harness.states = ["appointment", "capture", amount, reason, null, 1, from, harness.busy, null, null];
   const card = find(AdminOperationsComponent(), (element) => typeof element.type === "function" && element.type.name === "RefundForm")!;
   return (card.type as (props: unknown) => ReactNode)(card.props);
 }
@@ -92,6 +95,11 @@ const sentKeys = () => harness.refund.mock.calls.map((call) => call[4]);
 beforeEach(() => {
   harness.branch = { timezone: "Asia/Tokyo" };
   harness.failed = "";
+  harness.busy = false;
+  harness.transactions = [
+    { id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 6000 },
+    { id: "other-payment", kind: "CAPTURE", status: "SUCCEEDED", method: "VISA", amount: 5000 },
+  ];
   harness.refs = [];
   harness.writes = [];
   vi.resetAllMocks();
@@ -150,6 +158,56 @@ describe("refund picker (CLIENT-36)", () => {
     harness.appointmentQueries = [];
     form("3000", "Khách đổi ý", "2025-01-05");
     expect(harness.appointmentQueries).toContainEqual(["branch", { status: "COMPLETED", sort: "START_DESC", from: "2025-01-04T15:00:00.000Z" }]);
+  });
+});
+
+describe("refund selection", () => {
+  it.each(["other-visit", "other-payment"])("clears the draft and feedback on switching to %s", (key) => {
+    const row = find(form(), (element) => element.key === key)!;
+    row.props.onClick!();
+    expect(harness.writes).toEqual(expect.arrayContaining([
+      { slot: 2, value: "" }, { slot: 3, value: "" }, { slot: 4, value: null },
+      { slot: 8, value: null }, { slot: ERROR_SLOT, value: null },
+    ]));
+  });
+
+  it("locks both pickers during a refund", () => {
+    harness.busy = true;
+    const tree = form();
+    for (const key of ["other-visit", "other-payment"]) {
+      const row = find(tree, (element) => element.key === key)!;
+      expect(find(row, (element) => element.type === "button")?.props.isDisabled).toBe(true);
+      row.props.onClick?.();
+    }
+    const field = find(tree, (element) => element.type === "date-field")!;
+    (field.props as { onChange: (day: string) => void }).onChange("2026-01-01");
+    expect(harness.writes).toEqual([]);
+  });
+});
+
+describe("zero-yen refunds", () => {
+  const capture = { id: "capture", kind: "CAPTURE", status: "SUCCEEDED", method: "CASH", amount: 0 };
+  const disabled = (tree: ReactNode) => find(tree, (element) => element.props.children === "refund.heading" && !!element.props.onPress)!.props.isDisabled;
+
+  it("fixes the amount at zero and requires only the reason", async () => {
+    harness.transactions = [capture];
+    expect(disabled(form("", " "))).toBe(true);
+    const tree = form("", "return points");
+    expect(find(tree, (element) => element.props.id === "ops-refund-amount")?.props).toMatchObject({ value: "0", readOnly: true });
+    expect(disabled(tree)).toBe(false);
+    harness.refund.mockResolvedValue({ id: "refund" });
+    await submit(tree);
+    expect(harness.refund).toHaveBeenCalledWith("branch", "capture", { amount: 0, reasonCode: "return points" }, 7, expect.any(String));
+  });
+
+  it("checks for a prior refund on the selected zero-yen capture only", () => {
+    expect(disabled(form("0"))).toBe(true);
+    const refund = { ...capture, id: "refund", kind: "REFUND", parentPaymentId: "other-payment" };
+    harness.transactions = [capture, refund];
+    expect(disabled(form("0"))).toBe(false);
+    harness.transactions = [capture, { ...refund, parentPaymentId: capture.id }];
+    expect(disabled(form("0"))).toBe(true);
+    expect(disabled(form("100"))).toBe(true);
   });
 });
 

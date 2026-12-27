@@ -2,7 +2,7 @@
 
 import { Button, Modal } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { formatMoney } from "@/lib/admin-format";
 import { useApiErrorText } from "@/lib/api-error-text";
@@ -55,6 +55,7 @@ export function ReportModal({
   const [accessoryAmount, setAccessoryAmount] = useState(report ? String(report.accessoryAmount) : "");
   const [paymentMethod, setPaymentMethod] = useState(report?.paymentMethod ?? "CASH");
   const [note, setNote] = useState(report?.note ?? "");
+  const createKey = useRef<{ draft: string; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,9 +98,17 @@ export function ReportModal({
         paymentMethod,
         note: note.trim(),
       };
-      const saved = isEdit
-        ? await adminService.updateSalesReport(report.id, draft, report.version)
-        : await adminService.createSalesReport(draft);
+      let saved: AdminSalesReport;
+      if (isEdit) {
+        saved = await adminService.updateSalesReport(report.id, draft, report.version);
+      } else {
+        const content = JSON.stringify(draft);
+        if (createKey.current?.draft !== content) {
+          createKey.current = { draft: content, key: crypto.randomUUID() };
+        }
+        saved = await adminService.createSalesReport(draft, createKey.current.key);
+        createKey.current = null;
+      }
       notifySuccess(isEdit ? t("updated") : t("created"));
       onSaved(saved);
       onClose();

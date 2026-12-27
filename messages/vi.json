@@ -2043,6 +2043,7 @@
       "paidOn": "Trả ngày {date}",
       "pendingBadge": "{count} chờ duyệt",
       "payBlocked": "Duyệt hoặc từ chối hết báo cáo chờ duyệt trước khi trả lương.",
+      "payBlockedMonths": "Duyệt hoặc từ chối báo cáo gốc của tháng {months} trước khi trả lương.",
       "inactive": "Đã nghỉ",
       "totals": "Tổng chi nhánh",
       "empty": "Chi nhánh chưa có nhân viên.",
