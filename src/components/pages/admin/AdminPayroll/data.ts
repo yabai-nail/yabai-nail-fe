@@ -1,3 +1,4 @@
+import { isoDateInTimeZone } from "@/lib/salon-date";
 import { ApiClientError } from "@/service";
 
 export { currentMonth, isMonth } from "../AdminSalesReports/data";
@@ -43,8 +44,11 @@ export function changedPayable(error: unknown): number | null {
  * The day a payout was made, as the salon counts days (CLIENT-45). `paidAt` is a UTC instant, so
  * its first ten characters named the day before for a payout between 00:00 and 09:00 in Japan.
  */
-export function paidOnDate(row: { readonly paidOn?: string | null; readonly paidAt: string | null }): string | null {
-  return row.paidOn ?? row.paidAt?.slice(0, 10) ?? null;
+export function paidOnDate(row: { readonly paidOn?: string | null; readonly paidAt: string | null }, timeZone?: string): string | null {
+  if (row.paidOn) return row.paidOn;
+  if (!row.paidAt) return null;
+  const instant = new Date(row.paidAt);
+  return Number.isNaN(instant.getTime()) ? null : isoDateInTimeZone(instant, timeZone);
 }
 
 /** The month label shown to people: "09/2026" from "2026-09". */

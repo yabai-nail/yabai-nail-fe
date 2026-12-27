@@ -127,6 +127,8 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
   const tStatus = useTranslations("admin.appointmentStatus");
   const tMethod = useTranslations("admin.paymentMethod");
   const tPayment = useTranslations("admin.payments");
+  const tBranches = useTranslations("admin.branches");
+  const tAppointments = useTranslations("admin.appointments");
   const branch = useAdminBranchDetail(branchId);
   const branchTimeZone = branch.data?.timezone ?? SALON_TIME_ZONE;
   const customers = useAdminCustomers(branchId);
@@ -170,9 +172,10 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
     (currentPage - 1) * REFUND_PAGE_SIZE,
     currentPage * REFUND_PAGE_SIZE,
   );
-  const selected = paidAppointments.find((appointment) => appointment.id === appointmentId);
+  const appointmentError = branch.error ? tBranches("loadFailed") : appointments.error ? tAppointments("loadFailed") : null;
+  const selected = appointmentError ? undefined : paidAppointments.find((appointment) => appointment.id === appointmentId);
   const transactionTimeZone = selected?.branchTimeZone ?? branchTimeZone;
-  const transactions = payments.data?.items ?? [];
+  const transactions = selected && !payments.error ? payments.data?.items ?? [] : [];
   const selectedCapture = transactions.find((payment) => payment.id === paymentId && payment.kind !== "REFUND" && payment.status === "SUCCEEDED");
   const remaining = selectedCapture ? refundableBalance(selectedCapture, transactions) : 0;
   const disabled = busy || !selectedCapture || amount <= 0 || amount > remaining || reason.trim().length < 2;
@@ -212,7 +215,9 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
             <AdminDateField id="refund-from" ariaLabel={t("refund.from")} className="w-40" value={completedFrom} onChange={pickFrom} />
           </div>
         </div>
-        {branch.isLoading || appointments.isLoading ? (
+        {appointmentError ? (
+          <p role="alert" className="text-xs text-admin-danger">{appointmentError}</p>
+        ) : branch.isLoading || appointments.isLoading ? (
           <p className="text-xs text-admin-muted">{t("refund.loadingAppointments")}</p>
         ) : paidAppointments.length === 0 ? (
           <p className="text-xs text-admin-muted">{t("refund.noAppointments")}</p>
@@ -277,6 +282,8 @@ function RefundForm({ branchId }: Readonly<{ branchId: string }>) {
         <span className={labelClass}>{t("refund.transaction")}</span>
         {!selected ? (
           <p className="text-xs text-admin-muted">{t("refund.selectAppointment")}</p>
+        ) : payments.error ? (
+          <p role="alert" className="text-xs text-admin-danger">{tPayment("history.loadFailed")}</p>
         ) : payments.isLoading ? (
           <p className="text-xs text-admin-muted">{t("refund.loadingTransactions")}</p>
         ) : transactions.length === 0 ? (

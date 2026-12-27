@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import bookingText from "../../../../../messages/site/vi/booking.json";
+import branchText from "../../../../../messages/site/vi/branches.json";
+import commonText from "../../../../../messages/site/vi/common.json";
 import { renderSite } from "@/components/site/test-utils";
 import { ApiClientError, type BranchServiceAddonGroup } from "@/service";
 
@@ -23,6 +26,10 @@ const openSlot = (startAt: string) => ({
 
 const harness = vi.hoisted(() => ({
   query: new URLSearchParams(),
+  branchState: {} as Record<string, unknown>,
+  servicesState: {} as Record<string, unknown>,
+  serviceState: {} as Record<string, unknown>,
+  addonsError: undefined as unknown,
   addons: { groups: [] as ReadonlyArray<BranchServiceAddonGroup> },
   sale: null as null | Record<string, unknown>,
   availability: undefined as unknown,
@@ -48,15 +55,16 @@ const service = {
 
 vi.mock("@/service", async (load) => ({
   ...(await load<typeof import("@/service")>()),
-  useBranches: () => ({ branches: [branch] }),
+  useBranches: () => ({ branches: [branch], ...harness.branchState }),
   useBranchServices: () => ({
     data: { items: [{ ...service, sale: harness.sale }] },
     isLoading: false,
     error: null,
+    ...harness.servicesState,
   }),
   useBranch: () => ({ data: branch }),
-  useBranchService: () => ({ data: { ...service, sale: harness.sale }, mutate: vi.fn() }),
-  useBranchServiceAddons: () => ({ data: harness.addons, isLoading: false, error: null, mutate: vi.fn() }),
+  useBranchService: () => ({ data: { ...service, sale: harness.sale }, mutate: vi.fn(), ...harness.serviceState }),
+  useBranchServiceAddons: () => ({ data: harness.addons, isLoading: false, error: harness.addonsError, mutate: vi.fn() }),
   useBranchEligibleStaff: () => ({ data: { items: [{ id: "staff-a", displayName: "Mai" }] } }),
   useAvailability: () => ({
     data: harness.availability,
@@ -74,6 +82,10 @@ const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹ
 
 beforeEach(() => {
   harness.query = new URLSearchParams();
+  harness.branchState = {};
+  harness.servicesState = {};
+  harness.serviceState = {};
+  harness.addonsError = undefined;
   harness.addons = { groups: [] };
   harness.sale = null;
   harness.availability = availabilityResponse("Asia/Tokyo", [openSlot("2026-11-30T05:00:00.000Z")]);
@@ -81,6 +93,25 @@ beforeEach(() => {
 });
 
 describe("booking step 1", () => {
+  it("distinguishes loading, failed and empty branch lists and offers a retry", () => {
+    harness.branchState = { branches: [], isLoading: true };
+    expect(renderSite(<BookingServicesRoute />)).toContain(bookingText.stepOne.waitingBranches);
+    for (const error of [new Error(), undefined]) {
+      harness.branchState = { branches: [], isLoading: false, error };
+      const markup = renderSite(<BookingServicesRoute />);
+      expect(markup).toContain(error ? branchText.states.error : branchText.states.empty);
+      expect(markup).not.toContain(bookingText.stepOne.waitingBranches);
+      expect(markup).toContain(commonText.states.retry);
+    }
+  });
+
+  it("offers a retry when the service list fails", () => {
+    harness.servicesState = { error: new Error(), data: undefined };
+    const markup = renderSite(<BookingServicesRoute />);
+    expect(markup).toContain(bookingText.stepOne.loadError);
+    expect(markup).toContain(commonText.states.retry);
+  });
+
   it("keeps the Vietnamese wording in vi", () => {
     const markup = renderSite(<BookingServicesRoute />, { locale: "vi" });
     expect(markup).toContain("Bước 1 trên 2");
@@ -128,6 +159,23 @@ describe("booking step 2", () => {
     expect(markup).toContain("Xác nhận đặt lịch");
     expect(markup).toContain("¥6.980");
     expect(markup).toContain("60 phút");
+  });
+
+  it("shows the service loading state and a retry on failure before accepting a booking", () => {
+    harness.serviceState = { data: undefined, isLoading: true };
+    expect(renderSite(<BookingConfirmRoute />)).toContain(bookingText.stepOne.loading);
+    harness.serviceState = { data: undefined, error: new Error() };
+    const markup = renderSite(<BookingConfirmRoute />);
+    expect(markup).toContain(bookingText.stepOne.loadError);
+    expect(markup).toContain(commonText.states.retry);
+    expect(markup).not.toContain(bookingText.stepTwo.submit);
+  });
+
+  it("offers a retry when the service options fail", () => {
+    harness.addonsError = new Error();
+    const markup = renderSite(<BookingConfirmRoute />);
+    expect(markup).toContain(bookingText.stepTwo.addonsError);
+    expect(markup).toContain(commonText.states.retry);
   });
 
   it("shows slots in salon time and prices per locale (E-1)", () => {

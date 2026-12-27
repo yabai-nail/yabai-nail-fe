@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({ reload: vi.fn(), adjust: vi.fn(), services: vi.fn(), quote: vi.fn(), record: vi.fn(), states: [] as unknown[], slot: 0, setters: [] as ReturnType<typeof vi.fn>[] }));
+const harness = vi.hoisted(() => ({ reload: vi.fn(), adjust: vi.fn(), services: vi.fn(), quote: vi.fn(), record: vi.fn(), payments: vi.fn(), states: [] as unknown[], slot: 0, setters: [] as ReturnType<typeof vi.fn>[] }));
 
 vi.mock("react", async (load) => ({
   ...await load<typeof import("react")>(),
@@ -28,7 +28,7 @@ vi.mock("@/service", () => ({
     isLoading: false,
     mutate: harness.reload,
   }),
-  useAdminAppointmentPayments: () => ({ data: { items: [] }, mutate: vi.fn() }),
+  useAdminAppointmentPayments: harness.payments,
   useAdminBranch: () => ({ branchId: "hiro" }),
   useAdminBranchDetail: () => ({ data: { timezone: "Asia/Tokyo" } }),
   useAdminCustomers: () => ({ data: { items: [] }, mutate: vi.fn() }),
@@ -60,7 +60,41 @@ function checkout() {
 
 const changed = (status: number) => Object.assign(new Error("Du lieu da thay doi."), { code: status === 412 ? "PRECONDITION_FAILED" : "VERSION_CONFLICT", status });
 
-beforeEach(() => { vi.clearAllMocks(); harness.slot = 0; harness.states = []; harness.setters = []; });
+beforeEach(() => {
+  vi.clearAllMocks();
+  harness.slot = 0;
+  harness.states = [];
+  harness.setters = [];
+  harness.payments.mockReturnValue({ data: { items: [] }, mutate: vi.fn() });
+});
+
+it.each([false, true])("allows a valid cash payment only when confirmation is idle (pending: %s)", (pending) => {
+  harness.states[1] = { ...initialCheckoutInvoice, status: "draft", paymentMethod: "cash", pointsRequested: 0 };
+  harness.states[5] = "50000";
+  harness.states[11] = pending;
+  expect(find(checkout(), "PaymentSummaryPanel")!.props.canConfirmPayment).toBe(!pending);
+});
+
+it.each([
+  { isLoading: true, error: undefined, data: undefined },
+  { isLoading: false, error: new Error("failed"), data: { items: [] } },
+])("withholds settlement from the preview while loading or after a failed refresh", (payments) => {
+  harness.states[3] = true;
+  harness.payments.mockReturnValueOnce(payments);
+  const preview = find(checkout(), "InvoicePreviewModal")!.props;
+  expect(preview.settlement).toBeNull();
+  expect(preview.paymentsFailed).toBe(Boolean(payments.error));
+});
+
+it.each([
+  { isLoading: true, error: undefined, data: undefined },
+  { isLoading: false, error: new Error("failed"), data: undefined },
+])("does not allow a payment while the visit's payments are unknown", (payments) => {
+  harness.states[1] = { ...initialCheckoutInvoice, status: "draft", paymentMethod: "cash", pointsRequested: 0 };
+  harness.states[5] = "50000";
+  harness.payments.mockReturnValueOnce(payments);
+  expect(find(checkout(), "PaymentSummaryPanel")!.props.canConfirmPayment).toBe(false);
+});
 
 it("E3-CO-7: checkout contains no developer banner", () => {
   function text(node: ReactNode): string {

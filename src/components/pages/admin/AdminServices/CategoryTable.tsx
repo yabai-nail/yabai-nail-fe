@@ -21,6 +21,7 @@ const pageSize = 10;
 // was no room for the branch scope, the Japanese name or the on/off switch.
 export function CategoryTable({ services, canWrite }: Readonly<{ services: ReadonlyArray<SalonService>; canWrite: boolean }>) {
   const t = useTranslations("admin.services.categoryTable");
+  const tAudit = useTranslations("admin.auditLogs");
   const categories = useAdminServiceCategories();
   const branches = useAdminBranchList();
   const ordered = categories.data?.items ?? [];
@@ -48,14 +49,14 @@ export function CategoryTable({ services, canWrite }: Readonly<{ services: Reado
   );
   // Naming all four branches says no more than "Tất cả" does, and it cost half the table width.
   // Past two names the count carries the meaning; the full list stays in the tooltip.
+  const branchTitle = (scope: ReadonlyArray<string>) =>
+    scope.length ? scope.map((id) => branchName.get(id)?.trim() || tAudit("unknownBranch")).join(", ") : t("allBranches");
   const branchLabel = (scope: ReadonlyArray<string>) => {
     const total = branchName.size;
-    if (scope.length === 0 || (total > 0 && scope.length >= total)) return t("all");
+    if (scope.length === 0 || (scope.length === total && scope.every((id) => branchName.get(id)?.trim()))) return t("all");
     if (scope.length > 2) return t("branchCount", { count: scope.length });
-    return scope.map((id) => branchName.get(id) ?? id).join(", ");
+    return branchTitle(scope);
   };
-  const branchTitle = (scope: ReadonlyArray<string>) =>
-    scope.length ? scope.map((id) => branchName.get(id) ?? id).join(", ") : t("allBranches");
 
   const applyOrder = async (from: number, to: number) => {
     const orderedCategoryIds = moveCategory(ordered.map((category) => category.id), from, to);

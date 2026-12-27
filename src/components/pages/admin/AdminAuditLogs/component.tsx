@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Card } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { AdminPagination } from "@/components/blocks/admin/AdminPagination";
@@ -29,6 +29,7 @@ import {
 const pageSize = 10;
 
 export function AdminAuditLogsComponent() {
+  const locale = useLocale();
   const t = useTranslations("admin.auditLogs");
   const [query, setQuery] = useState("");
   const [action, setAction] = useState("all");
@@ -129,7 +130,7 @@ export function AdminAuditLogsComponent() {
                     onClick={() => setDetailId(entry.id)}
                   >
                     <td className="whitespace-nowrap px-4 py-3 text-admin-muted">
-                      {formatAuditTime(entry.createdAt)}
+                      {formatAuditTime(entry.createdAt, locale, entry.timeZone)}
                     </td>
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-full bg-admin-soft px-2.5 py-1 text-xs font-semibold text-admin-accent">
@@ -171,7 +172,7 @@ export function AdminAuditLogsComponent() {
               [t("columns.actor")]: entry.actor,
               [t("columns.target")]: entry.target,
               [t("resource.Branch")]: entry.branch ?? t("allBranches"),
-              [t("columns.time")]: formatAuditTime(entry.createdAt),
+              [t("columns.time")]: formatAuditTime(entry.createdAt, locale, entry.timeZone),
             };
           })() : undefined}
           onClose={() => setDetailId(null)}

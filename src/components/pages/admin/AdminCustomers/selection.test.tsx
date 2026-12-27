@@ -12,6 +12,7 @@ vi.mock("@/lib/app-toast", () => ({ notifySuccess: vi.fn() }));
 vi.mock("@/service", () => ({
   adminService: { updateCustomer: api.update, resetCustomerPassword: api.reset },
   useAdminBranch: () => ({ branchId: api.branchId }),
+  useAdminBranchDetail: () => ({ data: undefined }),
   useAdminPermission: () => true,
   useAdminCustomers: () => ({ data: { items: api.customers }, isLoading: false, error: undefined, mutate: vi.fn() }),
   useAdminCustomer: () => ({ data: undefined, mutate: vi.fn() }),

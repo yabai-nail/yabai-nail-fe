@@ -32,11 +32,12 @@ const notificationIcons = {
 
 export function UtilityPanel() {
   const t = useTranslations("admin.dashboard");
+  const tStatus = useTranslations("admin.appointmentStatus");
   const router = useRouter();
   const { branchId } = useAdminBranch();
   const { data, error, isLoading } = useAdminDashboard(branchId);
 
-  const notifications = useMemo(() => buildActivityItems(data, t), [data, t]);
+  const notifications = useMemo(() => buildActivityItems(data, t, tStatus), [data, t, tStatus]);
 
   return (
     <div className="flex h-full flex-col gap-4 xl:col-span-4">

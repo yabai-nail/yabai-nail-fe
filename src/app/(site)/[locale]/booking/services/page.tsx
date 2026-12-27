@@ -14,6 +14,7 @@ import {
   BranchSwitcher,
   DataText,
   EmptyState,
+  ErrorState,
   PageHead,
   Photo,
   PriceTag,
@@ -44,14 +45,15 @@ const BookingServicesContent = () => {
   const t = useTranslations("site.booking.stepOne");
   const locale = useSiteLocale();
   const searchParams = useSearchParams();
-  const { branches } = useBranches();
+  const tBranches = useTranslations("site.branches.states");
+  const { branches, isLoading: loadingBranches, error: branchesError, mutate: refreshBranches } = useBranches();
   const requestedBranchId = searchParams.get("branchId");
   const selectedBranchId = useMemo(
     () => resolveBookingBranchId(branches, requestedBranchId),
     [branches, requestedBranchId],
   );
   const selectedBranch = branches.find((branch) => branch.id === selectedBranchId);
-  const { data, isLoading, error } = useBranchServices(selectedBranchId);
+  const { data, isLoading, error, mutate: refreshServices } = useBranchServices(selectedBranchId);
   const services = data?.items ?? [];
 
   return (
@@ -79,13 +81,18 @@ const BookingServicesContent = () => {
         />
       </PageHead>
 
-      <SiteSection className="pt-0" busy={!selectedBranchId || isLoading}>
+      <SiteSection className="pt-0" busy={loadingBranches || isLoading}>
         <section aria-label={t("listLabel")}>
-          {!selectedBranchId ? (
+          {loadingBranches ? (
             <div className="site-state">
               <p role="status" className="t-body">{t("waitingBranches")}</p>
               <Skeleton shape="lines" lines={3} />
             </div>
+          ) : !selectedBranchId ? (
+            <ErrorState
+              title={tBranches(branchesError ? "error" : "empty")}
+              onRetry={() => void refreshBranches()}
+            />
           ) : isLoading ? (
             <div className="space-y-6">
               <p role="status" className="sr-only">{t("loading")}</p>
@@ -94,9 +101,7 @@ const BookingServicesContent = () => {
               <Skeleton shape="block" className="h-32" />
             </div>
           ) : error ? (
-            <div role="status" className="site-state">
-              <p className="t-name">{t("loadError")}</p>
-            </div>
+            <ErrorState title={t("loadError")} onRetry={() => void refreshServices()} />
           ) : services.length === 0 ? (
             <EmptyState title={t("empty")} />
           ) : (

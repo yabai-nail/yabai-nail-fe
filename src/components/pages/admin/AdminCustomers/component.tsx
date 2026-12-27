@@ -13,7 +13,7 @@ import { AdminTemporaryPasswordModal } from "@/components/blocks/admin/AdminTemp
 import { AdminTabLabel } from "@/components/blocks/admin/AdminTabLabel";
 import { resolveSelection } from "@/lib/admin-selection";
 import { notifySuccess } from "@/lib/app-toast";
-import { adminService, useAdminBranch, useAdminCustomer, useAdminCustomers, useAdminPermission, type AdminCustomer } from "@/service";
+import { adminService, useAdminBranch, useAdminBranchDetail, useAdminCustomer, useAdminCustomers, useAdminPermission, type AdminCustomer } from "@/service";
 import { CustomerCreateModal } from "./CustomerCreateModal";
 import { CustomerDetailPanel } from "./CustomerDetailPanel";
 import { CustomerEditModal } from "./CustomerEditModal";
@@ -89,6 +89,8 @@ export function AdminCustomersComponent() {
   const t = useTranslations("admin.customers");
   const tc = useTranslations("admin.common");
   const { branchId } = useAdminBranch();
+  const canReadBranch = useAdminPermission("branch.read.branch", "branch.read.all");
+  const branch = useAdminBranchDetail(canReadBranch ? branchId : null);
   const canWriteCustomer = useAdminPermission("customer.update.branch");
   const [filter, setFilter] = useState<CustomerFilter>("all");
   const [query, setQuery] = useState("");
@@ -236,6 +238,7 @@ export function AdminCustomersComponent() {
           <Card className="min-w-0 gap-0 overflow-hidden rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
             <Card.Content className="min-w-0 p-0"><CustomerTable
               customers={visibleCustomers}
+              timeZone={branch.data?.timezone}
               selectedId={selectedCustomer?.id ?? null}
               onSelect={(id) => {
                 const customer = source.find((row) => row.id === id);

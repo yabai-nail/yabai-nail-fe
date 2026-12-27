@@ -39,9 +39,11 @@ describe("staffSalonShare", () => {
 });
 
 describe("currentMonthPeriod", () => {
-  it("formats the UTC month as YYYY-MM with a padded month", () => {
+  it("formats the branch month as YYYY-MM with a padded month", () => {
     expect(currentMonthPeriod(new Date("2026-03-09T00:00:00Z"))).toBe("2026-03");
-    expect(currentMonthPeriod(new Date("2026-11-30T23:00:00Z"))).toBe("2026-11");
+    const instant = new Date("2026-11-30T15:30:00Z");
+    expect(currentMonthPeriod(instant)).toBe("2026-12");
+    expect(currentMonthPeriod(instant, "Asia/Ho_Chi_Minh")).toBe("2026-11");
   });
 });
 

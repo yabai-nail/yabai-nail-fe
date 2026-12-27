@@ -27,10 +27,14 @@ export function StaffSkillsPanel({
 }: Readonly<{ staffId: string; staffVersion?: number; onSaved?: () => void }>) {
   const t = useTranslations("admin.staff");
   const tc = useTranslations("admin.common");
+  const tRecord = useTranslations("admin.recordDetail");
+  const tServices = useTranslations("admin.services.table");
   const explain = useApiErrorText();
   const canWrite = useAdminPermission("staff.skill.write.branch");
   const services = useAdminServices();
   const skills = useStaffSkills(staffId);
+  const loadError = services.error || skills.error;
+  const ready = !loadError && !services.isLoading && !skills.isLoading && !!services.data && !!skills.data;
   const grantedIds = useMemo<Set<string>>(
     // The endpoint answers { staffId, skills, version } — not the { items }
     // envelope the rest of the admin lists use — and each entry is keyed by
@@ -61,6 +65,7 @@ export function StaffSkillsPanel({
   }
 
   async function submit() {
+    if (!ready || !canWrite || !dirty || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +103,7 @@ export function StaffSkillsPanel({
     <section aria-labelledby="staff-skills-heading" className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="staff-skills-heading" className="text-sm font-bold text-admin-ink">{t("skills.heading")}</h3>
-        {canWrite && allServiceIds.length > 0 ? (
+        {ready && canWrite && allServiceIds.length > 0 ? (
           <Button
             size="sm"
             variant="ghost"
@@ -111,10 +116,10 @@ export function StaffSkillsPanel({
         ) : null}
       </div>
 
-      {services.isLoading || skills.isLoading ? (
+      {loadError ? (
+        <p role="alert" className="text-sm text-admin-danger">{services.error ? t("skills.loadFailed") : tRecord("error")}</p>
+      ) : !ready ? (
         <p className="text-sm text-admin-muted">{t("compensation.loading")}</p>
-      ) : services.error ? (
-        <p role="alert" className="text-sm text-admin-danger">{t("skills.loadFailed")}</p>
       ) : (
         <ul className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm md:grid-cols-2">
           {(services.data?.items ?? []).map((service) => (
@@ -138,7 +143,7 @@ export function StaffSkillsPanel({
                 </span>
                 <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-right tabular-nums text-admin-muted">
                   {typeof service.durationMinutes === "number" ? (
-                    <span className="min-w-8">{service.durationMinutes}p</span>
+                    <span className="min-w-8">{tServices("durationValue", { minutes: service.durationMinutes })}</span>
                   ) : null}
                   {typeof service.price === "number" ? (
                     <span className="min-w-16">{formatMoney(service.price)}</span>
@@ -156,7 +161,7 @@ export function StaffSkillsPanel({
           variant="primary"
           className="min-h-11 w-full rounded-lg px-4 text-sm md:w-auto"
           onPress={() => void submit()}
-          isDisabled={!canWrite || !dirty || busy}
+          isDisabled={!ready || !canWrite || !dirty || busy}
         >
           {busy ? t("compensation.saving") : t("skills.submit")}
         </Button>

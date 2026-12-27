@@ -2,7 +2,7 @@
 
 import { ChevronLeftIcon, ChevronRightIcon, LockClosedIcon, PencilSquareIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { Button, Card, Modal } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { AdminPageLayout } from "@/components/blocks/admin/AdminPageLayout";
@@ -12,7 +12,7 @@ import { useApiErrorText } from "@/lib/api-error-text";
 import { notifySuccess } from "@/lib/app-toast";
 import { ApiClientError, adminService, useAdminBranch, useAdminBranchList, useAdminSalesReports, type AdminSalesReport } from "@/service";
 import { formatPeriod, shiftMonth } from "../AdminPayroll/data";
-import { REPORT_FETCH_LIMIT, approvedSummary, currentMonth, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, reportErrorKey } from "../AdminSalesReports/data";
+import { REPORT_FETCH_LIMIT, approvedSummary, currentMonth, formatReportDate, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, reportErrorKey } from "../AdminSalesReports/data";
 import { ReportModal } from "../AdminSalesReports/ReportModal";
 import { groupByDay } from "./data";
 
@@ -23,6 +23,7 @@ import { groupByDay } from "./data";
  * can be corrected or withdrawn; decided ones are read-only.
  */
 export function AdminStaffReportComponent() {
+  const locale = useLocale();
   const t = useTranslations("admin.staffReport");
   const tl = useTranslations("admin.salesReports");
   const explainApi = useApiErrorText();
@@ -93,9 +94,9 @@ export function AdminStaffReportComponent() {
           <p className="rounded-xl border border-admin-border p-6 text-center text-sm text-admin-muted">{t("empty", { period: formatPeriod(period) })}</p>
         ) : (
           groups.map((group) => (
-            <section key={group.date} aria-label={group.date} className="flex flex-col gap-2">
+            <section key={group.date} aria-label={formatReportDate(group.date, locale)} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between px-1">
-                <h2 className="text-sm font-bold text-admin-ink">{group.date}</h2>
+                <h2 className="text-sm font-bold text-admin-ink">{formatReportDate(group.date, locale)}</h2>
                 <span className="text-xs text-admin-muted">{t("dayTotal", { count: group.rows.filter((row) => !row.refundOfReportId).length, mine: formatMoney(group.mine) })}</span>
               </div>
               {group.rows.map((row) => {
@@ -148,7 +149,7 @@ export function AdminStaffReportComponent() {
                   <Modal.Heading className="text-base font-bold text-admin-ink">{t("confirmDelete.title")}</Modal.Heading>
                 </Modal.Header>
                 <Modal.Body className="px-5 py-4 text-sm text-admin-ink">
-                  {t("confirmDelete.body", { date: deleting.reportDate, amount: formatMoney(deleting.grossAmount) })}
+                  {t("confirmDelete.body", { date: formatReportDate(deleting.reportDate, locale), amount: formatMoney(deleting.grossAmount) })}
                 </Modal.Body>
                 <Modal.Footer className="flex justify-end gap-2 border-t border-admin-border px-5 py-3">
                   <Button variant="ghost" className="rounded-lg" isDisabled={busy} onPress={() => setDeleting(null)}>{t("confirmDelete.cancel")}</Button>

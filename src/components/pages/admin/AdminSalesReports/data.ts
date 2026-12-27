@@ -13,6 +13,12 @@ export function currentMonth(timeZone?: string): string {
   return todayAtSalon(timeZone).slice(0, 7);
 }
 
+/** A report date is a calendar day, independent of the viewer's time zone. */
+export function formatReportDate(value: string, locale: string): string {
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isNaN(date.getTime()) ? "\u2014" : date.toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
+}
+
 export function isMonth(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }

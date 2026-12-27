@@ -50,6 +50,7 @@ function formatOptionalMoney(value: number | null): string {
 export function AdminSettingsComponent() {
   const t = useTranslations("admin.settings");
   const tStaff = useTranslations("admin.staff");
+  const tAudit = useTranslations("admin.auditLogs");
   const { branchId } = useAdminBranch();
   const canReadBooking = useAdminPermission("branch.settings.read.branch");
   const canReadBranches = useAdminPermission("branch.read.branch", "branch.read.all");
@@ -73,7 +74,10 @@ export function AdminSettingsComponent() {
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
-  const period = useMemo(() => currentMonthPeriod(new Date()), []);
+  const branches = useAdminBranchList(undefined, canReadBranches);
+  const branch = branches.data?.items.find((item) => item.id === branchId);
+  const branchName = branch?.name?.trim() || (branchId ? tAudit("unknownBranch") : null);
+  const period = currentMonthPeriod(new Date(), branch?.timezone);
 
   // The commission table is the staff roster joined with the branch
   // staff-performance read model: the roster carries identity, role and the
@@ -86,8 +90,6 @@ export function AdminSettingsComponent() {
     canReadCommission && Boolean(branchId),
   );
   const performance = useAdminStaffPerformance(branchId, { period }, canReadCommission);
-  const branches = useAdminBranchList(undefined, canReadBranches);
-  const branchName = (branches.data?.items ?? []).find((branch) => branch.id === branchId)?.name ?? branchId;
   const commissionPolicies = useMemo<ReadonlyArray<CommissionPolicy>>(() => {
     const byStaffId = indexStaffPerformance(performance.data?.rows);
     return (staff.data?.items ?? []).filter((member) => member.branchId === branchId).map((member) => {

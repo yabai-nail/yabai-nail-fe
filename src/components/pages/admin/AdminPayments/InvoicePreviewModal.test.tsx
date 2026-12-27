@@ -32,9 +32,9 @@ const paidSettlement: PaymentSettlementSummary = {
   cashChange: null,
 };
 
-function render(overrides: Partial<CheckoutInvoice> = {}, settlement: PaymentSettlementSummary | null = paidSettlement) {
+function render(overrides: Partial<CheckoutInvoice> = {}, settlement: PaymentSettlementSummary | null = paidSettlement, paymentsFailed = false) {
   const invoice = { ...initialCheckoutInvoice, paymentMethod: "visa" as const, ...overrides };
-  return renderToStaticMarkup(<NextIntlClientProvider locale="vi" messages={messages} timeZone="Asia/Tokyo"><InvoicePreviewModal invoice={invoice} branchId="appointment-branch" totals={calculatePaymentTotals(invoice)} settlement={settlement} onClose={() => {}} /></NextIntlClientProvider>);
+  return renderToStaticMarkup(<NextIntlClientProvider locale="vi" messages={messages} timeZone="Asia/Tokyo"><InvoicePreviewModal invoice={invoice} branchId="appointment-branch" totals={calculatePaymentTotals(invoice)} settlement={settlement} paymentsFailed={paymentsFailed} onClose={() => {}} /></NextIntlClientProvider>);
 }
 
 describe("invoice branch receipt", () => {
@@ -52,9 +52,18 @@ describe("invoice branch receipt", () => {
     expect(markup).toContain('class="invoice-print"');
   });
 
+  it.each([false, true])("does not label or print a paid invoice before payments load (failed: %s)", (failed) => {
+    branchLookup.mockReturnValue({ data: { id: "appointment-branch", name: "HIRO", address: "Receipt address" } });
+    const markup = render({ status: "paid" }, null, failed);
+    expect(markup).toContain(messages.admin.payments.history[failed ? "loadFailed" : "loading"]);
+    expect(markup).toContain(failed ? 'role="alert"' : 'role="status"');
+    expect(markup).not.toContain(messages.admin.payments.invoice.statusUnpaid);
+    expect(markup).toContain('disabled=""');
+  });
+
   it("marks an uncaptured invoice as unpaid and disables printing", () => {
     branchLookup.mockReturnValue({ data: { id: "appointment-branch", name: "HIRO", address: "Receipt address" }, isLoading: false });
-    const markup = render({}, null);
+    const markup = render({}, { ...paidSettlement, status: "unpaid", paymentId: null, method: null, paidAt: null, capturedAmount: 0, netAmount: 0 });
     expect(markup).toContain("Chưa thanh toán");
     expect(markup).toContain('disabled=""');
     expect(markup).not.toContain("Mã giao dịch");

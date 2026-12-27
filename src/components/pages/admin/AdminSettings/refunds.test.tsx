@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import messages from "../../../../../messages/vi.json";
 import { formatMoney } from "@/lib/admin-format";
 
+const branch = vi.hoisted(() => ({ id: "branch", name: "Tenjin" }));
 const state = vi.hoisted(() => ({ revenue: 17700, refundTotal: 6000 as number | undefined, commissionAmount: 1170 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/service", () => ({
@@ -12,7 +13,7 @@ vi.mock("@/service", () => ({
   useAdminPermission: () => true,
   useAdminStaff: () => ({ data: { items: [{ id: "staff", displayName: "Fixture", active: true, branchId: "branch" }, { id: "other", displayName: "Other salon", active: true, branchId: "other-branch" }] } }),
   useAdminStaffPerformance: () => ({ data: { kpi: state, rows: [{ staff: { id: "staff" }, ...state }] } }),
-  useAdminBranchList: () => ({ data: { items: [{ id: "branch", name: "Tenjin" }] } }),
+  useAdminBranchList: () => ({ data: { items: [branch] } }),
 }));
 vi.mock("@heroui/react", () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -34,6 +35,16 @@ describe("settings salon remainder uses the same refund contract as staff perfor
     expect(html).toContain("Chi nhánh: Tenjin");
     expect(html).toContain("Fixture");
     expect(html).not.toContain("Other salon");
+  });
+
+  it("uses a translated label when the branch lookup misses", () => {
+    branch.id = "other";
+    try {
+      const html = renderToStaticMarkup(<NextIntlClientProvider locale="vi" messages={messages} timeZone="Asia/Tokyo"><AdminSettingsComponent /></NextIntlClientProvider>);
+      expect(html).toContain(messages.admin.auditLogs.unknownBranch);
+    } finally {
+      branch.id = "branch";
+    }
   });
 
   it.each([

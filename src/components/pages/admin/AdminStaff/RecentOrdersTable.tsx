@@ -1,9 +1,10 @@
 "use client";
 
 import type { Translator } from "@/i18n/config";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
+import { SALON_TIME_ZONE } from "@/lib/salon-date";
 import { formatMoney } from "@/lib/admin-format";
 import {
   useAdminAppointments,
@@ -46,15 +47,15 @@ function statusColor(status: string): "success" | "warning" | "default" {
   return "warning";
 }
 
-function formatClock(iso: string): string {
+function formatClock(iso: string, locale: string, timeZone: string): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return MISSING;
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
   }).format(at);
 }
 
@@ -74,11 +75,13 @@ function toOrderRow(
   appointment: AdminAppointment,
   customers: ReadonlyMap<string, AdminCustomer>,
   services: ReadonlyMap<string, AdminServiceItem>,
+  locale: string,
+  timeZone: string,
 ): OrderRow {
   const customer = customers.get(appointment.customerId);
   return {
     id: appointment.id,
-    time: formatClock(appointment.startsAt),
+    time: formatClock(appointment.startsAt, locale, appointment.branchTimeZone ?? timeZone),
     customer:
       customer?.displayName
       ?? customer?.name
@@ -93,7 +96,9 @@ export function RecentOrdersTable({
   branchId,
   staffId,
   staffName,
-}: Readonly<{ branchId: string; staffId: string; staffName: string }>) {
+  timeZone = SALON_TIME_ZONE,
+}: Readonly<{ branchId: string; staffId: string; staffName: string; timeZone?: string }>) {
+  const locale = useLocale();
   const t = useTranslations("admin.staff");
   const tStatus = useTranslations("admin.appointmentStatus");
   const appointments = useAdminAppointments(branchId);
@@ -108,8 +113,8 @@ export function RecentOrdersTable({
       .slice()
       .sort((left, right) => right.startsAt.localeCompare(left.startsAt))
       .slice(0, RECENT_LIMIT)
-      .map((appointment) => toOrderRow(t, appointment, customers, services));
-  }, [appointments.data, customersData, servicesData, staffId, t]);
+      .map((appointment) => toOrderRow(t, appointment, customers, services, locale, timeZone));
+  }, [appointments.data, customersData, servicesData, staffId, t, locale, timeZone]);
 
   return (
     <section className="min-w-0">

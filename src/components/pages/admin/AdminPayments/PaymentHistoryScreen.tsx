@@ -94,13 +94,14 @@ export function PaymentHistoryScreen() {
       if (mounted.current) setExportFailure({ key, message: explainApi(thrown) });
     }
   };
+  const summaryReady = payments.data && !payments.isLoading && !payments.error;
   const summary = [[t("summaryTransactions"), String(items.length), ReceiptPercentIcon], [t("summaryCollected"), formatMoney(totals.collected), BanknotesIcon], [t("summaryRefunded"), formatMoney(totals.refunded), ArrowPathIcon], [t("summaryNet"), formatMoney(totals.net), WalletIcon]] as const;
 
   return <AdminPageLayout>
     <div className="mb-5"><h1 className="text-xl font-bold text-admin-ink">{t("title")}</h1><p className="mt-1 text-sm text-admin-muted">{t("description")}</p></div>
     {!canRead ? <p role="alert" className="rounded-xl border border-admin-border bg-admin-surface px-4 py-8 text-center text-sm text-admin-muted">{t("noPermission")}</p> : <>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{summary.map(([label, value, Icon]) => <Card key={label} className="flex-row items-center gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-soft text-admin-accent"><Icon className="size-5" /></span><div><p className="text-xs font-medium text-admin-muted">{label}</p><strong className="mt-1 block text-lg text-admin-ink">{value}</strong></div></Card>)}</div>
-      <Card className="mb-4 gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1fr)_12rem_10rem_10rem_auto_auto] xl:items-end">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{summary.map(([label, value, Icon]) => <Card key={label} className="flex-row items-center gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-soft text-admin-accent"><Icon className="size-5" /></span><div><p className="text-xs font-medium text-admin-muted">{label}</p><strong className="mt-1 block text-lg text-admin-ink">{summaryReady ? value : "\u2014"}</strong></div></Card>)}</div>
+      <Card className="mb-4 gap-3 rounded-xl border-admin-border bg-admin-surface p-4 shadow-none"><div className="grid min-w-0 gap-3 md:grid-cols-2 2xl:grid-cols-[minmax(16rem,1fr)_12rem_10rem_10rem_auto_auto] 2xl:items-end">
         <AdminSearchField fullWidth label={t("searchLabel")} placeholder={t("searchPlaceholder")} value={search} onChange={(value) => setFilter(() => setSearch(value))} />
         <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("methodLabel")}<AdminSelectField label={t("methodLabel")} value={method} onChange={(value) => setFilter(() => setMethod(value))} options={[{ value: "ALL", label: t("allMethods") }, ...["CASH", "PAYPAY", "VISA"].map((value) => ({ value, label: paymentMethodLabel(value, tMethod) }))]} /></label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-admin-muted">{t("fromDate")}<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFilter(() => setFromDate(event.target.value))} className="h-10 rounded-lg border border-admin-border bg-admin-surface px-3 text-sm text-admin-ink outline-none focus:border-admin-accent" /></label>

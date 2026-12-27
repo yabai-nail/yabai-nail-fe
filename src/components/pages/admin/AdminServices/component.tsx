@@ -25,7 +25,7 @@ import {
 } from "@/service";
 import { PriceTierPanel } from "@/components/pages/admin/AdminNailDesigns/PriceTierPanel";
 import { AddonTable } from "./AddonTable";
-import { groupAddonCatalog } from "./addon-groups";
+import { addonGroupLabel, groupAddonCatalog } from "./addon-groups";
 import { CategoryTable } from "./CategoryTable";
 import { ServiceCreateModal } from "./ServiceCreateModal";
 import { ServiceDeleteModal } from "./ServiceDeleteModal";
@@ -125,6 +125,7 @@ type View = "services" | "categories" | "addons" | "tiers";
 
 export function AdminServicesComponent() {
   const t = useTranslations("admin.services");
+  const tAdmin = useTranslations("admin");
   const tBranch = useTranslations("admin.branchSelector");
   const router = useRouter();
   const { branchIds } = useAdminBranch();
@@ -205,9 +206,9 @@ export function AdminServicesComponent() {
   const addonGroupOptions = useMemo(
     () =>
       groupAddonCatalog(addonServices)
-        .map(([code, addons]) => ({ value: code, label: code, count: addons.length }))
+        .map(([code, addons]) => ({ value: code, label: addonGroupLabel(code, tAdmin), count: addons.length }))
         .sort((left, right) => left.value.localeCompare(right.value)),
-    [addonServices],
+    [addonServices, tAdmin],
   );
   // The shared price tiers (Mức giá) are the nail-design ones; the API reads them with the
   // design permission, so without it the price stays a typed one and the tab is not offered.

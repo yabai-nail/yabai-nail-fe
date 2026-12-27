@@ -42,6 +42,7 @@ vi.mock("@/service", () => ({
     constructor(input: { message: string; code?: string; details?: unknown }) { super(input.message); this.code = input.code; this.details = input.details; }
   },
   adminService: { createReportExport: harness.create, reportExportDownloadUrl: harness.download, markPayrollPaid: harness.pay },
+  useAdminBranchList: () => ({ data: { items: [{ id: "hiro", timezone: "Asia/Ho_Chi_Minh" }] } }),
   useAdminBranch: () => ({ branchId: harness.branchId }),
   useAdminPermission: () => true,
   useAdminPayroll: () => ({ data: { rows: harness.rows }, mutate: harness.reload }),
@@ -108,6 +109,16 @@ beforeEach(() => {
   harness.cleanups = [];
   harness.exportStatus = { status: "READY" };
   vi.clearAllMocks();
+});
+
+it("defaults payroll to the branch month and passes its zone to the sheet", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-09-30T15:30:00Z"));
+    expect(AdminPayrollComponent().props).toMatchObject({ period: "2026-09", timeZone: "Asia/Ho_Chi_Minh" });
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("shows paid date only for a PAID payroll row", () => {

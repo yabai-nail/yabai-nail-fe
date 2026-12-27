@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { CalendarDaysIcon, ChatBubbleLeftRightIcon, KeyIcon, PencilSquareIcon, PhoneIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { Avatar, Button, Card, Chip } from "@heroui/react";
@@ -23,6 +23,8 @@ export function CustomerDetailPanel({
 }>) {
   const t = useTranslations("admin.customers");
   const router = useRouter();
+  const format = useFormatter();
+  const birthday = new Date(customer.birthday);
   return (
     <Card className="gap-0 rounded-lg border-admin-border bg-admin-surface p-0 shadow-none">
       <Card.Header className="flex flex-row items-center justify-between px-4 pt-4">
@@ -45,7 +47,7 @@ export function CustomerDetailPanel({
         </div>
         <dl className="space-y-2 text-sm">
           <div className="flex gap-2"><PhoneIcon className="size-4 shrink-0 text-admin-muted" /><dd>{customer.phone}{customer.phoneVerified === false ? <span className="ml-2 text-xs font-semibold text-admin-danger">{t("phoneUnverified")}</span> : null}</dd></div>
-          <div className="flex gap-2"><CalendarDaysIcon className="size-4 shrink-0 text-admin-muted" /><dd>{customer.birthday}</dd></div>
+          <div className="flex gap-2"><CalendarDaysIcon className="size-4 shrink-0 text-admin-muted" /><dd>{Number.isNaN(birthday.getTime()) ? "\u2014" : format.dateTime(birthday, { dateStyle: "medium", timeZone: "UTC" })}</dd></div>
           <div><dt className="sr-only">{t("detail.social")}</dt><dd className="text-admin-muted">{customer.handle}</dd></div>
           <div><dt className="sr-only">{t("detail.preference")}</dt><dd>{customer.preference}</dd></div>
         </dl>

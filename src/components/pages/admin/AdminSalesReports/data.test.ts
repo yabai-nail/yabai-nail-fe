@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ApiClientError, type AdminSalesReport } from "@/service";
-import { MANUAL_PLATFORMS, approvedSummary, decidableIds, selfApprovalSkips, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+import { MANUAL_PLATFORMS, approvedSummary, decidableIds, formatReportDate, selfApprovalSkips, isMonth, isReportEditable, isStaleReportRefusal, listedCount, monthBounds, paginate, parseReportAmount, reportErrorKey, summarize } from "./data";
+
+it("localizes the report day without shifting it and marks missing dates", () => {
+  expect(formatReportDate("2026-12-01", "en")).toBe("Dec 1, 2026");
+  expect(formatReportDate("2026-12-01", "ja")).toBe("2026/12/01");
+  expect(formatReportDate("", "vi")).toBe("\u2014");
+});
 
 describe("parseReportAmount", () => {
   it.each(["-1", "+1", "1.5", "1,5", "1e3", "12abc", "abc", "8,00", "1,000.000", "9007199254740992", "", " "])("rejects %s without stripping invalid characters", (input) => {
